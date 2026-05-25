@@ -1,1 +1,142 @@
 # tim
+
+> US algorithmic trader capital marketplace. Verified track records,
+> separately managed accounts, performance fees only.
+
+**Status:** Pre-launch, pre-license. Phase 0 foundation complete. The
+verification engine works end-to-end on seeded data; the marketplace UI
+renders verified profiles. Not currently a registered investment
+adviser. Not currently accepting capital. See
+[`docs/regulatory.md`](docs/regulatory.md) for the full picture.
+
+---
+
+## What this repo is
+
+A monorepo with two services and one Postgres:
+
+- **`apps/web`** — Next.js 15 + TypeScript. Marketing site, marketplace,
+  trader profiles, verification page, subscribe API.
+- **`apps/engine`** — Python 3.12 + FastAPI. Cryptographic chain
+  verification, performance analytics, IBKR integration (Phase 1).
+- **`packages/db`** — Prisma schema (the source of truth) + typed client.
+
+Read [`docs/architecture.md`](docs/architecture.md) for the why.
+
+## Quickstart
+
+Prereqs: Node 20+, pnpm 11+, Python 3.11+, [uv](https://docs.astral.sh/uv/),
+PostgreSQL 16 (locally via Docker or a hosted dev DB).
+
+```bash
+# 1. Install JS deps
+pnpm install
+
+# 2. Install Python deps
+cd apps/engine && uv sync && cd ../..
+
+# 3. Configure env
+cp .env.example .env
+# edit .env: set DATABASE_URL at minimum
+
+# 4. Apply schema
+pnpm db:push
+
+# 5. Seed the demo trader
+pnpm seed:trader
+
+# 6. Run both services
+pnpm dev
+```
+
+You should now see:
+- Next.js at http://localhost:3000
+- Python engine at http://localhost:8000 (try `/health`)
+- Demo trader profile at http://localhost:3000/t/demo-quantflow
+
+## Repository layout
+
+```
+tim/
+├── apps/
+│   ├── web/                  # Next.js 15
+│   │   ├── src/app/          # App Router pages + API routes
+│   │   ├── src/components/   # UI primitives + domain components
+│   │   └── src/lib/          # db, engine HTTP client, utils
+│   └── engine/               # Python FastAPI
+│       ├── engine/
+│       │   ├── verification/ # hash chain + OpenTimestamps
+│       │   ├── analytics/    # Sharpe, Sortino, max DD
+│       │   ├── routes/       # FastAPI route modules
+│       │   ├── db/           # SQLAlchemy mirror of Prisma schema
+│       │   └── tools/        # one-shot scripts (seed_mock_trader)
+│       └── tests/
+├── packages/
+│   └── db/                   # Prisma schema + client
+├── docs/
+│   ├── architecture.md       # how the system is wired
+│   ├── regulatory.md         # what we can/can't do pre-license
+│   ├── competitive.md        # the YC moat slide, with sources
+│   └── yc-pitch.md           # the application draft
+└── infra/                    # Dockerfiles, deploy config (Phase 1)
+```
+
+## Common commands
+
+```bash
+pnpm dev                # both services
+pnpm dev:web            # web only
+pnpm dev:engine         # engine only
+pnpm typecheck          # all TS workspaces
+pnpm test               # all tests (engine has the load-bearing suite)
+pnpm db:studio          # browse the DB via Prisma Studio
+pnpm seed:trader        # (re)seed the demo trader
+
+# Engine-only
+cd apps/engine
+uv run pytest           # 31 tests, all crypto invariants
+uv run ruff check engine
+uv run pyright
+```
+
+## What is built right now
+
+- Cryptographic SHA-256 hash chain over trader trades, with full test
+  coverage proving tamper detection (see `apps/engine/tests/test_hash_chain.py`).
+- OpenTimestamps anchor wrapper (Bitcoin commitment via the OTS calendar;
+  dev mode uses a stub so we can work offline).
+- Performance analytics: total return, Sharpe, Sortino, max drawdown,
+  win rate, equity curve reconstruction via FIFO matching.
+- Prisma schema covering users, trader profiles, investor profiles,
+  trades, anchors, snapshots, allocation intents, LOIs, and the
+  email waitlist.
+- Next.js marketing site: landing, how-it-works, /t/[slug] trader
+  profile, /verify/[slug] proof page, /legal/regulatory disclosure.
+- Email waitlist API and form (saves to Postgres).
+- Seed script generating a 240-trade demo trader (`demo-quantflow`)
+  with a full hash chain and snapshot. Clearly labeled DEMO in the UI.
+
+## What is not built yet
+
+- Real IBKR API integration (Phase 1; sandbox keys required)
+- User auth flows (Clerk is scaffolded; sign-in/up routes Phase 1)
+- Trader onboarding wizard (Phase 1)
+- Accredited-investor verification via Parallel Markets (Phase 2)
+- LOI signing via DocuSign (Phase 2)
+- Trade mirroring engine, paper-only (Phase 3)
+- Background jobs for chain rebuild + anchoring (Phase 1)
+- Anything that moves real money (gated by RIA licensure)
+
+## Reading order if you're new
+
+1. [`docs/architecture.md`](docs/architecture.md) — what's wired to what
+2. [`docs/regulatory.md`](docs/regulatory.md) — what is legal pre-launch
+3. [`docs/competitive.md`](docs/competitive.md) — the gap we exploit
+4. [`apps/engine/engine/verification/hash_chain.py`](apps/engine/engine/verification/hash_chain.py) — the trust core
+5. [`apps/engine/tests/test_hash_chain.py`](apps/engine/tests/test_hash_chain.py) — the proof it works
+6. [`apps/web/src/app/t/[slug]/page.tsx`](apps/web/src/app/t/[slug]/page.tsx) — what an investor sees
+
+## License
+
+UNLICENSED. All rights reserved. This repository is private to the tim
+team. Do not distribute.

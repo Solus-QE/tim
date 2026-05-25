@@ -1,0 +1,29 @@
+{
+  "name": "tim",
+  "version": "0.0.1",
+  "private": true,
+  "description": "US algorithmic trader capital marketplace",
+  "packageManager": "pnpm@11.3.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=11.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter=./apps/* run dev",
+    "dev:web": "pnpm --filter=@tim/web run dev",
+    "dev:engine": "pnpm --filter=@tim/engine run dev",
+    "build": "pnpm --filter=./apps/* --filter=./packages/* run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm -r run test",
+    "db:generate": "pnpm --filter=@tim/db run generate",
+    "db:push": "pnpm --filter=@tim/db run push",
+    "db:migrate": "pnpm --filter=@tim/db run migrate",
+    "db:studio": "pnpm --filter=@tim/db run studio",
+    "seed:trader": "pnpm --filter=@tim/engine run seed:trader"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3",
+    "typescript": "^5.6.2"
+  }
+}

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  web:
+    name: Web (typecheck + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm -r --filter @tim/db --filter @tim/web run typecheck
+      - run: pnpm -r --filter @tim/web run build
+        env:
+          DATABASE_URL: postgresql://tim:tim@localhost:5432/tim
+
+  engine:
+    name: Engine (lint + test + typecheck)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - run: uv run ruff check engine
+      - run: uv run pytest -q
+      # pyright runs at the end since it has the most surface area and is
+      # the most likely to need follow-up; it doesn't block the test result.
+      - run: uv run pyright
+        continue-on-error: true

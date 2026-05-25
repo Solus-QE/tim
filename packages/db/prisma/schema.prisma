@@ -1,0 +1,292 @@
+// =============================================================================
+// tim - Database schema
+// Source of truth for both the Next.js app (Prisma client) and the Python
+// engine (SQLAlchemy mirror). When this schema changes, regenerate both.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// Core: users and roles
+// -----------------------------------------------------------------------------
+
+enum UserRole {
+  trader
+  investor
+  admin
+}
+
+/// Auth identities. Linked 1:1 with Clerk; we don't store passwords.
+/// A single user can wear multiple hats (trader + investor) via separate
+/// profile rows; the `role` column captures their *primary* persona.
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String   @unique
+  role      UserRole
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  traderProfile   TraderProfile?
+  investorProfile InvestorProfile?
+
+  @@map("users")
+}
+
+// -----------------------------------------------------------------------------
+// Trader side
+// -----------------------------------------------------------------------------
+
+enum TraderStatus {
+  draft
+  pending_verification
+  verified
+  paused
+  rejected
+}
+
+model TraderProfile {
+  id                   String       @id @default(cuid())
+  userId               String       @unique
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicSlug           String       @unique
+  displayName          String
+  bio                  String       @default("")
+  strategyDescription  String       @default("")
+  /// Encrypted reference to the trader's IBKR account (we never store creds).
+  ibkrAccountRef       String?
+  status               TraderStatus @default(draft)
+  /// True only for the seeded demo trader. UI uses this to render a banner.
+  isDemoSeed           Boolean      @default(false)
+  /// Performance fee split the trader will receive (e.g. 0.20 = 20%).
+  performanceFeeShare  Decimal      @default(0.20) @db.Decimal(5, 4)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  trades               Trade[]
+  performanceSnapshots PerformanceSnapshot[]
+  allocationIntents    AllocationIntent[]
+  verificationAnchors  VerificationAnchor[]
+
+  @@index([status])
+  @@map("trader_profiles")
+}
+
+// -----------------------------------------------------------------------------
+// Trade record + cryptographic chain
+// -----------------------------------------------------------------------------
+
+enum TradeSide {
+  buy
+  sell
+}
+
+/// Every executed trade reported by IBKR (or seeded for the demo trader).
+/// `hash` is SHA-256(canonical_repr || prev_hash), forming an append-only
+/// chain. Tampering with any past trade invalidates every subsequent hash.
+model Trade {
+  id           String        @id @default(cuid())
+  traderId     String
+  trader       TraderProfile @relation(fields: [traderId], references: [id], onDelete: Cascade)
+
+  /// Monotonic position in the trader's chain. Starts at 0.
+  chainIndex   Int
+  /// Hex-encoded SHA-256 of canonical_repr || prev_hash.
+  hash         String
+  /// Hash of the prior trade in this trader's chain ("0"*64 for index 0).
+  prevHash     String
+
+  instrument   String
+  side         TradeSide
+  /// Whole or fractional shares (or contracts).
+  qty          Decimal       @db.Decimal(20, 8)
+  /// Execution price.
+  price        Decimal       @db.Decimal(20, 8)
+  /// Exchange/venue execution time (UTC).
+  executedAt   DateTime
+  /// IBKR's globally unique execution ID; null for seeded demo data.
+  ibkrExecId   String?
+  /// IBKR account this fired in; null for demo.
+  ibkrAccount  String?
+
+  recordedAt   DateTime      @default(now())
+
+  @@unique([traderId, chainIndex])
+  @@unique([traderId, ibkrExecId])
+  @@index([traderId, executedAt])
+  @@index([hash])
+  @@map("trades")
+}
+
+/// A batched commitment of the trader's chain to a public timestamping
+/// service (OpenTimestamps → Bitcoin). `tradeRangeStart` and `tradeRangeEnd`
+/// are inclusive chainIndex bounds covered by this anchor.
+model VerificationAnchor {
+  id               String        @id @default(cuid())
+  traderId         String
+  trader           TraderProfile @relation(fields: [traderId], references: [id], onDelete: Cascade)
+
+  rootHash         String
+  tradeRangeStart  Int
+  tradeRangeEnd    Int
+  /// Raw OpenTimestamps proof bytes, base64.
+  otsProof         String?
+  /// When we submitted the anchor (not when Bitcoin confirms it).
+  anchoredAt       DateTime      @default(now())
+  /// True once the OTS proof is upgraded with a Bitcoin attestation.
+  confirmed        Boolean       @default(false)
+  confirmedAt      DateTime?
+
+  @@unique([traderId, tradeRangeStart, tradeRangeEnd])
+  @@index([traderId, anchoredAt])
+  @@map("verification_anchors")
+}
+
+/// Derived performance metrics over a trader's chain at a point in time.
+/// We snapshot daily so the trader's public profile is fast to render and
+/// historical metrics can be re-derived without rebuilding from raw trades.
+model PerformanceSnapshot {
+  id            String        @id @default(cuid())
+  traderId      String
+  trader        TraderProfile @relation(fields: [traderId], references: [id], onDelete: Cascade)
+
+  asOf          DateTime
+  /// Equity / NAV in USD at end of asOf day.
+  equity        Decimal       @db.Decimal(20, 4)
+  /// Annualized Sharpe ratio (rolling 90d).
+  sharpe        Decimal?      @db.Decimal(10, 4)
+  /// Annualized Sortino ratio.
+  sortino       Decimal?      @db.Decimal(10, 4)
+  /// Max drawdown over the full history, as a fraction (e.g. 0.123 = 12.3%).
+  maxDrawdown   Decimal?      @db.Decimal(10, 6)
+  /// Total return since chain start.
+  totalReturn   Decimal?      @db.Decimal(10, 6)
+  /// Trailing 30d return.
+  monthlyReturn Decimal?      @db.Decimal(10, 6)
+  /// Fraction of trades that closed at a profit.
+  winRate       Decimal?      @db.Decimal(5, 4)
+  /// Number of trades in chain at this snapshot.
+  tradeCount    Int
+
+  createdAt     DateTime      @default(now())
+
+  @@unique([traderId, asOf])
+  @@index([traderId, asOf])
+  @@map("performance_snapshots")
+}
+
+// -----------------------------------------------------------------------------
+// Investor side
+// -----------------------------------------------------------------------------
+
+enum AccreditedStatus {
+  unverified
+  pending
+  verified
+  expired
+  rejected
+}
+
+model InvestorProfile {
+  id                  String           @id @default(cuid())
+  userId              String           @unique
+  user                User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName         String
+  accreditedStatus    AccreditedStatus @default(unverified)
+  /// Parallel Markets verification ID once we kick off verification.
+  parallelMarketsId   String?
+  /// When the current accredited verification was last confirmed.
+  accreditedVerifiedAt DateTime?
+  /// Accredited status typically expires after ~90 days.
+  accreditedExpiresAt  DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  allocationIntents AllocationIntent[]
+
+  @@index([accreditedStatus])
+  @@map("investor_profiles")
+}
+
+// -----------------------------------------------------------------------------
+// Marketplace: expressions of interest and (later) actual allocations
+// -----------------------------------------------------------------------------
+
+enum AllocationIntentStatus {
+  /// Investor watched / expressed interest, no commitment.
+  interest
+  /// LOI requested by investor, awaiting signature.
+  loi_requested
+  /// LOI signed (non-binding); strong signal of demand.
+  loi_signed
+  /// Investor withdrew their interest.
+  withdrawn
+  /// Will be used post-license when this becomes a real allocation.
+  active
+  /// Investor stopped following / redeemed (post-license).
+  closed
+}
+
+model AllocationIntent {
+  id          String                 @id @default(cuid())
+  investorId  String
+  investor    InvestorProfile        @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  traderId    String
+  trader      TraderProfile          @relation(fields: [traderId], references: [id], onDelete: Cascade)
+
+  amountUsd   Decimal                @db.Decimal(20, 2)
+  status      AllocationIntentStatus @default(interest)
+  notes       String?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  letterOfIntent LetterOfIntent?
+
+  @@unique([investorId, traderId])
+  @@index([traderId, status])
+  @@map("allocation_intents")
+}
+
+/// A signed non-binding letter of intent. Pre-license, this is our strongest
+/// proof of demand. Post-license it gets superseded by an IMA.
+model LetterOfIntent {
+  id                  String           @id @default(cuid())
+  allocationIntentId  String           @unique
+  allocationIntent    AllocationIntent @relation(fields: [allocationIntentId], references: [id], onDelete: Cascade)
+
+  docusignEnvelopeId  String?          @unique
+  signedAt            DateTime?
+  pdfUrl              String?
+  createdAt           DateTime         @default(now())
+
+  @@map("letters_of_intent")
+}
+
+// -----------------------------------------------------------------------------
+// Top-of-funnel: pre-signup waitlist
+// -----------------------------------------------------------------------------
+
+enum WaitlistPersona {
+  trader
+  investor
+  both
+}
+
+model EmailSubscription {
+  id        String           @id @default(cuid())
+  email     String           @unique
+  persona   WaitlistPersona
+  /// Marketing source / referrer (utm_source, "hero", "footer", etc.).
+  source    String?
+  createdAt DateTime         @default(now())
+
+  @@index([persona])
+  @@map("email_subscriptions")
+}

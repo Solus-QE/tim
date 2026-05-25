@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  html {
+    background-color: theme('colors.canvas.DEFAULT');
+    color: theme('colors.ink.DEFAULT');
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  /* All financial numerics get tabular-nums for clean column alignment. */
+  .nums {
+    font-variant-numeric: tabular-nums;
+    font-family: theme('fontFamily.mono');
+  }
+}
+
+@layer components {
+  .container-narrow {
+    @apply mx-auto w-full max-w-3xl px-4 md:px-6;
+  }
+  .container-wide {
+    @apply mx-auto w-full max-w-6xl px-4 md:px-8;
+  }
+}

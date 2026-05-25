@@ -1,0 +1,37 @@
+# Local dev Postgres. Optional - you can use a hosted DB (Neon, Supabase)
+# instead by pointing DATABASE_URL elsewhere.
+#
+# Usage:
+#   docker compose -f infra/docker-compose.yml up -d
+#
+# Default credentials match the DATABASE_URL in .env.example.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tim-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tim
+      POSTGRES_PASSWORD: tim
+      POSTGRES_DB: tim
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tim -d tim"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Phase 1: uncomment when we wire up real-time IBKR trade events.
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: tim-redis
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+
+volumes:
+  postgres-data:

@@ -1,0 +1,272 @@
+"""SQLAlchemy ORM mirror of packages/db/prisma/schema.prisma.
+
+Keep these in sync by hand. The Prisma schema is the source of truth for
+migrations; these models are how the Python engine reads and writes the
+same tables.
+
+Naming convention: rows are suffixed `Row` (e.g. `TradeRow`) to avoid
+colliding with our `Trade` dataclass in `engine.verification.hash_chain`.
+That dataclass is the *domain* trade (input to hashing); TradeRow is the
+*persisted* trade (DB-shaped).
+"""
+
+from __future__ import annotations
+
+import enum
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import ENUM as PgEnum
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+# ---- Enums ----------------------------------------------------------------
+# These names and values MUST match the Prisma enums byte-for-byte. Postgres
+# stores them as native enum types created by Prisma migrations.
+
+
+class UserRole(str, enum.Enum):
+    TRADER = "trader"
+    INVESTOR = "investor"
+    ADMIN = "admin"
+
+
+class TraderStatus(str, enum.Enum):
+    DRAFT = "draft"
+    PENDING_VERIFICATION = "pending_verification"
+    VERIFIED = "verified"
+    PAUSED = "paused"
+    REJECTED = "rejected"
+
+
+class TradeSideDb(str, enum.Enum):
+    BUY = "buy"
+    SELL = "sell"
+
+
+class AccreditedStatus(str, enum.Enum):
+    UNVERIFIED = "unverified"
+    PENDING = "pending"
+    VERIFIED = "verified"
+    EXPIRED = "expired"
+    REJECTED = "rejected"
+
+
+class AllocationIntentStatus(str, enum.Enum):
+    INTEREST = "interest"
+    LOI_REQUESTED = "loi_requested"
+    LOI_SIGNED = "loi_signed"
+    WITHDRAWN = "withdrawn"
+    ACTIVE = "active"
+    CLOSED = "closed"
+
+
+class WaitlistPersona(str, enum.Enum):
+    TRADER = "trader"
+    INVESTOR = "investor"
+    BOTH = "both"
+
+
+def _pg_enum(py_enum: type[enum.Enum], name: str) -> PgEnum:
+    """Helper to bind a Python Enum to a Postgres enum type that Prisma
+    has already created. We pass `create_type=False` so SQLAlchemy never
+    tries to CREATE TYPE - Prisma owns the schema."""
+    return PgEnum(
+        py_enum,
+        name=name,
+        create_type=False,
+        values_callable=lambda e: [v.value for v in e],
+    )
+
+
+# ---- Tables ---------------------------------------------------------------
+
+
+class UserRow(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    clerk_id: Mapped[str] = mapped_column("clerkId", String, unique=True, nullable=False)
+    email: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    role: Mapped[UserRole] = mapped_column(_pg_enum(UserRole, "UserRole"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column("updatedAt", DateTime(timezone=True), nullable=False)
+
+
+class TraderProfileRow(Base):
+    __tablename__ = "trader_profiles"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    user_id: Mapped[str] = mapped_column("userId", ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    public_slug: Mapped[str] = mapped_column("publicSlug", String, unique=True, nullable=False)
+    display_name: Mapped[str] = mapped_column("displayName", String, nullable=False)
+    bio: Mapped[str] = mapped_column(String, nullable=False, default="")
+    strategy_description: Mapped[str] = mapped_column("strategyDescription", String, nullable=False, default="")
+    ibkr_account_ref: Mapped[str | None] = mapped_column("ibkrAccountRef", String, nullable=True)
+    status: Mapped[TraderStatus] = mapped_column(_pg_enum(TraderStatus, "TraderStatus"), nullable=False)
+    is_demo_seed: Mapped[bool] = mapped_column("isDemoSeed", Boolean, nullable=False, default=False)
+    performance_fee_share: Mapped[Decimal] = mapped_column("performanceFeeShare", Numeric(5, 4), nullable=False)
+    created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column("updatedAt", DateTime(timezone=True), nullable=False)
+
+    trades: Mapped[list[TradeRow]] = relationship(back_populates="trader", cascade="all, delete-orphan")
+    snapshots: Mapped[list[PerformanceSnapshot]] = relationship(back_populates="trader", cascade="all, delete-orphan")
+    anchors: Mapped[list[VerificationAnchorRow]] = relationship(back_populates="trader", cascade="all, delete-orphan")
+
+
+class TradeRow(Base):
+    __tablename__ = "trades"
+    __table_args__ = (
+        UniqueConstraint("traderId", "chainIndex", name="trades_traderId_chainIndex_key"),
+        UniqueConstraint("traderId", "ibkrExecId", name="trades_traderId_ibkrExecId_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    trader_id: Mapped[str] = mapped_column(
+        "traderId", ForeignKey("trader_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    chain_index: Mapped[int] = mapped_column("chainIndex", Integer, nullable=False)
+    hash: Mapped[str] = mapped_column(String, nullable=False)
+    prev_hash: Mapped[str] = mapped_column("prevHash", String, nullable=False)
+
+    instrument: Mapped[str] = mapped_column(String, nullable=False)
+    side: Mapped[TradeSideDb] = mapped_column(_pg_enum(TradeSideDb, "TradeSide"), nullable=False)
+    qty: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    price: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    executed_at: Mapped[datetime] = mapped_column("executedAt", DateTime(timezone=True), nullable=False)
+    ibkr_exec_id: Mapped[str | None] = mapped_column("ibkrExecId", String, nullable=True)
+    ibkr_account: Mapped[str | None] = mapped_column("ibkrAccount", String, nullable=True)
+    recorded_at: Mapped[datetime] = mapped_column("recordedAt", DateTime(timezone=True), nullable=False)
+
+    trader: Mapped[TraderProfileRow] = relationship(back_populates="trades")
+
+
+class VerificationAnchorRow(Base):
+    __tablename__ = "verification_anchors"
+    __table_args__ = (
+        UniqueConstraint(
+            "traderId",
+            "tradeRangeStart",
+            "tradeRangeEnd",
+            name="verification_anchors_unique_range",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    trader_id: Mapped[str] = mapped_column(
+        "traderId", ForeignKey("trader_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    root_hash: Mapped[str] = mapped_column("rootHash", String, nullable=False)
+    trade_range_start: Mapped[int] = mapped_column("tradeRangeStart", Integer, nullable=False)
+    trade_range_end: Mapped[int] = mapped_column("tradeRangeEnd", Integer, nullable=False)
+    ots_proof: Mapped[str | None] = mapped_column("otsProof", String, nullable=True)
+    anchored_at: Mapped[datetime] = mapped_column("anchoredAt", DateTime(timezone=True), nullable=False)
+    confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    confirmed_at: Mapped[datetime | None] = mapped_column("confirmedAt", DateTime(timezone=True), nullable=True)
+
+    trader: Mapped[TraderProfileRow] = relationship(back_populates="anchors")
+
+
+class PerformanceSnapshot(Base):
+    __tablename__ = "performance_snapshots"
+    __table_args__ = (
+        UniqueConstraint("traderId", "asOf", name="performance_snapshots_traderId_asOf_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    trader_id: Mapped[str] = mapped_column(
+        "traderId", ForeignKey("trader_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    as_of: Mapped[datetime] = mapped_column("asOf", DateTime(timezone=True), nullable=False)
+    equity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
+    sharpe: Mapped[Decimal | None] = mapped_column(Numeric(10, 4), nullable=True)
+    sortino: Mapped[Decimal | None] = mapped_column(Numeric(10, 4), nullable=True)
+    max_drawdown: Mapped[Decimal | None] = mapped_column("maxDrawdown", Numeric(10, 6), nullable=True)
+    total_return: Mapped[Decimal | None] = mapped_column("totalReturn", Numeric(10, 6), nullable=True)
+    monthly_return: Mapped[Decimal | None] = mapped_column("monthlyReturn", Numeric(10, 6), nullable=True)
+    win_rate: Mapped[Decimal | None] = mapped_column("winRate", Numeric(5, 4), nullable=True)
+    trade_count: Mapped[int] = mapped_column("tradeCount", Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
+
+    trader: Mapped[TraderProfileRow] = relationship(back_populates="snapshots")
+
+
+class InvestorProfileRow(Base):
+    __tablename__ = "investor_profiles"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    user_id: Mapped[str] = mapped_column("userId", ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    display_name: Mapped[str] = mapped_column("displayName", String, nullable=False)
+    accredited_status: Mapped[AccreditedStatus] = mapped_column(
+        "accreditedStatus", _pg_enum(AccreditedStatus, "AccreditedStatus"), nullable=False
+    )
+    parallel_markets_id: Mapped[str | None] = mapped_column("parallelMarketsId", String, nullable=True)
+    accredited_verified_at: Mapped[datetime | None] = mapped_column(
+        "accreditedVerifiedAt", DateTime(timezone=True), nullable=True
+    )
+    accredited_expires_at: Mapped[datetime | None] = mapped_column(
+        "accreditedExpiresAt", DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column("updatedAt", DateTime(timezone=True), nullable=False)
+
+
+class AllocationIntent(Base):
+    __tablename__ = "allocation_intents"
+    __table_args__ = (
+        UniqueConstraint("investorId", "traderId", name="allocation_intents_unique"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    investor_id: Mapped[str] = mapped_column(
+        "investorId", ForeignKey("investor_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    trader_id: Mapped[str] = mapped_column(
+        "traderId", ForeignKey("trader_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    amount_usd: Mapped[Decimal] = mapped_column("amountUsd", Numeric(20, 2), nullable=False)
+    status: Mapped[AllocationIntentStatus] = mapped_column(
+        _pg_enum(AllocationIntentStatus, "AllocationIntentStatus"), nullable=False
+    )
+    notes: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column("updatedAt", DateTime(timezone=True), nullable=False)
+
+
+class LetterOfIntent(Base):
+    __tablename__ = "letters_of_intent"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    allocation_intent_id: Mapped[str] = mapped_column(
+        "allocationIntentId",
+        ForeignKey("allocation_intents.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+    docusign_envelope_id: Mapped[str | None] = mapped_column("docusignEnvelopeId", String, unique=True, nullable=True)
+    signed_at: Mapped[datetime | None] = mapped_column("signedAt", DateTime(timezone=True), nullable=True)
+    pdf_url: Mapped[str | None] = mapped_column("pdfUrl", String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
+
+
+class EmailSubscription(Base):
+    __tablename__ = "email_subscriptions"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    email: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    persona: Mapped[WaitlistPersona] = mapped_column(_pg_enum(WaitlistPersona, "WaitlistPersona"), nullable=False)
+    source: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
