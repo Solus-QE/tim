@@ -1,10 +1,15 @@
 import Link from 'next/link';
-import { ArrowRight, ShieldCheck, LineChart, Lock, Coins } from 'lucide-react';
+import { ArrowRight, ShieldCheck, LineChart, Lock, Coins, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { WaitlistForm } from '@/components/waitlist-form';
+import { TraderCard } from '@/components/trader-card';
+import { loadVerifiedTraderCards, sortTraders } from '@/lib/traders';
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const traders = await loadVerifiedTraderCards();
+  const featured = sortTraders(traders, 'sharpe').slice(0, 3);
+
   return (
     <>
       {/* Hero */}
@@ -27,12 +32,12 @@ export default function LandingPage() {
               </p>
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
                 <Button asChild size="lg">
-                  <Link href="/how-it-works">
-                    See how it works <ArrowRight className="ml-1 h-4 w-4" />
+                  <Link href="/marketplace">
+                    Browse verified traders <ArrowRight className="ml-1 h-4 w-4" />
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
-                  <Link href="/t/demo-quantflow">View a verified profile</Link>
+                  <Link href="/how-it-works">How it works</Link>
                 </Button>
               </div>
               <p className="mt-6 text-xs text-ink-subtle">
@@ -148,6 +153,73 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Featured traders teaser */}
+      {featured.length > 0 && (
+        <section className="border-b border-ink/10">
+          <div className="container-wide py-16">
+            <div className="flex items-end justify-between gap-4 mb-8 flex-wrap">
+              <div className="max-w-2xl">
+                <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
+                  Top verified traders, right now.
+                </h2>
+                <p className="mt-3 text-ink-muted leading-relaxed">
+                  Ranked by risk-adjusted return (Sharpe). All profiles below are seeded demos
+                  while we onboard real applicants — but the chain you can verify is real.
+                </p>
+              </div>
+              <Link
+                href="/marketplace"
+                className="text-accent hover:underline inline-flex items-center text-sm"
+              >
+                Full marketplace <ChevronRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="grid gap-5 md:grid-cols-3">
+              {featured.map((t) => (
+                <TraderCard key={t.publicSlug} trader={t} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* FAQ */}
+      <section className="border-b border-ink/10">
+        <div className="container-wide py-16">
+          <div className="max-w-3xl">
+            <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
+              Questions we get a lot.
+            </h2>
+          </div>
+          <div className="mt-8 grid gap-6 md:grid-cols-2 max-w-5xl">
+            <FAQ
+              q="Is my money safe?"
+              a="Your capital stays in your own brokerage account at Interactive Brokers. tim never has custody. You can withdraw or close positions at any time, the same way you'd interact with any other brokerage holding."
+            />
+            <FAQ
+              q="How do you verify a trader's track record?"
+              a="We read their full live execution history through IBKR's API. Every trade is hashed and chained — modifying any historical trade invalidates every later hash. The chain root is anchored to the Bitcoin blockchain via OpenTimestamps."
+            />
+            <FAQ
+              q="What's the fee structure?"
+              a="Performance-fee only. Traders earn a percentage of profits they generate for you (typically 15–25%); tim takes a cut of that. No management fees on capital, no fees on losses. High-watermark basis — you never pay twice for the same gain."
+            />
+            <FAQ
+              q="Do I need to be an accredited investor?"
+              a="Yes. SEC rules require it for the size and risk profile this platform targets. Accredited investors are generally those with $1M+ net worth (excluding primary residence) or $200K+ income for two years. We verify status through Parallel Markets."
+            />
+            <FAQ
+              q="Is tim a registered investment adviser?"
+              a="Not yet. We're pre-launch and pre-license. We are actively pursuing either direct SEC/state registration or a sub-advisor arrangement under an existing RIA umbrella. Until that's in place, no real capital moves through the platform."
+            />
+            <FAQ
+              q="What if a trader stops performing?"
+              a="You can reduce or withdraw your allocation any time. Per-investor stop-loss limits are enforced at the brokerage layer. We can also revoke a trader's platform access instantly if there's any sign of manipulation or breach of agreement."
+            />
+          </div>
+        </div>
+      </section>
+
       {/* What we're building */}
       <section>
         <div className="container-wide py-16">
@@ -157,22 +229,39 @@ export default function LandingPage() {
             </h2>
             <p className="mt-4 text-ink-muted leading-relaxed">
               We are pre-revenue, pre-license, and pre-launch. What we already have: the
-              cryptographic verification engine, the schema for the full marketplace, and a
-              clear architectural path from here to live trading. What we&apos;re working on
-              now: connecting real IBKR sandbox accounts, onboarding the first 30 verified
-              traders, and securing the path through licensing.
+              cryptographic verification engine, a schema for the full marketplace, and the
+              first 5 demonstrably verified trader profiles. What we&apos;re working on now:
+              connecting real IBKR sandbox accounts, onboarding the first 30 real traders, and
+              securing the path through licensing.
             </p>
             <p className="mt-4 text-ink-muted leading-relaxed">
-              If that interests you,{' '}
-              <Link href="/t/demo-quantflow" className="text-accent hover:underline">
-                see the demo profile
-              </Link>{' '}
-              for what every trader page will look like.
+              See{' '}
+              <Link href="/marketplace" className="text-accent hover:underline">
+                the marketplace
+              </Link>
+              ,{' '}
+              <Link href="/leaderboard" className="text-accent hover:underline">
+                the leaderboard
+              </Link>
+              , and{' '}
+              <Link href="/how-it-works" className="text-accent hover:underline">
+                how the cryptographic verification works
+              </Link>
+              .
             </p>
           </div>
         </div>
       </section>
     </>
+  );
+}
+
+function FAQ({ q, a }: { q: string; a: string }) {
+  return (
+    <div>
+      <h3 className="font-semibold text-ink">{q}</h3>
+      <p className="mt-2 text-sm text-ink-muted leading-relaxed">{a}</p>
+    </div>
   );
 }
 

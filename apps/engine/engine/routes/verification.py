@@ -8,7 +8,7 @@ anyone can verify.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException
@@ -25,6 +25,18 @@ from engine.verification import (
 )
 
 router = APIRouter(prefix="/verify", tags=["verification"])
+
+
+def _ensure_aware(dt: datetime) -> datetime:
+    """Coerce naive datetimes to UTC.
+
+    Postgres stores all timestamps in UTC internally. Whether SQLAlchemy
+    returns them as tz-aware or naive depends on the column type
+    (timestamp vs timestamptz) and the driver. Our schema uses
+    @db.Timestamptz(6) so we should always get aware datetimes; this
+    coercion is defensive for legacy rows and for any future schema drift.
+    """
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
 
 
 class VerifiedTrade(BaseModel):
@@ -53,7 +65,7 @@ def _trade_row_to_domain(row: TradeRow) -> Trade:
         side=TradeSide(row.side.value),
         qty=row.qty,
         price=row.price,
-        executed_at=row.executed_at,
+        executed_at=_ensure_aware(row.executed_at),
         ibkr_exec_id=row.ibkr_exec_id,
         ibkr_account=row.ibkr_account,
     )
@@ -101,7 +113,7 @@ def verify_trader(trader_slug: str) -> VerifyResponse:
                 "root_hash": latest_anchor_row.root_hash,
                 "trade_range_start": latest_anchor_row.trade_range_start,
                 "trade_range_end": latest_anchor_row.trade_range_end,
-                "anchored_at": latest_anchor_row.anchored_at.isoformat(),
+                "anchored_at": _ensure_aware(latest_anchor_row.anchored_at).isoformat(),
                 "confirmed": latest_anchor_row.confirmed,
             }
 
@@ -119,7 +131,7 @@ def verify_trader(trader_slug: str) -> VerifyResponse:
                     side=TradeSide(row.side.value),
                     qty=row.qty,
                     price=row.price,
-                    executed_at=row.executed_at,
+                    executed_at=_ensure_aware(row.executed_at),
                     hash=row.hash,
                 )
                 for row in rows

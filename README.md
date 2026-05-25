@@ -29,23 +29,17 @@ Prereqs: Node 20+, pnpm 11+, Python 3.11+, [uv](https://docs.astral.sh/uv/),
 PostgreSQL 16 (locally via Docker or a hosted dev DB).
 
 ```bash
-# 1. Install JS deps
+# 1. Install all deps
 pnpm install
-
-# 2. Install Python deps
 cd apps/engine && uv sync && cd ../..
 
-# 3. Configure env
-cp .env.example .env
-# edit .env: set DATABASE_URL at minimum
+# 2. Bring up Postgres (skip if you already have one)
+docker compose -f infra/docker-compose.yml up -d
 
-# 4. Apply schema
-pnpm db:push
+# 3. One-shot setup: copies .env, pushes schema, seeds demo trader
+pnpm setup
 
-# 5. Seed the demo trader
-pnpm seed:trader
-
-# 6. Run both services
+# 4. Run both services
 pnpm dev
 ```
 
@@ -53,6 +47,14 @@ You should now see:
 - Next.js at http://localhost:3000
 - Python engine at http://localhost:8000 (try `/health`)
 - Demo trader profile at http://localhost:3000/t/demo-quantflow
+
+### If a dev server was already running
+
+`pnpm dev` reads `DATABASE_URL` from the root `.env` via `dotenv-cli`. If
+you had a dev server running before `.env` existed, **stop it (Ctrl-C)
+and restart with `pnpm dev`**, otherwise it will keep using the env it
+started with and Prisma queries will fail with "Environment variable not
+found: DATABASE_URL".
 
 ## Repository layout
 

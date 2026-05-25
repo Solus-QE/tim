@@ -4,6 +4,7 @@
 // re-derivation; everything we render about verification flows through it.
 
 const ENGINE_URL = process.env.ENGINE_URL ?? 'http://localhost:8000';
+const ENGINE_SECRET = process.env.ENGINE_SHARED_SECRET ?? 'dev_only_replace_me';
 
 export type EngineVerifyResponse = {
   trader_slug: string;
@@ -43,4 +44,58 @@ export async function verifyTrader(slug: string): Promise<EngineVerifyResponse> 
     throw new Error(`engine verify failed: ${res.status} ${await res.text()}`);
   }
   return (await res.json()) as EngineVerifyResponse;
+}
+
+export type ChainInputTrade = {
+  instrument: string;
+  side: 'buy' | 'sell';
+  qty: string;
+  price: string;
+  executed_at: string;
+  ibkr_exec_id?: string;
+  ibkr_account?: string;
+};
+
+export type ChainBuildHash = {
+  chain_index: number;
+  prev_hash: string;
+  hash: string;
+};
+
+export type ChainBuildResponse = {
+  chain_length: number;
+  root_hash: string;
+  hashes: ChainBuildHash[];
+  metrics: {
+    total_return: string;
+    monthly_return: string | null;
+    sharpe: string | null;
+    sortino: string | null;
+    max_drawdown: string;
+    win_rate: string | null;
+    ending_equity: string;
+    trade_count: number;
+  };
+  anchor_proof_b64: string;
+  anchor_confirmed: boolean;
+};
+
+/**
+ * Compute the hash chain + metrics + anchor for a list of trades.
+ * Stateless — caller persists. Requires the engine shared secret.
+ */
+export async function buildChain(trades: ChainInputTrade[]): Promise<ChainBuildResponse> {
+  const res = await fetch(`${ENGINE_URL}/chain/build`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${ENGINE_SECRET}`,
+    },
+    body: JSON.stringify({ trades }),
+  });
+  if (!res.ok) {
+    throw new Error(`engine build_chain failed: ${res.status} ${await res.text()}`);
+  }
+  return (await res.json()) as ChainBuildResponse;
 }

@@ -1,0 +1,160 @@
+"""Pure-compute chain endpoints.
+
+The engine here is stateless: given a list of trades, return the hashes,
+the root, and a fresh OpenTimestamps proof. The caller (Next.js app)
+persists the result. This split keeps the engine's responsibility narrow
+and makes it cheap to scale horizontally later.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from typing import Annotated
+
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel, Field, field_validator
+
+from engine.analytics import compute_metrics
+from engine.config import get_settings
+from engine.verification import (
+    GENESIS_HASH,
+    Trade,
+    TradeSide,
+    build_chain,
+)
+from engine.verification.anchor import anchor_root
+
+router = APIRouter(prefix="/chain", tags=["chain"])
+
+
+class TradeInput(BaseModel):
+    instrument: str = Field(min_length=1, max_length=32)
+    side: TradeSide
+    qty: Decimal
+    price: Decimal
+    executed_at: datetime
+    ibkr_exec_id: str | None = None
+    ibkr_account: str | None = None
+
+    @field_validator("qty", "price", mode="before")
+    @classmethod
+    def _coerce_decimal(cls, v: object) -> Decimal:
+        if isinstance(v, Decimal):
+            return v
+        if isinstance(v, (int, float, str)):
+            try:
+                return Decimal(str(v))
+            except InvalidOperation as e:  # noqa: PERF203 - rare path, clarity wins
+                raise ValueError(f"invalid decimal: {v!r}") from e
+        raise ValueError(f"unsupported type for decimal: {type(v).__name__}")
+
+
+class BuildChainRequest(BaseModel):
+    trades: list[TradeInput]
+    prev_root: str = GENESIS_HASH
+
+
+class BuildChainHash(BaseModel):
+    chain_index: int
+    prev_hash: str
+    hash: str
+
+
+class BuildChainMetrics(BaseModel):
+    total_return: Decimal
+    monthly_return: Decimal | None
+    sharpe: Decimal | None
+    sortino: Decimal | None
+    max_drawdown: Decimal
+    win_rate: Decimal | None
+    ending_equity: Decimal
+    trade_count: int
+
+
+class BuildChainResponse(BaseModel):
+    chain_length: int
+    root_hash: str
+    hashes: list[BuildChainHash]
+    metrics: BuildChainMetrics
+    anchor_proof_b64: str
+    anchor_confirmed: bool
+
+
+def _require_engine_secret(authorization: str | None) -> None:
+    """Mutating engine endpoints require the shared secret. Verification reads
+    don't, because they are public by design — anyone can re-verify a chain."""
+    settings = get_settings()
+    expected = f"Bearer {settings.engine_shared_secret}"
+    if not authorization or authorization != expected:
+        raise HTTPException(status_code=401, detail="invalid or missing engine secret")
+
+
+@router.post("/build", response_model=BuildChainResponse)
+def build_chain_endpoint(
+    body: BuildChainRequest,
+    authorization: Annotated[str | None, Header()] = None,
+) -> BuildChainResponse:
+    """Compute the hash chain + metrics + anchor for a list of trades.
+
+    Stateless: the caller persists. We do not write to the DB here.
+    """
+    _require_engine_secret(authorization)
+
+    if not body.trades:
+        raise HTTPException(status_code=400, detail="trades must be non-empty")
+
+    # Trades must be sorted by executed_at; we sort here defensively and report
+    # the order back via chain_index so the caller can persist in chain order.
+    sorted_trades = sorted(
+        enumerate(body.trades),
+        key=lambda pair: (pair[1].executed_at, pair[0]),
+    )
+
+    domain_trades: list[Trade] = []
+    for _, t in sorted_trades:
+        try:
+            domain_trades.append(
+                Trade(
+                    instrument=t.instrument,
+                    side=t.side,
+                    qty=t.qty,
+                    price=t.price,
+                    executed_at=t.executed_at,
+                    ibkr_exec_id=t.ibkr_exec_id,
+                    ibkr_account=t.ibkr_account,
+                )
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=f"invalid trade: {e}") from e
+
+    chain = build_chain(domain_trades, prev_root=body.prev_root)
+    metrics = compute_metrics(domain_trades)
+    proof = anchor_root(chain.root)
+
+    hashes = [
+        BuildChainHash(
+            chain_index=i,
+            prev_hash=(chain.hashes[i - 1] if i > 0 else body.prev_root),
+            hash=h,
+        )
+        for i, h in enumerate(chain.hashes)
+    ]
+
+    return BuildChainResponse(
+        chain_length=chain.length,
+        root_hash=chain.root,
+        hashes=hashes,
+        metrics=BuildChainMetrics(
+            total_return=metrics.total_return,
+            monthly_return=metrics.monthly_return,
+            sharpe=metrics.sharpe,
+            sortino=metrics.sortino,
+            max_drawdown=metrics.max_drawdown,
+            win_rate=metrics.win_rate,
+            ending_equity=metrics.ending_equity,
+            trade_count=metrics.trade_count,
+        ),
+        anchor_proof_b64=proof.proof_b64,
+        anchor_confirmed=proof.confirmed,
+    )

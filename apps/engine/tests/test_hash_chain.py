@@ -116,6 +116,63 @@ class TestCanonicalRepr:
                 ibkr_account=None,
             )
 
+    def test_decimal_precision_does_not_affect_hash(self) -> None:
+        """Decimal('25'), Decimal('25.00'), Decimal('25.00000000') must hash
+        identically. Postgres Numeric pads on read, so equating *value* (not
+        *precision*) is required to avoid spurious chain mismatches."""
+        base = Trade(
+            instrument="AAPL",
+            side=TradeSide.BUY,
+            qty=Decimal("25"),
+            price=Decimal("204.64"),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            ibkr_exec_id="e",
+            ibkr_account="U",
+        )
+        padded = Trade(
+            instrument="AAPL",
+            side=TradeSide.BUY,
+            qty=Decimal("25.00000000"),
+            price=Decimal("204.64000000"),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            ibkr_exec_id="e",
+            ibkr_account="U",
+        )
+        also_padded = Trade(
+            instrument="AAPL",
+            side=TradeSide.BUY,
+            qty=Decimal("25.00"),
+            price=Decimal("204.6400"),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            ibkr_exec_id="e",
+            ibkr_account="U",
+        )
+        assert canonical_repr(base) == canonical_repr(padded)
+        assert canonical_repr(base) == canonical_repr(also_padded)
+        assert hash_trade(base, GENESIS_HASH) == hash_trade(padded, GENESIS_HASH)
+
+    def test_decimal_value_changes_still_change_hash(self) -> None:
+        """Sanity: precision-equivalence does not mean *value*-equivalence."""
+        a = Trade(
+            instrument="AAPL",
+            side=TradeSide.BUY,
+            qty=Decimal("25"),
+            price=Decimal("204.64"),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            ibkr_exec_id="e",
+            ibkr_account="U",
+        )
+        b = Trade(
+            instrument="AAPL",
+            side=TradeSide.BUY,
+            qty=Decimal("25.00000001"),  # one satoshi more
+            price=Decimal("204.64"),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            ibkr_exec_id="e",
+            ibkr_account="U",
+        )
+        assert canonical_repr(a) != canonical_repr(b)
+
     def test_rejects_nul_in_string_field(self) -> None:
         with pytest.raises(ValueError, match="NUL"):
             Trade(

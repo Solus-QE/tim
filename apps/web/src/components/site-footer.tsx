@@ -16,13 +16,18 @@ export function SiteFooter() {
             <p className="font-semibold text-ink mb-2">Product</p>
             <ul className="space-y-1.5">
               <li>
-                <Link href="/how-it-works" className="hover:text-ink">
-                  How it works
+                <Link href="/marketplace" className="hover:text-ink">
+                  Marketplace
                 </Link>
               </li>
               <li>
-                <Link href="/t/demo-quantflow" className="hover:text-ink">
-                  Demo trader
+                <Link href="/leaderboard" className="hover:text-ink">
+                  Leaderboard
+                </Link>
+              </li>
+              <li>
+                <Link href="/how-it-works" className="hover:text-ink">
+                  How it works
                 </Link>
               </li>
             </ul>

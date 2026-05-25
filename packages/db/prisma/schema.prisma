@@ -31,8 +31,8 @@ model User {
   clerkId   String   @unique
   email     String   @unique
   role      UserRole
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt        @db.Timestamptz(6)
 
   traderProfile   TraderProfile?
   investorProfile InvestorProfile?
@@ -67,8 +67,8 @@ model TraderProfile {
   isDemoSeed           Boolean      @default(false)
   /// Performance fee split the trader will receive (e.g. 0.20 = 20%).
   performanceFeeShare  Decimal      @default(0.20) @db.Decimal(5, 4)
-  createdAt            DateTime     @default(now())
-  updatedAt            DateTime     @updatedAt
+  createdAt            DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime     @updatedAt        @db.Timestamptz(6)
 
   trades               Trade[]
   performanceSnapshots PerformanceSnapshot[]
@@ -110,13 +110,13 @@ model Trade {
   /// Execution price.
   price        Decimal       @db.Decimal(20, 8)
   /// Exchange/venue execution time (UTC).
-  executedAt   DateTime
+  executedAt   DateTime      @db.Timestamptz(6)
   /// IBKR's globally unique execution ID; null for seeded demo data.
   ibkrExecId   String?
   /// IBKR account this fired in; null for demo.
   ibkrAccount  String?
 
-  recordedAt   DateTime      @default(now())
+  recordedAt   DateTime      @default(now()) @db.Timestamptz(6)
 
   @@unique([traderId, chainIndex])
   @@unique([traderId, ibkrExecId])
@@ -139,10 +139,10 @@ model VerificationAnchor {
   /// Raw OpenTimestamps proof bytes, base64.
   otsProof         String?
   /// When we submitted the anchor (not when Bitcoin confirms it).
-  anchoredAt       DateTime      @default(now())
+  anchoredAt       DateTime      @default(now()) @db.Timestamptz(6)
   /// True once the OTS proof is upgraded with a Bitcoin attestation.
   confirmed        Boolean       @default(false)
-  confirmedAt      DateTime?
+  confirmedAt      DateTime?     @db.Timestamptz(6)
 
   @@unique([traderId, tradeRangeStart, tradeRangeEnd])
   @@index([traderId, anchoredAt])
@@ -157,7 +157,7 @@ model PerformanceSnapshot {
   traderId      String
   trader        TraderProfile @relation(fields: [traderId], references: [id], onDelete: Cascade)
 
-  asOf          DateTime
+  asOf          DateTime      @db.Timestamptz(6)
   /// Equity / NAV in USD at end of asOf day.
   equity        Decimal       @db.Decimal(20, 4)
   /// Annualized Sharpe ratio (rolling 90d).
@@ -175,7 +175,7 @@ model PerformanceSnapshot {
   /// Number of trades in chain at this snapshot.
   tradeCount    Int
 
-  createdAt     DateTime      @default(now())
+  createdAt     DateTime      @default(now()) @db.Timestamptz(6)
 
   @@unique([traderId, asOf])
   @@index([traderId, asOf])
@@ -203,11 +203,11 @@ model InvestorProfile {
   /// Parallel Markets verification ID once we kick off verification.
   parallelMarketsId   String?
   /// When the current accredited verification was last confirmed.
-  accreditedVerifiedAt DateTime?
+  accreditedVerifiedAt DateTime?       @db.Timestamptz(6)
   /// Accredited status typically expires after ~90 days.
-  accreditedExpiresAt  DateTime?
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
+  accreditedExpiresAt  DateTime?       @db.Timestamptz(6)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime         @updatedAt        @db.Timestamptz(6)
 
   allocationIntents AllocationIntent[]
 
@@ -244,8 +244,8 @@ model AllocationIntent {
   amountUsd   Decimal                @db.Decimal(20, 2)
   status      AllocationIntentStatus @default(interest)
   notes       String?
-  createdAt   DateTime               @default(now())
-  updatedAt   DateTime               @updatedAt
+  createdAt   DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime               @updatedAt        @db.Timestamptz(6)
 
   letterOfIntent LetterOfIntent?
 
@@ -262,9 +262,9 @@ model LetterOfIntent {
   allocationIntent    AllocationIntent @relation(fields: [allocationIntentId], references: [id], onDelete: Cascade)
 
   docusignEnvelopeId  String?          @unique
-  signedAt            DateTime?
+  signedAt            DateTime?        @db.Timestamptz(6)
   pdfUrl              String?
-  createdAt           DateTime         @default(now())
+  createdAt           DateTime         @default(now()) @db.Timestamptz(6)
 
   @@map("letters_of_intent")
 }
@@ -285,7 +285,7 @@ model EmailSubscription {
   persona   WaitlistPersona
   /// Marketing source / referrer (utm_source, "hero", "footer", etc.).
   source    String?
-  createdAt DateTime         @default(now())
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
 
   @@index([persona])
   @@map("email_subscriptions")

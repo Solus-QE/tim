@@ -85,13 +85,24 @@ class Trade:
 
 
 def _decimal_bytes(d: Decimal) -> bytes:
-    """Canonical decimal serialization: normalized, no scientific notation.
+    """Canonical decimal serialization: value-based, no scientific notation.
 
-    Decimal("1.00") and Decimal("1.0") produce *different* bytes here on
-    purpose - they're different precision claims. If callers want to
-    normalize, they should do so before constructing the Trade.
+    The hash represents the *value* of a decimal, not the precision of its
+    representation. `Decimal("25")`, `Decimal("25.00")`, and
+    `Decimal("25.00000000")` all hash identically. This matters because
+    Postgres `Numeric(20, 8)` always returns values padded to 8 decimal
+    places: if we hashed `Decimal("25")` at write time and `Decimal("25.00000000")`
+    at verify time, we'd get a spurious chain mismatch.
+
+    Format: "<integer-part>" or "<integer-part>.<fractional-part-no-trailing-zeros>".
+    Never scientific notation.
     """
-    return format(d, "f").encode("ascii")
+    s = format(d, "f")
+    if "." in s:
+        s = s.rstrip("0").rstrip(".")
+    if not s or s == "-":
+        s = "0"
+    return s.encode("ascii")
 
 
 def _timestamp_bytes(dt: datetime) -> bytes:

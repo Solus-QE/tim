@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { VerificationBadge } from '@/components/verification-badge';
 import { PerformanceChart, type EquityPoint } from '@/components/performance-chart';
-import { fmtPct, fmtRatio, fmtUsd, shortHash } from '@/lib/utils';
+import { fmtPct, fmtPctUnsigned, fmtRatio, fmtUsd, shortHash } from '@/lib/utils';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 
@@ -162,12 +162,12 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
               />
               <MetricCard
                 label="Max drawdown"
-                value={fmtPct(snapshot?.maxDrawdown ? Number(snapshot.maxDrawdown) : 0)}
+                value={fmtPctUnsigned(snapshot?.maxDrawdown ? Number(snapshot.maxDrawdown) : 0)}
                 tone="negative"
               />
               <MetricCard
                 label="Win rate"
-                value={fmtPct(snapshot?.winRate ? Number(snapshot.winRate) : null, 1)}
+                value={fmtPctUnsigned(snapshot?.winRate ? Number(snapshot.winRate) : null, 1)}
               />
               <MetricCard
                 label="Trades in chain"
