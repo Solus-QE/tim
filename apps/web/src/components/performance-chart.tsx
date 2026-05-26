@@ -59,8 +59,9 @@ export function PerformanceChart({ points, startingEquity, height = 280, classNa
     };
   }, [points, startingEquity]);
 
-  const strokeColor = isUp ? '#0F7B5F' : '#B12A2A';
-  const fillColor = isUp ? '#0F7B5F' : '#B12A2A';
+  // Token-aligned colors for the dark canvas. Emerald-up, warm-red-down.
+  const strokeColor = isUp ? '#34D399' : '#F87171';
+  const gradientId = isUp ? 'equity-grad-up' : 'equity-grad-down';
 
   return (
     <div className={className} style={{ height }}>
@@ -71,13 +72,19 @@ export function PerformanceChart({ points, startingEquity, height = 280, classNa
         role="img"
         aria-label="Equity curve"
       >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.30" />
+            <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
+          </linearGradient>
+        </defs>
         {/* Starting-equity baseline */}
         <line
           x1={0}
           x2={1000}
           y1={baselineY}
           y2={baselineY}
-          stroke="#6B7280"
+          stroke="rgba(255, 255, 255, 0.18)"
           strokeWidth={1}
           strokeDasharray="6 6"
           vectorEffect="non-scaling-stroke"
@@ -86,8 +93,7 @@ export function PerformanceChart({ points, startingEquity, height = 280, classNa
         {points.length > 1 && (
           <path
             d={`${path} L1000 400 L0 400 Z`}
-            fill={fillColor}
-            opacity={0.08}
+            fill={`url(#${gradientId})`}
             vectorEffect="non-scaling-stroke"
           />
         )}

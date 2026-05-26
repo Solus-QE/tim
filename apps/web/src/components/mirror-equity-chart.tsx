@@ -76,27 +76,27 @@ export function MirrorEquityChart({
           x2={1000}
           y1={400 - 24 - ((0 - lo) / (hi - lo || 1)) * (400 - 48)}
           y2={400 - 24 - ((0 - lo) / (hi - lo || 1)) * (400 - 48)}
-          stroke="#6B7280"
+          stroke="rgba(255, 255, 255, 0.18)"
           strokeWidth={1}
           strokeDasharray="6 6"
           vectorEffect="non-scaling-stroke"
         />
-        {/* Trader (dark) under */}
+        {/* Trader (electric blue) under */}
         <path
           d={traderPath}
           fill="none"
-          stroke="#0E3B6B"
+          stroke="#5B9BFF"
           strokeWidth={2.5}
-          strokeOpacity={0.55}
+          strokeOpacity={0.7}
           strokeLinejoin="round"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
-        {/* Investor (green) on top */}
+        {/* Investor (emerald) on top */}
         <path
           d={investorPath}
           fill="none"
-          stroke="#0F7B5F"
+          stroke="#34D399"
           strokeWidth={2.5}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -106,11 +106,11 @@ export function MirrorEquityChart({
       </svg>
       <div className="flex items-center gap-5 text-xs text-ink-muted mt-2 px-1 nums">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-3 rounded-sm bg-[#0E3B6B] opacity-55" />
+          <span className="inline-block h-2 w-3 rounded-sm bg-accent/70" />
           Trader (return %)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-3 rounded-sm border border-[#0F7B5F]" />
+          <span className="inline-block h-2 w-3 rounded-sm border border-success" />
           Your mirrored account (return %)
         </span>
         <span className="ml-auto">

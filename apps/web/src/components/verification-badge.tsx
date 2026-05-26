@@ -23,8 +23,8 @@ export function VerificationBadge({ isValid, chainLength, rootHash, verifyHref }
           <div className="flex-1">
             <p className="font-semibold text-danger">Chain integrity failed</p>
             <p className="text-sm text-ink-muted mt-1">
-              This trader&apos;s recorded trades no longer match their published chain. Do not
-              treat any performance metric as verified.
+              This trader&apos;s recorded trades no longer match their published chain. Do
+              not treat any performance metric as verified.
             </p>
           </div>
         </div>
@@ -33,16 +33,23 @@ export function VerificationBadge({ isValid, chainLength, rootHash, verifyHref }
   }
 
   return (
-    <div className="rounded-lg border border-success/30 bg-success/5 p-4">
+    <div className="rounded-lg border border-success/30 bg-success/5 p-4 backdrop-blur-sm">
       <div className="flex items-start gap-3">
-        <ShieldCheck className="h-5 w-5 text-success flex-shrink-0 mt-0.5" />
+        <div className="rounded-md bg-success/10 border border-success/20 p-1.5">
+          <ShieldCheck className="h-4 w-4 text-success" />
+        </div>
         <div className="flex-1">
-          <p className="font-semibold text-success">Cryptographically verified</p>
-          <p className="text-sm text-ink-muted mt-1">
-            {chainLength.toLocaleString()} trades in an unbroken hash chain. Root:{' '}
-            <code className="nums text-xs">{shortHash(rootHash)}</code>
-            <Link href={verifyHref} className="ml-2 text-accent hover:underline">
-              Verify
+          <p className="font-semibold text-success text-sm">Cryptographically verified</p>
+          <p className="text-sm text-ink-muted mt-1 leading-relaxed">
+            {chainLength.toLocaleString()} trades in an unbroken hash chain. Root{' '}
+            <code className="nums text-xs text-ink/80 px-1.5 py-0.5 rounded bg-ink/5 border border-line">
+              {shortHash(rootHash)}
+            </code>
+            <Link
+              href={verifyHref}
+              className="ml-2 text-accent hover:underline inline-flex items-center gap-1"
+            >
+              Verify independently →
             </Link>
           </p>
         </div>

@@ -70,6 +70,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
       | 'withdrawn'
       | 'active'
       | 'closed';
+    loiId: string | null;
   } | null = null;
   if (session) {
     myInvestor = await prisma.investorProfile.findUnique({
@@ -80,13 +81,24 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
         where: {
           investorId_traderId: { investorId: myInvestor.id, traderId: trader.id },
         },
+        include: { letterOfIntent: { select: { id: true } } },
       });
       if (ai) {
-        myIntent = { amountUsd: Number(ai.amountUsd), notes: ai.notes, status: ai.status };
+        myIntent = {
+          amountUsd: Number(ai.amountUsd),
+          notes: ai.notes,
+          status: ai.status,
+          loiId: ai.letterOfIntent?.id ?? null,
+        };
       }
     }
   }
   const canExpress = !!myInvestor && myInvestor.accreditedStatus !== 'unverified';
+
+  // Aggregate signed-LOI count for a stronger public demand signal (anonymized).
+  const signedLoiCount = await prisma.allocationIntent.count({
+    where: { traderId: trader.id, status: 'loi_signed' },
+  });
 
   // Pull trades through the engine so the verification status reflects the
   // engine's view, not our own DB read. This is the same path a third-party
@@ -178,6 +190,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 existingAmount={myIntent?.amountUsd ?? null}
                 existingNotes={myIntent?.notes ?? null}
                 existingStatus={myIntent?.status ?? null}
+                existingLoiId={myIntent?.loiId ?? null}
               />
             </div>
             <div>
@@ -190,6 +203,11 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                   expressed combined interest of{' '}
                   <span className="nums font-medium text-ink">{fmtUsd(interestTotal)}</span>
                 </p>
+                {signedLoiCount > 0 && (
+                  <p className="text-xs text-success mt-2 font-medium">
+                    {signedLoiCount} signed Letter{signedLoiCount === 1 ? '' : 's'} of Intent
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -279,6 +297,14 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 <KV label="Anchored at" value={new Date(anchor.anchoredAt).toLocaleString()} />
                 <KV label="Bitcoin confirmed" value={anchor.confirmed ? 'Yes' : 'Pending'} />
               </div>
+              {verifyResult && verifyResult.chain_length > anchor.tradeRangeEnd + 1 && (
+                <p className="mt-4 text-xs text-ink-subtle">
+                  Note: {verifyResult.chain_length - anchor.tradeRangeEnd - 1} trade
+                  {verifyResult.chain_length - anchor.tradeRangeEnd - 1 === 1 ? '' : 's'}{' '}
+                  recorded after this anchor. The newer trades are chain-linked but not yet
+                  anchored to Bitcoin — re-anchoring is scheduled for the next batch.
+                </p>
+              )}
             </div>
           </section>
         )}

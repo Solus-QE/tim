@@ -14,6 +14,8 @@
         "run",
         "--directory",
         "apps/engine",
+        "python",
+        "-m",
         "uvicorn",
         "engine.main:app",
         "--reload",

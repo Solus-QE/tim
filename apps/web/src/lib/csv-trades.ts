@@ -132,8 +132,14 @@ export function parseTradesCsv(input: string): ParseResult {
         continue;
       }
       if (field === 'qty' || field === 'price') {
-        if (!/^-?\d+(\.\d+)?$/.test(raw)) {
-          errors.push({ line: line.line, message: `Invalid ${field}: "${raw}"` });
+        // Positive decimal only. The engine rejects non-positive qty/price
+        // with a 400; surfacing the rule client-side gives the user a clear
+        // per-row error instead of one cryptic engine response.
+        if (!/^\d+(\.\d+)?$/.test(raw) || Number(raw) <= 0) {
+          errors.push({
+            line: line.line,
+            message: `Invalid ${field}: "${raw}" (must be a positive number; shorts go in "side")`,
+          });
           continue;
         }
         // Engine accepts strings — preserve precision exactly as entered.

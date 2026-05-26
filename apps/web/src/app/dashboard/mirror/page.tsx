@@ -58,17 +58,17 @@ export default async function MirrorListPage() {
         <header className="border-b border-ink/10">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent font-semibold">
-              Mirror dashboard
+              Mirror dashboard · Simulation
             </p>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
               {subscriptions.length === 0
-                ? 'No active subscriptions yet'
-                : `${subscriptions.length} active subscription${subscriptions.length === 1 ? '' : 's'}`}
+                ? 'No simulated mirrors yet'
+                : `${subscriptions.length} simulated mirror${subscriptions.length === 1 ? '' : 's'}`}
             </h1>
             <p className="mt-2 text-ink-muted text-sm max-w-2xl">
-              Each subscription simulates a proportional mirror of the trader&apos;s
-              executions into your account. Pre-license, no money moves — the simulation is
-              what we&apos;ll switch over when the gate lifts.
+              Each card projects what your account <em>would have done</em> if it had
+              mirrored that trader&apos;s verified history at your declared allocation.
+              Pre-license, no money moves; these are simulation outputs, not real returns.
             </p>
           </div>
         </header>

@@ -7,6 +7,14 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { fmtUsd } from '@/lib/utils';
 
+type IntentStatus =
+  | 'interest'
+  | 'loi_requested'
+  | 'loi_signed'
+  | 'withdrawn'
+  | 'active'
+  | 'closed';
+
 type Props = {
   traderSlug: string;
   traderName: string;
@@ -17,26 +25,25 @@ type Props = {
   /** Existing intent, if any, prefills the form. */
   existingAmount?: number | null;
   existingNotes?: string | null;
-  /** Status of the existing intent. Drives the Subscribe CTA. */
-  existingStatus?:
-    | 'interest'
-    | 'loi_requested'
-    | 'loi_signed'
-    | 'withdrawn'
-    | 'active'
-    | 'closed'
-    | null;
+  /** Status of the existing intent. Drives the CTAs. */
+  existingStatus?: IntentStatus | null;
+  /** Existing LOI id (if any), used to deep-link to the signing/view page. */
+  existingLoiId?: string | null;
 };
 
 /**
  * Express-interest CTA shown on trader profile pages.
  *
- * Three visible states:
- *   - Not signed in → "Sign in to express interest" link
- *   - Signed in but not investor / not accredited → guidance + link to onboarding
- *   - Investor ready → expandable form
+ * State machine (visible buttons in parens):
+ *   not signed in                    → Sign-in prompt
+ *   signed in, not investor          → Onboarding prompt
+ *   no intent yet                    → (Express interest)
+ *   intent=interest                  → (Update amount) + (Request LOI) + (Subscribe →)
+ *   intent=loi_requested             → (Update amount) + (Sign LOI →) + (Subscribe →)
+ *   intent=loi_signed                → (Update amount) + (View signed LOI) + (Subscribe →)
+ *   intent=active                    → (Open mirror →)
  *
- * Non-binding throughout. Copy makes that explicit.
+ * Non-binding throughout. Copy keeps it honest.
  */
 export function ExpressInterest({
   traderSlug,
@@ -46,6 +53,7 @@ export function ExpressInterest({
   existingAmount,
   existingNotes,
   existingStatus,
+  existingLoiId,
 }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -55,14 +63,22 @@ export function ExpressInterest({
   const [notes, setNotes] = useState(existingNotes ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [activating, setActivating] = useState(false);
+  const [requestingLoi, setRequestingLoi] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAmount, setSavedAmount] = useState<number | null>(existingAmount ?? null);
-  const isActive = existingStatus === 'active';
+  const [loiId, setLoiId] = useState<string | null>(existingLoiId ?? null);
+  const [localStatus, setLocalStatus] = useState<IntentStatus | null>(existingStatus ?? null);
+
+  const isActive = localStatus === 'active';
+  const loiSigned = localStatus === 'loi_signed';
+  const loiPending = localStatus === 'loi_requested';
 
   // Keep local state in sync with server-passed props when the trader changes.
   useEffect(() => {
     setSavedAmount(existingAmount ?? null);
-  }, [existingAmount, traderSlug]);
+    setLoiId(existingLoiId ?? null);
+    setLocalStatus(existingStatus ?? null);
+  }, [existingAmount, existingLoiId, existingStatus, traderSlug]);
 
   if (!isSignedIn) {
     return (
@@ -120,9 +136,11 @@ export function ExpressInterest({
         return;
       }
       setSavedAmount(Number(amount));
+      // The API only sets status to 'interest' if it was lower; it never
+      // downgrades 'loi_signed' or 'active'. Keep our local copy honest by
+      // refreshing from server.
       setOpen(false);
       setSubmitting(false);
-      // Refresh the page so aggregate counts on the profile update.
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error.');
@@ -157,24 +175,62 @@ export function ExpressInterest({
     }
   }
 
+  async function requestLoi() {
+    if (requestingLoi) return;
+    setRequestingLoi(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/intent/loi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ traderSlug }),
+      });
+      const body = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        loiId?: string;
+        redirect?: string;
+      };
+      if (!res.ok || !body.ok) {
+        setError(body.error ?? `Request failed (${res.status})`);
+        setRequestingLoi(false);
+        return;
+      }
+      if (body.loiId) {
+        setLoiId(body.loiId);
+        setLocalStatus('loi_requested');
+        router.push(`/loi/${body.loiId}` as `/loi/${string}`);
+      } else {
+        router.refresh();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Network error.');
+      setRequestingLoi(false);
+    }
+  }
+
+  let headlineLabel = 'Express interest';
+  let headlineBody = `Tell us how much you'd consider allocating to ${traderName} when live. Non-binding — no money moves now.`;
+  if (isActive) {
+    headlineLabel = 'Simulated mirror subscription';
+    headlineBody = `Simulating ${fmtUsd(savedAmount ?? 0)} mirrored against ${traderName}'s verified history. The simulated ledger and equity curve are in your mirror dashboard. No money moves pre-license.`;
+  } else if (loiSigned) {
+    headlineLabel = 'Letter of Intent signed';
+    headlineBody = `You signed an LOI for ${fmtUsd(savedAmount ?? 0)} with ${traderName}. Strongest pre-license signal of demand. Subscribe to activate the mirror simulation.`;
+  } else if (loiPending) {
+    headlineLabel = 'Letter of Intent ready to sign';
+    headlineBody = `An LOI for ${fmtUsd(savedAmount ?? 0)} with ${traderName} is waiting for your signature. Non-binding.`;
+  } else if (savedAmount) {
+    headlineLabel = 'Your interest is on file';
+    headlineBody = `You've expressed interest of ${fmtUsd(savedAmount)} in ${traderName}. Non-binding. Request a Letter of Intent to formalize, or subscribe to mirror.`;
+  }
+
   return (
     <div className="rounded-lg border border-ink/10 bg-canvas p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
-          <p className="font-medium text-ink">
-            {isActive
-              ? 'Active mirror subscription'
-              : savedAmount
-                ? 'Your interest is on file'
-                : 'Express interest'}
-          </p>
-          <p className="text-sm text-ink-muted mt-1">
-            {isActive
-              ? `Mirroring ${fmtUsd(savedAmount ?? 0)} against ${traderName}. See the live ledger and equity curve in your mirror dashboard.`
-              : savedAmount
-                ? `You've expressed interest of ${fmtUsd(savedAmount)} in ${traderName}. Non-binding. Subscribe to activate the mirror simulation.`
-                : `Tell us how much you'd consider allocating to ${traderName} when live. Non-binding — no money moves now.`}
-          </p>
+          <p className="font-medium text-ink">{headlineLabel}</p>
+          <p className="text-sm text-ink-muted mt-1">{headlineBody}</p>
         </div>
         <div className="flex flex-col items-end gap-2 shrink-0">
           {isActive ? (
@@ -193,9 +249,29 @@ export function ExpressInterest({
                 {open ? 'Cancel' : savedAmount ? 'Update amount' : 'Express interest'}
               </Button>
               {savedAmount && !open && (
-                <Button size="sm" onClick={activate} disabled={activating}>
-                  {activating ? 'Activating…' : 'Subscribe →'}
-                </Button>
+                <>
+                  {loiSigned && loiId ? (
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/loi/${loiId}` as `/loi/${string}`}>View signed LOI</Link>
+                    </Button>
+                  ) : loiPending && loiId ? (
+                    <Button asChild size="sm">
+                      <Link href={`/loi/${loiId}` as `/loi/${string}`}>Sign LOI →</Link>
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={requestLoi}
+                      disabled={requestingLoi}
+                    >
+                      {requestingLoi ? 'Requesting…' : 'Request LOI'}
+                    </Button>
+                  )}
+                  <Button size="sm" onClick={activate} disabled={activating}>
+                    {activating ? 'Activating…' : 'Subscribe →'}
+                  </Button>
+                </>
               )}
             </>
           )}
@@ -240,6 +316,9 @@ export function ExpressInterest({
             {error && <span className="text-sm text-danger">{error}</span>}
           </div>
         </form>
+      )}
+      {!open && error && (
+        <p className="mt-3 text-sm text-danger">{error}</p>
       )}
     </div>
   );

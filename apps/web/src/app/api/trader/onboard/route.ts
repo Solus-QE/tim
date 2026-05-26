@@ -106,13 +106,20 @@ export async function POST(req: Request) {
         },
       });
 
-      // Re-order trades by executed_at to match the engine's chain order.
+      // Re-order trades to match the engine's chain order:
+      // (executed_at, ibkr_exec_id, original_index). The engine sorts the
+      // same way; if the two diverge, the persisted chain_index won't line up
+      // with the engine's hash list and verification will silently fail.
       const sortedTrades = [...input.trades]
         .map((t, i) => ({ t, originalIndex: i }))
         .sort((a, b) => {
           const at = new Date(a.t.executed_at).getTime();
           const bt = new Date(b.t.executed_at).getTime();
-          return at !== bt ? at - bt : a.originalIndex - b.originalIndex;
+          if (at !== bt) return at - bt;
+          const aid = a.t.ibkr_exec_id ?? '';
+          const bid = b.t.ibkr_exec_id ?? '';
+          if (aid !== bid) return aid < bid ? -1 : 1;
+          return a.originalIndex - b.originalIndex;
         })
         .map(({ t }) => t);
 

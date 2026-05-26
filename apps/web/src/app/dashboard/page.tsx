@@ -26,12 +26,41 @@ export default async function DashboardPage() {
     prisma.investorProfile.findUnique({ where: { userId: user.id } }),
     prisma.allocationIntent.findMany({
       where: { investor: { userId: user.id } },
-      include: { trader: true },
+      include: {
+        trader: true,
+        letterOfIntent: { select: { id: true, signedAt: true } },
+      },
       orderBy: { updatedAt: 'desc' },
     }),
   ]);
 
   const activeSubscriptions = allocationIntents.filter((ai) => ai.status === 'active');
+  const investorLois = allocationIntents.filter(
+    (ai) => ai.status === 'loi_requested' || ai.status === 'loi_signed',
+  );
+
+  // Trader side: every investor who has expressed interest in this trader's
+  // strategy. Anonymized by displayName (their email is never shown).
+  const incomingIntents = traderProfile
+    ? await prisma.allocationIntent.findMany({
+        where: {
+          traderId: traderProfile.id,
+          status: { in: ['interest', 'loi_requested', 'loi_signed', 'active'] },
+        },
+        include: {
+          investor: { select: { displayName: true, accreditedStatus: true } },
+          letterOfIntent: { select: { id: true, signedAt: true } },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: 100,
+      })
+    : [];
+
+  const incomingTotal = incomingIntents.reduce((sum, ai) => sum + Number(ai.amountUsd), 0);
+  const incomingByStatus = incomingIntents.reduce<Record<string, number>>((acc, ai) => {
+    acc[ai.status] = (acc[ai.status] ?? 0) + 1;
+    return acc;
+  }, {});
 
   return (
     <>
@@ -157,6 +186,7 @@ export default async function DashboardPage() {
                         <th className="text-left p-3">Trader</th>
                         <th className="text-right p-3">Amount</th>
                         <th className="text-left p-3">Status</th>
+                        <th className="text-left p-3">LOI</th>
                         <th className="text-left p-3">Updated</th>
                       </tr>
                     </thead>
@@ -175,6 +205,18 @@ export default async function DashboardPage() {
                             {fmtUsd(Number(ai.amountUsd))}
                           </td>
                           <td className="p-3 text-ink-muted">{ai.status}</td>
+                          <td className="p-3 text-xs">
+                            {ai.letterOfIntent ? (
+                              <Link
+                                href={`/loi/${ai.letterOfIntent.id}` as `/loi/${string}`}
+                                className="text-accent hover:underline"
+                              >
+                                {ai.letterOfIntent.signedAt ? 'Signed ✓' : 'Sign →'}
+                              </Link>
+                            ) : (
+                              <span className="text-ink-subtle">—</span>
+                            )}
+                          </td>
                           <td className="p-3 text-ink-subtle nums text-xs">
                             {new Date(ai.updatedAt).toLocaleDateString()}
                           </td>
@@ -187,9 +229,147 @@ export default async function DashboardPage() {
             </div>
           </section>
         )}
+
+        {/* Letters of Intent in flight (investor-side, prominent) */}
+        {investorProfile && investorLois.length > 0 && (
+          <section className="border-t border-ink/10 bg-canvas-alt">
+            <div className="container-wide py-8">
+              <h2 className="text-xl font-semibold tracking-tight">Letters of Intent</h2>
+              <p className="text-sm text-ink-muted mt-1">
+                Non-binding declarations of intent to allocate. Pre-license sandbox flow —
+                production replaces this with DocuSign envelopes that satisfy the E-SIGN Act.
+              </p>
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                {investorLois.map((ai) => (
+                  <div
+                    key={ai.id}
+                    className="rounded-lg border border-ink/10 bg-canvas p-4 flex items-start justify-between gap-3"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate">{ai.trader.displayName}</p>
+                      <p className="text-xs text-ink-subtle mt-0.5 nums">
+                        {fmtUsd(Number(ai.amountUsd))} ·{' '}
+                        {ai.status === 'loi_signed'
+                          ? `Signed ${ai.letterOfIntent?.signedAt ? new Date(ai.letterOfIntent.signedAt).toLocaleDateString() : ''}`
+                          : 'Awaiting your signature'}
+                      </p>
+                    </div>
+                    {ai.letterOfIntent && (
+                      <Button asChild size="sm" variant={ai.status === 'loi_signed' ? 'outline' : 'primary'}>
+                        <Link href={`/loi/${ai.letterOfIntent.id}` as `/loi/${string}`}>
+                          {ai.status === 'loi_signed' ? 'View' : 'Sign →'}
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Incoming investor interest (trader-side) */}
+        {traderProfile && (
+          <section className="border-t border-ink/10">
+            <div className="container-wide py-8">
+              <div className="flex items-end justify-between gap-3 flex-wrap">
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight">Investor interest</h2>
+                  <p className="text-sm text-ink-muted mt-1">
+                    Accredited investors who have expressed non-binding interest in your
+                    strategy. Pre-license, none of this moves money.
+                  </p>
+                </div>
+                {traderProfile.status !== 'verified' && (
+                  <p className="text-xs text-ink-subtle">
+                    Your profile is{' '}
+                    <strong className="text-ink uppercase">{traderProfile.status}</strong> —
+                    investors discover you only after admin verification.
+                  </p>
+                )}
+              </div>
+
+              {incomingIntents.length === 0 ? (
+                <p className="text-sm text-ink-muted mt-6">
+                  No interest yet. Once verified, you&apos;ll appear in the marketplace and
+                  this list will populate.
+                </p>
+              ) : (
+                <>
+                  <div className="mt-4 grid gap-3 md:grid-cols-4 text-sm">
+                    <Stat label="Investors" value={incomingIntents.length.toLocaleString()} />
+                    <Stat label="Combined interest" value={fmtUsd(incomingTotal)} />
+                    <Stat
+                      label="Signed LOIs"
+                      value={(incomingByStatus.loi_signed ?? 0).toLocaleString()}
+                      strong
+                    />
+                    <Stat
+                      label="Active mirrors"
+                      value={(incomingByStatus.active ?? 0).toLocaleString()}
+                      strong
+                    />
+                  </div>
+                  <div className="mt-6 overflow-hidden rounded-lg border border-ink/10">
+                    <table className="w-full text-sm">
+                      <thead className="bg-canvas-alt text-xs uppercase text-ink-subtle">
+                        <tr>
+                          <th className="text-left p-3">Investor</th>
+                          <th className="text-right p-3">Amount</th>
+                          <th className="text-left p-3">Accredited</th>
+                          <th className="text-left p-3">Status</th>
+                          <th className="text-left p-3">Updated</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {incomingIntents.map((ai) => (
+                          <tr key={ai.id} className="border-t border-ink/5">
+                            <td className="p-3 font-medium">{ai.investor.displayName}</td>
+                            <td className="p-3 text-right nums">
+                              {fmtUsd(Number(ai.amountUsd))}
+                            </td>
+                            <td className="p-3 text-ink-muted text-xs uppercase tracking-wider">
+                              {ai.investor.accreditedStatus}
+                            </td>
+                            <td className="p-3 text-xs">
+                              <span
+                                className={
+                                  'rounded px-2 py-0.5 ' +
+                                  (ai.status === 'loi_signed'
+                                    ? 'bg-success/10 text-success font-medium'
+                                    : ai.status === 'active'
+                                      ? 'bg-accent/10 text-accent font-medium'
+                                      : 'bg-canvas-alt text-ink-muted')
+                                }
+                              >
+                                {ai.status}
+                              </span>
+                            </td>
+                            <td className="p-3 text-ink-subtle nums text-xs">
+                              {new Date(ai.updatedAt).toLocaleDateString()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+        )}
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+function Stat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="rounded-lg border border-ink/10 bg-canvas p-4">
+      <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
+      <p className={`mt-1 ${strong ? 'text-2xl' : 'text-xl'} font-semibold nums`}>{value}</p>
+    </div>
   );
 }
 

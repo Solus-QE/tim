@@ -107,11 +107,15 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
         <header className="border-b border-ink/10">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent font-semibold">
-              Mirror dashboard
+              Mirror dashboard · Simulation
             </p>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
               {trader.displayName}
             </h1>
+            <p className="mt-1 text-sm text-ink-subtle">
+              Projecting what a {fmtUsd(allocation)} allocation would have done if it had
+              mirrored this trader&apos;s verified history. No money moves pre-license.
+            </p>
             <div className="mt-3 flex items-center flex-wrap gap-4 text-sm text-ink-muted">
               <span>
                 Allocation:{' '}
@@ -122,7 +126,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
                 <strong className="text-ink nums">{(mirrorRatio * 100).toFixed(2)}%</strong>
               </span>
               <span>
-                Trader fee:{' '}
+                Trader fee (at launch):{' '}
                 <strong className="text-ink nums">
                   {(Number(trader.performanceFeeShare) * 100).toFixed(0)}% of profits
                 </strong>

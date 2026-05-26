@@ -104,11 +104,15 @@ def build_chain_endpoint(
     if not body.trades:
         raise HTTPException(status_code=400, detail="trades must be non-empty")
 
-    # Trades must be sorted by executed_at; we sort here defensively and report
-    # the order back via chain_index so the caller can persist in chain order.
+    # Trades must be sorted by (executed_at, ibkr_exec_id) — matches the
+    # canonical ordering documented in hash_chain.py. Secondary key by exec_id
+    # (a globally unique IBKR string) is what makes the chain root stable
+    # across input orderings; original-index would let the same set of fills
+    # hash to different roots depending on which order the caller submitted
+    # them. Empty exec_id sorts before non-empty (rare; CSV uploads).
     sorted_trades = sorted(
         enumerate(body.trades),
-        key=lambda pair: (pair[1].executed_at, pair[0]),
+        key=lambda pair: (pair[1].executed_at, pair[1].ibkr_exec_id or "", pair[0]),
     )
 
     domain_trades: list[Trade] = []

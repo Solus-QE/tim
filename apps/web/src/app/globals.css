@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    color-scheme: light;
+    color-scheme: dark;
   }
   html {
     background-color: theme('colors.canvas.DEFAULT');
@@ -13,20 +13,75 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    font-feature-settings: 'cv11', 'ss01';
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(91, 155, 255, 0.10), transparent 70%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
   }
-  /* All financial numerics get tabular-nums for clean column alignment. */
+  /* Tabular monospace for every numeric column. */
   .nums {
     font-variant-numeric: tabular-nums;
     font-family: theme('fontFamily.mono');
+    letter-spacing: -0.01em;
+  }
+  /* Crisp scrollbar that matches the dark surface. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: theme('colors.canvas.DEFAULT');
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.10);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+  /* Native form controls inherit the dark surface. */
+  input,
+  textarea,
+  select {
+    color-scheme: dark;
+  }
+  /* Selection uses the accent color so highlights feel intentional. */
+  ::selection {
+    background: theme('colors.accent.soft');
+    color: theme('colors.ink.DEFAULT');
   }
 }
 
 @layer components {
   .container-narrow {
-    @apply mx-auto w-full max-w-3xl px-4 md:px-6;
+    @apply mx-auto w-full max-w-3xl px-5 md:px-8;
   }
   .container-wide {
-    @apply mx-auto w-full max-w-6xl px-4 md:px-8;
+    @apply mx-auto w-full max-w-6xl px-5 md:px-8;
+  }
+  /* Section divider — hairline, intentional. */
+  .hairline {
+    @apply border-t border-line;
+  }
+  /* Soft luminescence behind hero / focal sections. */
+  .glow-spot {
+    position: relative;
+  }
+  .glow-spot::before {
+    content: '';
+    position: absolute;
+    inset: -20% -10% 20% -10%;
+    background: radial-gradient(
+      ellipse 60% 50% at 50% 50%,
+      theme('colors.accent.soft'),
+      transparent 70%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-spot > * {
+    position: relative;
+    z-index: 1;
   }
 }
