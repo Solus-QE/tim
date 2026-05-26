@@ -145,3 +145,59 @@ export async function buildChain(trades: ChainInputTrade[]): Promise<ChainBuildR
   }
   return (await res.json()) as ChainBuildResponse;
 }
+
+// ----- IBKR import (Phase 1) -------------------------------------------------
+
+export type IBKRBackend = 'mock' | 'sandbox' | 'live';
+
+export type IBKRImportedTrade = {
+  instrument: string;
+  side: 'buy' | 'sell';
+  qty: string;
+  price: string;
+  executed_at: string;
+  ibkr_exec_id: string;
+  ibkr_account: string;
+};
+
+export type IBKRImportResponse = {
+  backend: IBKRBackend;
+  account_id: string;
+  trade_count: number;
+  trades: IBKRImportedTrade[];
+};
+
+/**
+ * Pull executions for a trader's IBKR account through the engine.
+ *
+ * The engine decides which backend serves the request (mock by default,
+ * sandbox when IBKR_BACKEND=sandbox and TWS/Gateway is running). The web
+ * never talks to IBKR directly — the engine isolates that surface.
+ *
+ * Requires the engine shared secret, so this is server-side only.
+ */
+export async function importFromIBKR(opts: {
+  accountId?: string;
+  days?: number;
+  backend?: IBKRBackend;
+}): Promise<IBKRImportResponse> {
+  const res = await fetch(`${ENGINE_URL}/ibkr/import`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${ENGINE_SECRET}`,
+    },
+    body: JSON.stringify({
+      account_id: opts.accountId ?? null,
+      days: opts.days ?? 90,
+      backend: opts.backend ?? null,
+    }),
+    // IBKR import isn't cacheable (account state changes constantly).
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    throw new Error(`engine ibkr import failed: ${res.status} ${await res.text()}`);
+  }
+  return (await res.json()) as IBKRImportResponse;
+}

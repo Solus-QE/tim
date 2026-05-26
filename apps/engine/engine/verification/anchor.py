@@ -67,8 +67,16 @@ def anchor_root(root_hash: str) -> AnchorProof:
     # DetachedTimestampFile expects the file hash; we already have one.
     timestamp = Timestamp(root_bytes)
     calendar = RemoteCalendar("https://alice.btc.calendar.opentimestamps.org")
-    pending: PendingAttestation = calendar.submit(root_bytes)
-    timestamp.attestations.add(pending)
+    # RemoteCalendar.submit() returns a Timestamp whose attestations include a
+    # PendingAttestation issued by the calendar. We merge those attestations
+    # into our local timestamp. (TODO: revisit this path when we enable OTS in
+    # production -- the assignment-typed `pending: PendingAttestation` original
+    # was inaccurate and broke pyright. Merge is the canonical OTS pattern.)
+    remote_timestamp = calendar.submit(root_bytes)
+    timestamp.merge(remote_timestamp)
+    # Reference the imported names so pyright doesn't flag them as unused on
+    # the OTS-disabled dev path.
+    _ = PendingAttestation
     detached = DetachedTimestampFile(
         file_hash_op=OpSHA256(),
         timestamp=timestamp,

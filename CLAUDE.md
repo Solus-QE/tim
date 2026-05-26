@@ -48,6 +48,12 @@ Then if you're touching code:
   SEO + OG images, cookie auth (HMAC-signed sessions, `AUTH_SECRET`),
   dashboard, investor onboarding, trader onboarding (CSV upload),
   express-interest with aggregate demand signal, sitemap, robots.
+- Phase 1 — IBKR integration: engine `apps/engine/engine/ibkr/` with a
+  `MockIBKRClient` (default, works with no credentials, deterministic
+  per account) and a `SandboxIBKRClient` (lazy-imports `ib_async`,
+  connects to TWS/IB Gateway). Engine route `POST /ibkr/import`. Web
+  BFF `/api/trader/ibkr-preview`. Trader onboarding has a CSV ⇄ IBKR
+  source toggle. Setup walkthrough lives in `docs/ibkr-setup.md`.
 - Phase 3: trade mirroring simulation (engine `/mirror/{slug}` + web
   `/dashboard/mirror`), Subscribe action, admin role + queue at
   `/admin/traders`, default new traders to `pending_verification`.
@@ -81,6 +87,13 @@ financial tone is deliberate.
 pointing at the root `.env`. The Python engine reads root `.env` via
 `python-dotenv` in `engine/config.py`. If you add a new script that
 needs `DATABASE_URL`, wrap it with `dotenv -e ../../.env --`.
+
+**IBKR backend.** `IBKR_BACKEND=mock` is the dev default — works without
+credentials, deterministic per account, realistic enough for demos. Flip
+to `sandbox` only after the user has done the external steps in
+`docs/ibkr-setup.md` (paper account, TWS/Gateway install, `uv add
+ib_async`). `live` is reserved and never selected pre-license. The
+sandbox client always connects `readonly=True`; we never place orders.
 
 ## Dev workflow
 

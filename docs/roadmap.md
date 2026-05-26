@@ -102,12 +102,12 @@ Goal: A working repo, deployable shell, schema, and the verification engine's fi
 9. Local dev workflow that runs both services with a single command
 10. README with architecture, dev setup, regulatory disclaimer, and roadmap
 
-### Phase 1 — Verification engine + IBKR sandbox (week 2–3)
-- Real IBKR sandbox integration: read trade history from a connected paper account
-- Verify, hash, and anchor every trade
-- Performance metrics: Sharpe, Sortino, max drawdown, monthly returns, win rate, time-weighted returns
-- Trader dashboard: connect IBKR, see your verified history, generate your public profile
-- "Verify this profile" public endpoint: anyone can re-hash the displayed trades and confirm the chain matches
+### Phase 1 — Verification engine + IBKR sandbox (week 2–3) — **shipped**
+- [x] Verify, hash, and anchor every trade (`apps/engine/engine/verification/`)
+- [x] Performance metrics: Sharpe, Sortino, max drawdown, monthly returns, win rate, time-weighted returns (`apps/engine/engine/analytics/`)
+- [x] Trader dashboard: connect IBKR, see your verified history, generate your public profile (`/dashboard/trader/onboarding` with CSV ⇄ IBKR source toggle)
+- [x] "Verify this profile" public endpoint: anyone can re-hash the displayed trades and confirm the chain matches (`/verify/[slug]`)
+- [x] IBKR integration architecture: `IBKRClient` Protocol with `MockIBKRClient` (default, no creds) + `SandboxIBKRClient` (`ib_async` → TWS/Gateway). Engine route `POST /ibkr/import`, web BFF `/api/trader/ibkr-preview`. **Mock backend works today;** sandbox activates after the external steps in `docs/ibkr-setup.md` (open paper account, install Gateway, `uv add ib_async`, flip `IBKR_BACKEND=sandbox`).
 
 ### Phase 2 — Marketplace + investor side (week 4–6)
 - Investor signup + accredited verification via Parallel Markets sandbox

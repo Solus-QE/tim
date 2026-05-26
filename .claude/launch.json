@@ -6,6 +6,23 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev:web"],
       "port": 3000
+    },
+    {
+      "name": "engine",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "--directory",
+        "apps/engine",
+        "uvicorn",
+        "engine.main:app",
+        "--reload",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8765"
+      ],
+      "port": 8765
     }
   ]
 }

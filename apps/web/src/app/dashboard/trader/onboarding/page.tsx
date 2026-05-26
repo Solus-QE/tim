@@ -29,9 +29,9 @@ export default async function TraderOnboardingPage() {
           </h1>
           <p className="mt-3 text-ink-muted leading-relaxed">
             We&apos;ll hash and chain the trades you provide and create a public, verifiable
-            profile. Once we have IBKR API integration live (Phase 1), you&apos;ll be able to
-            connect your live account directly — for now, upload a CSV of historical
-            executions.
+            profile. Pull executions directly from Interactive Brokers, or paste a CSV — either
+            way the same chain is built. New profiles publish in <em>pending_verification</em>{' '}
+            status; an admin approves before you appear in the marketplace.
           </p>
           <div className="mt-8">
             <TraderOnboardingForm defaultEmail={user.email} />

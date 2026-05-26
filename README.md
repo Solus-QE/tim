@@ -115,18 +115,23 @@ uv run pyright
 - Next.js marketing site: landing, how-it-works, /t/[slug] trader
   profile, /verify/[slug] proof page, /legal/regulatory disclosure.
 - Email waitlist API and form (saves to Postgres).
-- Seed script generating a 240-trade demo trader (`demo-quantflow`)
-  with a full hash chain and snapshot. Clearly labeled DEMO in the UI.
+- Seed script generating multi-persona demo traders with full hash chains
+  and snapshots. Clearly labeled DEMO in the UI.
+- IBKR integration: engine `IBKRClient` with a deterministic `mock`
+  backend (default, works with no credentials) and a `sandbox` backend
+  that connects to TWS / IB Gateway via `ib_async`. Onboarding form has
+  a CSV ⇄ IBKR source toggle. See `docs/ibkr-setup.md`.
+- Trade-mirroring simulation: engine `/mirror/{slug}` replay, web
+  `/dashboard/mirror` side-by-side dashboard, subscribe action.
+- Admin queue at `/admin/traders` for approving new traders.
 
 ## What is not built yet
 
-- Real IBKR API integration (Phase 1; sandbox keys required)
-- User auth flows (Clerk is scaffolded; sign-in/up routes Phase 1)
-- Trader onboarding wizard (Phase 1)
+- User auth flows (cookie auth works; Clerk swap is single-file when needed)
 - Accredited-investor verification via Parallel Markets (Phase 2)
 - LOI signing via DocuSign (Phase 2)
-- Trade mirroring engine, paper-only (Phase 3)
-- Background jobs for chain rebuild + anchoring (Phase 1)
+- Background jobs for chain rebuild + anchoring (Phase 3+)
+- Stress Lab (Phase 5a — specced in `docs/roadmap.md`, deferred)
 - Anything that moves real money (gated by RIA licensure)
 
 ## Reading order if you're new

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { parseTradesCsv, type ParseError } from '@/lib/csv-trades';
+import { parseTradesCsv, type ParseError, type ParsedTrade } from '@/lib/csv-trades';
 
 const SAMPLE_CSV = `executed_at,instrument,side,qty,price
 2025-06-01T14:30:00Z,AAPL,buy,10,205.50
@@ -16,6 +16,14 @@ const SAMPLE_CSV = `executed_at,instrument,side,qty,price
 2025-07-02T15:00:00Z,SPY,buy,30,555.00
 2025-07-12T19:00:00Z,SPY,sell,30,562.40
 `;
+
+type Source = 'csv' | 'ibkr';
+
+type IbkrPreview = {
+  backend: 'mock' | 'sandbox' | 'live';
+  accountId: string;
+  trades: ParsedTrade[];
+};
 
 function slugify(name: string): string {
   return name
@@ -33,11 +41,29 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
   const [bio, setBio] = useState('');
   const [strategy, setStrategy] = useState('');
   const [feePct, setFeePct] = useState(20);
+
+  // Trade-history sources -----------------------------------------------------
+  const [source, setSource] = useState<Source>('csv');
+  // CSV source
   const [csv, setCsv] = useState('');
+  // IBKR source
+  const [ibkrAccount, setIbkrAccount] = useState('');
+  const [ibkrDays, setIbkrDays] = useState(90);
+  const [ibkrFetching, setIbkrFetching] = useState(false);
+  const [ibkrError, setIbkrError] = useState<string | null>(null);
+  const [ibkrPreview, setIbkrPreview] = useState<IbkrPreview | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const parsed = useMemo(() => (csv.trim() ? parseTradesCsv(csv) : { trades: [], errors: [] }), [csv]);
+  const csvParsed = useMemo(
+    () => (csv.trim() ? parseTradesCsv(csv) : { trades: [], errors: [] }),
+    [csv],
+  );
+
+  const trades: ParsedTrade[] = source === 'csv' ? csvParsed.trades : (ibkrPreview?.trades ?? []);
+  const parseErrors: ParseError[] = source === 'csv' ? csvParsed.errors : [];
+
   const computedSlug = slugTouched ? slug : slugify(displayName);
 
   const canSubmit =
@@ -45,8 +71,67 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
     displayName.length >= 2 &&
     computedSlug.length >= 3 &&
     /^[a-z0-9-]+$/.test(computedSlug) &&
-    parsed.trades.length > 0 &&
-    parsed.errors.length === 0;
+    trades.length > 0 &&
+    parseErrors.length === 0;
+
+  async function fetchFromIbkr() {
+    setIbkrError(null);
+    setIbkrFetching(true);
+    try {
+      const res = await fetch('/api/trader/ibkr-preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accountId: ibkrAccount.trim() || undefined,
+          days: ibkrDays,
+        }),
+      });
+      const body = (await res.json()) as
+        | {
+            ok: true;
+            backend: 'mock' | 'sandbox' | 'live';
+            accountId: string;
+            tradeCount: number;
+            trades: Array<{
+              instrument: string;
+              side: 'buy' | 'sell';
+              qty: string;
+              price: string;
+              executed_at: string;
+              ibkr_exec_id: string;
+              ibkr_account: string;
+            }>;
+          }
+        | { ok: false; error: string };
+      if (!res.ok || !body.ok) {
+        setIbkrPreview(null);
+        setIbkrError(
+          (body as { ok: false; error: string }).error ?? `Request failed (${res.status})`,
+        );
+        return;
+      }
+      // Re-shape to the same ParsedTrade contract the CSV parser produces.
+      const reshaped: ParsedTrade[] = body.trades.map((t) => ({
+        instrument: t.instrument,
+        side: t.side,
+        qty: t.qty,
+        price: t.price,
+        executed_at: t.executed_at,
+        ibkr_exec_id: t.ibkr_exec_id,
+        ibkr_account: t.ibkr_account,
+      }));
+      setIbkrPreview({
+        backend: body.backend,
+        accountId: body.accountId,
+        trades: reshaped,
+      });
+    } catch (err) {
+      setIbkrPreview(null);
+      setIbkrError(err instanceof Error ? err.message : 'Network error.');
+    } finally {
+      setIbkrFetching(false);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,7 +148,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
           bio,
           strategyDescription: strategy,
           performanceFeeShare: feePct / 100,
-          trades: parsed.trades,
+          trades,
         }),
       });
       const body = (await res.json()) as { ok?: boolean; slug?: string; error?: string };
@@ -154,46 +239,81 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium text-ink mb-1">Trade history</legend>
-        <p className="text-xs text-ink-muted">
-          Paste a CSV of executions. Required columns: executed_at, instrument, side, qty,
-          price. Aliases like &quot;date&quot;, &quot;symbol&quot;, &quot;quantity&quot;,
-          &quot;action&quot; all work. Side accepts buy/sell/long/short/B/S.
-        </p>
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <button
-            type="button"
-            onClick={() => setCsv(SAMPLE_CSV)}
-            className="text-xs text-accent hover:underline"
+
+        {/* Source switcher */}
+        <div className="inline-flex rounded-md border border-ink/15 p-0.5 bg-canvas-alt text-xs">
+          <SourceTab
+            active={source === 'csv'}
+            onClick={() => setSource('csv')}
+            disabled={submitting}
           >
-            Insert sample CSV
-          </button>
-          <span className="text-xs text-ink-subtle">
-            {parsed.trades.length} parsed
-            {parsed.errors.length > 0 && (
-              <>
-                {' '}· <span className="text-danger">{parsed.errors.length} error(s)</span>
-              </>
-            )}
-          </span>
+            Paste CSV
+          </SourceTab>
+          <SourceTab
+            active={source === 'ibkr'}
+            onClick={() => setSource('ibkr')}
+            disabled={submitting}
+          >
+            Connect IBKR
+          </SourceTab>
         </div>
-        <textarea
-          className="flex w-full rounded-md border border-ink/15 bg-canvas px-3 py-2 text-xs font-mono placeholder:text-ink-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 min-h-[14rem]"
-          value={csv}
-          onChange={(e) => setCsv(e.target.value)}
-          placeholder="executed_at,instrument,side,qty,price&#10;2025-06-01T14:30:00Z,AAPL,buy,10,205.50"
-          disabled={submitting}
-        />
-        {parsed.errors.length > 0 && (
-          <ul className="text-xs text-danger space-y-1 mt-1">
-            {parsed.errors.slice(0, 5).map((e: ParseError, i) => (
-              <li key={i}>
-                Line {e.line}: {e.message}
-              </li>
-            ))}
-            {parsed.errors.length > 5 && (
-              <li>… and {parsed.errors.length - 5} more.</li>
+
+        {source === 'csv' ? (
+          <>
+            <p className="text-xs text-ink-muted">
+              Paste a CSV of executions. Required columns: executed_at, instrument, side, qty,
+              price. Aliases like &quot;date&quot;, &quot;symbol&quot;, &quot;quantity&quot;,
+              &quot;action&quot; all work. Side accepts buy/sell/long/short/B/S.
+            </p>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <button
+                type="button"
+                onClick={() => setCsv(SAMPLE_CSV)}
+                className="text-xs text-accent hover:underline"
+              >
+                Insert sample CSV
+              </button>
+              <span className="text-xs text-ink-subtle">
+                {csvParsed.trades.length} parsed
+                {csvParsed.errors.length > 0 && (
+                  <>
+                    {' '}· <span className="text-danger">{csvParsed.errors.length} error(s)</span>
+                  </>
+                )}
+              </span>
+            </div>
+            <textarea
+              className="flex w-full rounded-md border border-ink/15 bg-canvas px-3 py-2 text-xs font-mono placeholder:text-ink-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 min-h-[14rem]"
+              value={csv}
+              onChange={(e) => setCsv(e.target.value)}
+              placeholder="executed_at,instrument,side,qty,price&#10;2025-06-01T14:30:00Z,AAPL,buy,10,205.50"
+              disabled={submitting}
+            />
+            {csvParsed.errors.length > 0 && (
+              <ul className="text-xs text-danger space-y-1 mt-1">
+                {csvParsed.errors.slice(0, 5).map((e: ParseError, i) => (
+                  <li key={i}>
+                    Line {e.line}: {e.message}
+                  </li>
+                ))}
+                {csvParsed.errors.length > 5 && (
+                  <li>… and {csvParsed.errors.length - 5} more.</li>
+                )}
+              </ul>
             )}
-          </ul>
+          </>
+        ) : (
+          <IbkrSourcePanel
+            account={ibkrAccount}
+            onAccountChange={setIbkrAccount}
+            days={ibkrDays}
+            onDaysChange={setIbkrDays}
+            fetching={ibkrFetching}
+            preview={ibkrPreview}
+            error={ibkrError}
+            onFetch={fetchFromIbkr}
+            disabled={submitting}
+          />
         )}
       </fieldset>
 
@@ -203,7 +323,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
           understand we&apos;ll publish a verifiable public profile based on them.
         </p>
         <Button type="submit" size="lg" disabled={!canSubmit}>
-          {submitting ? 'Publishing…' : `Publish profile (${parsed.trades.length} trades)`}
+          {submitting ? 'Publishing…' : `Publish profile (${trades.length} trades)`}
         </Button>
       </div>
       {serverError && (
@@ -212,6 +332,180 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
         </p>
       )}
     </form>
+  );
+}
+
+function SourceTab({
+  active,
+  onClick,
+  disabled,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={
+        'px-3 py-1.5 rounded-sm transition-colors ' +
+        (active
+          ? 'bg-canvas text-ink shadow-sm font-medium'
+          : 'text-ink-muted hover:text-ink')
+      }
+      aria-pressed={active}
+    >
+      {children}
+    </button>
+  );
+}
+
+function IbkrSourcePanel({
+  account,
+  onAccountChange,
+  days,
+  onDaysChange,
+  fetching,
+  preview,
+  error,
+  onFetch,
+  disabled,
+}: {
+  account: string;
+  onAccountChange: (v: string) => void;
+  days: number;
+  onDaysChange: (v: number) => void;
+  fetching: boolean;
+  preview: IbkrPreview | null;
+  error: string | null;
+  onFetch: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-ink-muted leading-relaxed">
+        Pull your verified executions directly from Interactive Brokers. In dev the engine
+        uses a deterministic{' '}
+        <span className="font-mono text-ink">mock</span> backend so you can see the flow
+        end-to-end without API credentials; flip{' '}
+        <span className="font-mono text-ink">IBKR_BACKEND=sandbox</span> in <span className="font-mono">.env</span>{' '}
+        once TWS/Gateway is configured (see <span className="font-mono">docs/ibkr-setup.md</span>).
+      </p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
+        <Field
+          label="IBKR account ID"
+          hint="Leave blank to use the first managed account on the configured TWS/Gateway."
+        >
+          <Input
+            value={account}
+            onChange={(e) => onAccountChange(e.target.value)}
+            placeholder="DU0000001"
+            disabled={fetching || disabled}
+            maxLength={32}
+            className="font-mono"
+          />
+        </Field>
+        <Field label="Lookback (days)" hint=" ">
+          <Input
+            type="number"
+            min={1}
+            max={730}
+            step={1}
+            value={days}
+            onChange={(e) => onDaysChange(Math.max(1, Math.min(730, Number(e.target.value) || 90)))}
+            disabled={fetching || disabled}
+            className="font-mono w-28"
+          />
+        </Field>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onFetch}
+          disabled={fetching || disabled}
+        >
+          {fetching ? 'Fetching…' : preview ? 'Re-fetch' : 'Fetch trades'}
+        </Button>
+      </div>
+
+      {error && (
+        <div className="rounded-md border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
+          {error}
+        </div>
+      )}
+
+      {preview && !error && (
+        <div className="rounded-md border border-ink/10 bg-canvas-alt p-3 text-sm">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              Fetched <strong className="nums">{preview.trades.length}</strong> trade
+              {preview.trades.length === 1 ? '' : 's'} from account{' '}
+              <span className="font-mono text-xs">{preview.accountId}</span>
+              {preview.backend === 'mock' && (
+                <span className="ml-2 inline-block rounded-sm bg-amber-100 text-amber-900 text-[10px] uppercase tracking-wider px-1.5 py-0.5 font-semibold">
+                  mock
+                </span>
+              )}
+            </div>
+            {preview.trades.length > 0 && (
+              <span className="text-xs text-ink-subtle nums">
+                {preview.trades[0]!.executed_at.slice(0, 10)} →{' '}
+                {preview.trades[preview.trades.length - 1]!.executed_at.slice(0, 10)}
+              </span>
+            )}
+          </div>
+          {preview.trades.length > 0 && (
+            <div className="mt-3 overflow-hidden rounded border border-ink/10 max-h-48 overflow-y-auto">
+              <table className="w-full text-xs nums">
+                <thead className="bg-canvas text-ink-subtle uppercase tracking-wider">
+                  <tr>
+                    <th className="text-left p-2">Date</th>
+                    <th className="text-left p-2">Symbol</th>
+                    <th className="text-left p-2">Side</th>
+                    <th className="text-right p-2">Qty</th>
+                    <th className="text-right p-2">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.trades.slice(0, 20).map((t) => (
+                    <tr key={t.ibkr_exec_id ?? `${t.executed_at}-${t.instrument}`}
+                        className="border-t border-ink/5">
+                      <td className="p-2 text-ink-subtle">{t.executed_at.slice(0, 10)}</td>
+                      <td className="p-2 font-medium font-mono">{t.instrument}</td>
+                      <td className={`p-2 ${t.side === 'buy' ? 'text-success' : 'text-danger'}`}>
+                        {t.side.toUpperCase()}
+                      </td>
+                      <td className="p-2 text-right">{t.qty}</td>
+                      <td className="p-2 text-right">${t.price}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {preview.trades.length > 20 && (
+                <p className="text-xs text-ink-subtle p-2 text-center bg-canvas-alt border-t border-ink/5">
+                  + {preview.trades.length - 20} more trades will be included.
+                </p>
+              )}
+            </div>
+          )}
+          {preview.trades.length === 0 && (
+            <p className="text-xs text-ink-subtle mt-2">
+              No trades in the lookback window. Try a longer window.
+            </p>
+          )}
+        </div>
+      )}
+
+      {!preview && !error && !fetching && (
+        <p className="text-xs text-ink-subtle">
+          Click <em>Fetch trades</em> to load executions. You can review before publishing.
+        </p>
+      )}
+    </div>
   );
 }
 
