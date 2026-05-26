@@ -97,6 +97,10 @@ export async function POST(req: Request) {
           bio: input.bio,
           strategyDescription: input.strategyDescription,
           performanceFeeShare: input.performanceFeeShare,
+          // Default to pending. An admin must approve before the trader shows
+          // up in the marketplace / leaderboard. The chain itself is verifiable
+          // immediately at /verify/[slug] — approval is about discoverability,
+          // not trust.
           status: 'pending_verification',
           isDemoSeed: false,
         },
@@ -161,6 +165,7 @@ export async function POST(req: Request) {
       slug: input.publicSlug,
       rootHash: chain.root_hash,
       chainLength: chain.chain_length,
+      status: 'pending_verification',
     });
   } catch (err) {
     console.error('trader onboarding write failed', err);

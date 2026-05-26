@@ -41,6 +41,14 @@ export async function SiteHeader() {
               >
                 Dashboard
               </Link>
+              {session.user.role === 'admin' && (
+                <Link
+                  href="/admin/traders"
+                  className="px-3 py-1.5 rounded text-accent hover:bg-accent/10 transition-colors font-medium"
+                >
+                  Admin
+                </Link>
+              )}
               <SignOutButton />
             </>
           ) : (

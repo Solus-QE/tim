@@ -11,6 +11,8 @@ import { PerformanceChart, type EquityPoint } from '@/components/performance-cha
 import { fmtPct, fmtPctUnsigned, fmtRatio, fmtUsd, shortHash } from '@/lib/utils';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { ExpressInterest } from '@/components/express-interest';
+import { getSession } from '@/lib/auth';
 
 type Params = { slug: string };
 
@@ -28,17 +30,63 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function TraderProfilePage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
 
-  const trader = await prisma.traderProfile.findUnique({
-    where: { publicSlug: slug },
-    include: {
-      performanceSnapshots: { orderBy: { asOf: 'desc' }, take: 1 },
-      verificationAnchors: { orderBy: { anchoredAt: 'desc' }, take: 1 },
-    },
-  });
+  const [trader, session] = await Promise.all([
+    prisma.traderProfile.findUnique({
+      where: { publicSlug: slug },
+      include: {
+        performanceSnapshots: { orderBy: { asOf: 'desc' }, take: 1 },
+        verificationAnchors: { orderBy: { anchoredAt: 'desc' }, take: 1 },
+      },
+    }),
+    getSession(),
+  ]);
   if (!trader) notFound();
 
   const snapshot = trader.performanceSnapshots[0] ?? null;
   const anchor = trader.verificationAnchors[0] ?? null;
+
+  // Aggregate interest: count and total $ from non-withdrawn intents. Both
+  // shown publicly (anonymized) as a demand signal.
+  const intents = await prisma.allocationIntent.aggregate({
+    where: {
+      traderId: trader.id,
+      status: { in: ['interest', 'loi_requested', 'loi_signed'] },
+    },
+    _count: { id: true },
+    _sum: { amountUsd: true },
+  });
+  const interestCount = intents._count.id;
+  const interestTotal = intents._sum.amountUsd ? Number(intents._sum.amountUsd) : 0;
+
+  // Investor's own existing intent (if any) to prefill the form.
+  let myInvestor = null;
+  let myIntent: {
+    amountUsd: number;
+    notes: string | null;
+    status:
+      | 'interest'
+      | 'loi_requested'
+      | 'loi_signed'
+      | 'withdrawn'
+      | 'active'
+      | 'closed';
+  } | null = null;
+  if (session) {
+    myInvestor = await prisma.investorProfile.findUnique({
+      where: { userId: session.user.id },
+    });
+    if (myInvestor) {
+      const ai = await prisma.allocationIntent.findUnique({
+        where: {
+          investorId_traderId: { investorId: myInvestor.id, traderId: trader.id },
+        },
+      });
+      if (ai) {
+        myIntent = { amountUsd: Number(ai.amountUsd), notes: ai.notes, status: ai.status };
+      }
+    }
+  }
+  const canExpress = !!myInvestor && myInvestor.accreditedStatus !== 'unverified';
 
   // Pull trades through the engine so the verification status reflects the
   // engine's view, not our own DB read. This is the same path a third-party
@@ -116,6 +164,34 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 </p>
               </div>
             )}
+          </div>
+        </section>
+
+        <section className="border-b border-ink/10">
+          <div className="container-wide py-6 grid gap-4 md:grid-cols-3">
+            <div className="md:col-span-2">
+              <ExpressInterest
+                traderSlug={slug}
+                traderName={trader.displayName}
+                isSignedIn={!!session}
+                canExpress={canExpress}
+                existingAmount={myIntent?.amountUsd ?? null}
+                existingNotes={myIntent?.notes ?? null}
+                existingStatus={myIntent?.status ?? null}
+              />
+            </div>
+            <div>
+              <div className="rounded-lg border border-ink/10 bg-canvas p-4 h-full">
+                <p className="text-xs uppercase tracking-wider text-ink-subtle">Demand signal</p>
+                <p className="mt-2 text-2xl font-semibold nums">
+                  {interestCount} investor{interestCount === 1 ? '' : 's'}
+                </p>
+                <p className="text-sm text-ink-muted mt-1">
+                  expressed combined interest of{' '}
+                  <span className="nums font-medium text-ink">{fmtUsd(interestTotal)}</span>
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 

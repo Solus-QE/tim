@@ -131,12 +131,14 @@ uv run pyright
 
 ## Reading order if you're new
 
-1. [`docs/architecture.md`](docs/architecture.md) — what's wired to what
-2. [`docs/regulatory.md`](docs/regulatory.md) — what is legal pre-launch
-3. [`docs/competitive.md`](docs/competitive.md) — the gap we exploit
-4. [`apps/engine/engine/verification/hash_chain.py`](apps/engine/engine/verification/hash_chain.py) — the trust core
-5. [`apps/engine/tests/test_hash_chain.py`](apps/engine/tests/test_hash_chain.py) — the proof it works
-6. [`apps/web/src/app/t/[slug]/page.tsx`](apps/web/src/app/t/[slug]/page.tsx) — what an investor sees
+1. [`docs/roadmap.md`](docs/roadmap.md) — the full plan (Phases 0–5, including the Stress Lab spec)
+2. [`docs/architecture.md`](docs/architecture.md) — what's wired to what
+3. [`docs/regulatory.md`](docs/regulatory.md) — what is legal pre-launch
+4. [`docs/competitive.md`](docs/competitive.md) — the gap we exploit
+5. [`docs/yc-pitch.md`](docs/yc-pitch.md) — application draft
+6. [`apps/engine/engine/verification/hash_chain.py`](apps/engine/engine/verification/hash_chain.py) — the trust core
+7. [`apps/engine/tests/test_hash_chain.py`](apps/engine/tests/test_hash_chain.py) — the proof it works
+8. [`apps/web/src/app/t/[slug]/page.tsx`](apps/web/src/app/t/[slug]/page.tsx) — what an investor sees
 
 ## License
 

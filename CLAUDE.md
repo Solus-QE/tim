@@ -1,0 +1,131 @@
+# Notes for future Claude sessions
+
+This file is auto-loaded by Claude Code at the start of every session in
+this repo. Keep it short and load-bearing. The first paragraph is the
+"if you read nothing else" summary.
+
+## What this project is
+
+**tim** is a pre-launch US marketplace connecting profitable algorithmic
+traders with accredited investors. The platform mirrors trades across
+Separately Managed Accounts (SMAs) under an RIA umbrella. Two services:
+a Next.js 15 web app (`apps/web`) and a Python FastAPI engine
+(`apps/engine`), sharing one Postgres via Prisma + SQLAlchemy. We are
+pre-license — no real money moves, no real allocations execute. The hash
+chain, marketplace, dashboards, mirror simulation, and admin queue are
+all live; the legal gate is what's pending.
+
+## Read first
+
+In order, ideally:
+
+1. **[`docs/roadmap.md`](docs/roadmap.md)** — the canonical plan. Phases
+   0–5 including the Stress Lab spec. **This is the source of truth for
+   what to build next.** If a user asks "what's the plan," this is it.
+2. [`docs/architecture.md`](docs/architecture.md) — service map, why we
+   chose two services + one DB.
+3. [`docs/regulatory.md`](docs/regulatory.md) — what we can and can't
+   legally do pre-license. **Treat this as a hard constraint.**
+4. [`docs/competitive.md`](docs/competitive.md) — who else exists, why
+   they aren't us. Useful when a user asks about positioning.
+5. [`docs/yc-pitch.md`](docs/yc-pitch.md) — draft application copy.
+
+Then if you're touching code:
+
+6. `apps/engine/engine/verification/hash_chain.py` — the cryptographic
+   core. **Load-bearing.** Every test in
+   `apps/engine/tests/test_hash_chain.py` must keep passing.
+7. `apps/engine/engine/mirror/replay.py` — the trade-mirroring math.
+8. `apps/web/src/app/t/[slug]/page.tsx` — the public trader profile.
+9. `apps/web/src/app/dashboard/mirror/[traderSlug]/page.tsx` — the
+   side-by-side mirror dashboard (Phase 3 centerpiece).
+
+## What's already built (do not rebuild)
+
+- Phase 0: monorepo, schema, hash chain, OpenTimestamps anchor, landing,
+  trader profile, /verify page, FastAPI engine.
+- Phase 1A–C: marketplace, leaderboard, FAQ, featured-traders teaser,
+  SEO + OG images, cookie auth (HMAC-signed sessions, `AUTH_SECRET`),
+  dashboard, investor onboarding, trader onboarding (CSV upload),
+  express-interest with aggregate demand signal, sitemap, robots.
+- Phase 3: trade mirroring simulation (engine `/mirror/{slug}` + web
+  `/dashboard/mirror`), Subscribe action, admin role + queue at
+  `/admin/traders`, default new traders to `pending_verification`.
+
+## Conventions to follow
+
+**Money & decimals.** All trade quantities, prices, USD amounts use
+`Decimal` (Python) or strings/numbers carefully (TS). Never `float` for
+money. The hash chain depends on this.
+
+**The hash chain is sacrosanct.** Reads only. Tampering or post-hoc
+edits invalidates everything. Phase 5 Stress Lab reads the chain to
+extract a "StrategyDNA" — it never writes to it.
+
+**Demo data must be labeled.** Anything seeded carries
+`is_demo_seed=True` and the UI renders a "DEMO" banner. We never
+present synthetic performance as real.
+
+**Pre-license guardrails.** Trader onboarding defaults to
+`pending_verification`. Admin approves. No money-moving APIs exist; if
+the user asks for one, push back and surface the regulatory constraint.
+
+**Two-service split.** Web owns DB writes. Engine is mostly stateless
+compute (build chain, verify chain, mirror replay). Mutating engine
+endpoints require the `ENGINE_SHARED_SECRET` header.
+
+**No emojis in code or docs** unless the user explicitly asks. The
+financial tone is deliberate.
+
+**Environment loading.** Prisma and Next.js scripts use `dotenv-cli`
+pointing at the root `.env`. The Python engine reads root `.env` via
+`python-dotenv` in `engine/config.py`. If you add a new script that
+needs `DATABASE_URL`, wrap it with `dotenv -e ../../.env --`.
+
+## Dev workflow
+
+```powershell
+pnpm setup       # one-shot: copies .env, pushes schema, seeds demo traders
+pnpm dev         # web (:3000) + engine (:8000)
+pnpm typecheck   # web + db
+pnpm test        # engine pytest (currently 39 tests, all must pass)
+pnpm seed:trader -- --rebuild   # re-seed demo traders
+```
+
+DB is local Postgres via Docker: `docker compose -f infra/docker-compose.yml up -d`.
+
+Admin login: any email matching `ADMIN_EMAIL` in `.env` auto-promotes to
+`role=admin` on sign-in. Currently configured as `admin@tim.local`.
+
+## What's next (high level — see roadmap.md for detail)
+
+- **Phase 4**: YC application package + outreach. Real-trader onboarding,
+  press kit, founder demo video. **This is the next active phase.**
+- **Phase 5a**: Stress Lab (behavioral simulator + curated regime library).
+  Specced in roadmap. Do not start without an explicit trigger.
+- **Post-license**: real IBKR Family Advisor integration, performance fee
+  collection, multi-broker.
+
+## What to push back on if a user asks
+
+- "Let's add an AI matchmaker to pick traders for investors." → No.
+  Regulatory third-rail. See roadmap.md Phase 5 "Why this isn't applied
+  to investor matching."
+- "Let's auto-verify user-onboarded traders so they show up faster." →
+  No. That's why the admin queue exists. The chain is verifiable
+  immediately at `/verify/[slug]`; only marketplace *discoverability* is
+  gated.
+- "Let's mark demo data as real to make the demo look better." → Hard
+  no. Trust is the whole product.
+- "Let's add a money-moving endpoint just for testing." → No real money
+  paths pre-license, period. Stub / simulation only.
+
+## When to update this file
+
+Update CLAUDE.md when:
+- A new phase ships and changes "what's already built."
+- A new convention becomes load-bearing (e.g. we switch ORMs).
+- The roadmap shifts in a way that changes "what's next."
+
+Don't update for routine code changes. This file is orientation, not
+changelog.

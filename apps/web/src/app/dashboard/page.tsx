@@ -31,6 +31,8 @@ export default async function DashboardPage() {
     }),
   ]);
 
+  const activeSubscriptions = allocationIntents.filter((ai) => ai.status === 'active');
+
   return (
     <>
       <SiteHeader />
@@ -106,8 +108,19 @@ export default async function DashboardPage() {
                       <Link href="/marketplace" className="text-accent hover:underline">
                         marketplace
                       </Link>{' '}
-                      to express interest in any verified trader.
+                      to express interest in any verified trader, then subscribe to mirror.
                     </div>
+                    {activeSubscriptions.length > 0 && (
+                      <div className="pt-2 mt-2 border-t border-ink/5 flex items-center justify-between gap-2">
+                        <span className="text-ink-muted">
+                          {activeSubscriptions.length} active mirror
+                          {activeSubscriptions.length === 1 ? '' : 's'}
+                        </span>
+                        <Button asChild variant="outline" size="sm">
+                          <Link href="/dashboard/mirror">Open mirror dashboard →</Link>
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <Button asChild size="sm">

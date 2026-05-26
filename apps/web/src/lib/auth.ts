@@ -19,6 +19,7 @@
  */
 
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
 import type { User, UserRole } from '@tim/db';
@@ -80,11 +81,12 @@ export async function getSession(): Promise<Session | null> {
   return { user };
 }
 
-/** Throw a redirect if there's no signed-in user. Use in protected pages. */
+/** Redirect to sign-in if there's no session. Use in protected pages.
+ *  `redirect()` from next/navigation has a `never` return type, so after
+ *  the call TS correctly narrows `s` to non-null. */
 export async function requireSession(): Promise<Session> {
   const s = await getSession();
   if (!s) {
-    const { redirect } = await import('next/navigation');
     redirect('/sign-in');
   }
   return s;
@@ -109,24 +111,38 @@ export async function clearSessionCookie(): Promise<void> {
 }
 
 /** Find-or-create a user by email + initial role. Idempotent; the email is
- *  the natural key. */
+ *  the natural key. If ADMIN_EMAIL matches, the user is promoted to admin
+ *  regardless of the role they claimed in the sign-in form. */
 export async function upsertUser(email: string, role: UserRole): Promise<User> {
   const normalized = email.trim().toLowerCase();
-  // The clerkId column is `@unique`; for non-Clerk sessions we use a stable
-  // synthetic ID derived from the email so we can swap to Clerk later without
-  // breaking referential integrity.
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const effectiveRole: UserRole = adminEmail && normalized === adminEmail ? 'admin' : role;
+
   const syntheticClerkId = `email:${normalized}`;
   return prisma.user.upsert({
     where: { email: normalized },
     create: {
       email: normalized,
       clerkId: syntheticClerkId,
-      role,
+      role: effectiveRole,
     },
     update: {
-      // Don't downgrade role on subsequent sign-ins. If they're admin already
-      // they stay admin.
-      role: role === 'admin' ? 'admin' : undefined,
+      // Bake in admin if the email matches; otherwise leave role alone (don't
+      // downgrade a previously-promoted admin).
+      role: effectiveRole === 'admin' ? 'admin' : undefined,
     },
   });
+}
+
+/** Redirect to sign-in if no session, or 404 if the signed-in user isn't admin.
+ *  Use at the top of every /admin page or admin API. */
+export async function requireAdmin(): Promise<Session> {
+  const session = await requireSession();
+  if (session.user.role !== 'admin') {
+    // 404 rather than 403 so the page acts as if /admin doesn't exist to
+    // non-admins. Cheap obscurity but it's something.
+    const { notFound } = await import('next/navigation');
+    notFound();
+  }
+  return session;
 }

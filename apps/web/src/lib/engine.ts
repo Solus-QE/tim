@@ -46,6 +46,52 @@ export async function verifyTrader(slug: string): Promise<EngineVerifyResponse> 
   return (await res.json()) as EngineVerifyResponse;
 }
 
+export type MirrorReplayResponse = {
+  trader_slug: string;
+  trader_starting_equity: string;
+  allocation_usd: string;
+  mirror_ratio: string;
+  ending_investor_equity: string;
+  total_return: string;
+  total_pnl_investor: string;
+  trader_total_return: string;
+  trades: Array<{
+    chain_index: number;
+    instrument: string;
+    side: 'buy' | 'sell';
+    trader_qty: string;
+    investor_qty: string;
+    price: string;
+    executed_at: string;
+    realized_pnl_investor: string;
+  }>;
+  curve: Array<{
+    at: string;
+    trader_equity: string;
+    investor_equity: string;
+    cumulative_pnl_investor: string;
+  }>;
+};
+
+/** Replay a trader's history into an investor's allocation. Public — it's a
+ *  read-only what-if simulation, not a money-moving action. */
+export async function getMirrorReplay(
+  slug: string,
+  allocationUsd: number,
+): Promise<MirrorReplayResponse> {
+  const url = `${ENGINE_URL}/mirror/${encodeURIComponent(slug)}?allocation_usd=${encodeURIComponent(
+    String(allocationUsd),
+  )}`;
+  const res = await fetch(url, {
+    next: { revalidate: 30 },
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error(`engine mirror failed: ${res.status} ${await res.text()}`);
+  }
+  return (await res.json()) as MirrorReplayResponse;
+}
+
 export type ChainInputTrade = {
   instrument: string;
   side: 'buy' | 'sell';
