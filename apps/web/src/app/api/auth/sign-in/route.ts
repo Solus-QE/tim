@@ -1,11 +1,17 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { setSessionCookie, upsertUser } from '@/lib/auth';
+import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
   email: z.string().email().max(254),
   role: z.enum(['trader', 'investor']),
 });
+
+// Cap unauthenticated requests so an attacker can't spam-create users.
+// 10/minute per IP is generous for a real human filling a sign-in form.
+const RL = { limit: 10, windowMs: 60_000 } as const;
 
 /**
  * Dev/pre-launch sign-in: email + role.
@@ -19,6 +25,15 @@ const Body = z.object({
  * any money-moving capability.
  */
 export async function POST(req: Request) {
+  if (!isSameOrigin(req)) return originRejectedResponse();
+
+  const rl = rateLimit({
+    bucket: 'auth:sign-in',
+    identifier: clientIdFromRequest(req),
+    ...RL,
+  });
+  if (!rl.ok) return rateLimitResponse(rl);
+
   let body: unknown;
   try {
     body = await req.json();

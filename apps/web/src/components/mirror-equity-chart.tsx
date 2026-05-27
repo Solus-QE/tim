@@ -201,23 +201,23 @@ export function MirrorEquityChart({
           vectorEffect="non-scaling-stroke"
         />
 
-        {/* Trader (accent) */}
+        {/* Trader (brass) */}
         <path
           d={traderPath}
           fill="none"
-          stroke="#7AA2F7"
-          strokeWidth={1.75}
+          stroke="#C9A878"
+          strokeWidth={1.5}
           strokeOpacity={0.85}
           strokeLinejoin="round"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
-        {/* Investor (emerald, dashed) */}
+        {/* Investor (sage, dashed) */}
         <path
           d={investorPath}
           fill="none"
-          stroke="#7CC295"
-          strokeWidth={1.75}
+          stroke="#A8B89A"
+          strokeWidth={1.5}
           strokeLinejoin="round"
           strokeLinecap="round"
           strokeDasharray="3 3"
@@ -253,18 +253,18 @@ export function MirrorEquityChart({
             <circle
               cx={xs[hoverIdx]!}
               cy={traderYs[hoverIdx]!}
-              r={4}
-              fill="#7AA2F7"
-              stroke="#0A0B0E"
+              r={3.5}
+              fill="#C9A878"
+              stroke="#0E0D0B"
               strokeWidth={2}
               vectorEffect="non-scaling-stroke"
             />
             <circle
               cx={xs[hoverIdx]!}
               cy={investorYs[hoverIdx]!}
-              r={4}
-              fill="#7CC295"
-              stroke="#0A0B0E"
+              r={3.5}
+              fill="#A8B89A"
+              stroke="#0E0D0B"
               strokeWidth={2}
               vectorEffect="non-scaling-stroke"
             />
@@ -273,17 +273,17 @@ export function MirrorEquityChart({
       </svg>
 
       {/* Legend */}
-      <div className="absolute bottom-0 left-14 flex items-center gap-5 text-xs text-ink-muted nums">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-[3px] w-4 rounded-sm bg-accent/85" />
+      <div className="absolute bottom-0 left-14 flex items-center gap-5 text-xs text-ink-muted">
+        <span className="inline-flex items-center gap-2">
+          <span className="inline-block h-[2px] w-5 bg-accent/85" />
           Trader
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <span
-            className="inline-block h-[3px] w-4 rounded-sm"
+            className="inline-block h-[2px] w-5"
             style={{
               background:
-                'repeating-linear-gradient(90deg, #7CC295 0 3px, transparent 3px 6px)',
+                'repeating-linear-gradient(90deg, #A8B89A 0 3px, transparent 3px 6px)',
             }}
           />
           Your mirror

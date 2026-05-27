@@ -14,25 +14,25 @@ export default function SignInPage() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <div className="container-narrow py-16">
-          <h1 className="text-3xl font-semibold tracking-tight">Sign in to tim</h1>
-          <p className="mt-3 text-ink-muted">
+        <div className="container-narrow py-20 md:py-24">
+          <h1 className="display text-3xl md:text-4xl leading-[1.05] text-ink">
+            Sign in to tim.
+          </h1>
+          <p className="mt-5 text-ink-muted max-w-lg leading-relaxed">
             Pre-launch sign-in is email-only — we don&apos;t yet verify ownership of the
-            email you enter.
+            address you enter. Treat anything you do here as a sandbox: don&apos;t reuse
+            a real password (there isn&apos;t one anyway), and don&apos;t commit to
+            allocation amounts as anything but non-binding signals.
           </p>
-          <div className="mt-6 rounded-md border border-warn/30 bg-warn/5 p-4 text-sm text-warn/90 max-w-md leading-relaxed">
-            <strong className="text-warn">Pre-launch sandbox.</strong> Anyone who knows
-            your email could sign in as you on this site. Don&apos;t use your real
-            allocation amounts as anything other than non-binding signals until we ship
-            magic-link auth + accredited verification. Do not reuse a password you use
-            elsewhere — there isn&apos;t one here at all.
-          </div>
-          <div className="mt-8 max-w-md">
+          <div className="mt-10 max-w-md">
             <SignInForm />
           </div>
-          <p className="mt-6 text-sm text-ink-subtle">
+          <p className="mt-6 text-xs text-ink-subtle italic">
             By signing in you agree to the{' '}
-            <Link href="/legal/regulatory" className="underline">
+            <Link
+              href="/legal/regulatory"
+              className="not-italic underline underline-offset-4 decoration-line hover:text-ink"
+            >
               regulatory disclosures
             </Link>
             .

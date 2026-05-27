@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { loadVerifiedTraderCards, sortTraders, type SortKey } from '@/lib/traders';
@@ -39,9 +38,8 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
       <SiteHeader />
       <main className="flex-1">
         <header className="border-b border-line">
-          <div className="container-wide pt-14 pb-12 md:pt-16 md:pb-14">
-            <span className="label">Leaderboard</span>
-            <h1 className="display mt-3 text-4xl md:text-5xl leading-[1.04] text-ink">
+          <div className="container-wide pt-16 pb-12 md:pt-20 md:pb-14">
+            <h1 className="display text-4xl md:text-5xl leading-[1.04] text-ink">
               {currentTab.label}.
             </h1>
             <p className="mt-5 text-ink-muted max-w-2xl">{currentTab.subtitle}.</p>
@@ -103,18 +101,15 @@ function Row({ rank, trader }: { rank: number; trader: TraderCardData }) {
       <td className="px-5 py-4">
         <Link
           href={`/t/${trader.publicSlug}`}
-          className="font-medium text-ink hover:text-accent transition-colors"
+          className="text-ink hover:text-ink-muted transition-colors"
         >
           {trader.displayName}
-        </Link>
-        <div className="flex items-center gap-2 text-[10px] text-ink-subtle mt-1.5 uppercase tracking-[0.12em]">
-          <span className="inline-flex items-center gap-1 text-success/80 font-medium">
-            <ShieldCheck className="h-3 w-3" /> verified
-          </span>
           {trader.isDemoSeed && (
-            <span className="text-warn/80 font-medium">demo</span>
+            <span className="ml-2 text-xs italic text-ink-subtle font-normal">
+              demo
+            </span>
           )}
-        </div>
+        </Link>
       </td>
       <td
         className={

@@ -11,31 +11,34 @@ const config: Config = {
     },
     extend: {
       colors: {
-        // Editorial dark palette tuned for long reading. The accent gets used
-        // for true interaction (CTAs, links, focus rings) — not decoration.
+        // Warm-neutral dark palette. The canvas has a touch of warmth (it's
+        // not a pure cold #0a0b0e) so it reads as "considered" rather than
+        // "default dark mode." The accent is a desaturated indigo used only
+        // for genuine interaction.
         ink: {
-          DEFAULT: '#EDEEF0',
-          muted: '#9CA3AF',
-          subtle: '#5C6371',
+          DEFAULT: '#E8E6E1',   // bone, slightly warm
+          muted: '#8E8B85',
+          subtle: '#5A5853',
         },
         canvas: {
-          DEFAULT: '#0A0B0E',
-          alt: '#101216',
-          card: '#13161C',
+          DEFAULT: '#0E0D0B',   // near-black with warm bias
+          alt: '#15140F',
+          card: '#1A1814',
         },
         line: {
-          DEFAULT: 'rgba(255, 255, 255, 0.08)',
-          strong: 'rgba(255, 255, 255, 0.14)',
+          DEFAULT: 'rgba(232, 230, 225, 0.08)',
+          strong: 'rgba(232, 230, 225, 0.14)',
         },
         accent: {
-          // Calmer, more "trading terminal" blue than electric saas blue.
-          DEFAULT: '#7AA2F7',
-          fg: '#0A0B0E',
-          soft: 'rgba(122, 162, 247, 0.10)',
+          DEFAULT: '#C9A878',   // muted brass — reads "publication," not "SaaS"
+          fg: '#0E0D0B',
+          soft: 'rgba(201, 168, 120, 0.10)',
         },
-        success: '#7CC295',
-        danger: '#E07B7B',
-        warn: '#D7B97F',
+        // Restrained semantic colors — closer to FT/Bloomberg than to a
+        // dashboard library.
+        success: '#A8B89A',
+        danger: '#C97B6B',
+        warn: '#C9A878',
       },
       fontFamily: {
         sans: [

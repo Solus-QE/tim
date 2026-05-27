@@ -69,31 +69,30 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
       <SiteHeader />
       <main className="flex-1">
         <header className="border-b border-line">
-          <div className="container-wide pt-12 pb-10 md:pt-14 md:pb-12">
-            <span className="label">Letter of Intent</span>
-            <h1 className="display mt-3 text-3xl md:text-4xl leading-[1.05] text-ink">
-              {trader.displayName}
+          <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
+            <h1 className="display text-3xl md:text-4xl leading-[1.05] text-ink">
+              Letter of intent · {trader.displayName}
             </h1>
             <p className="mt-4 text-sm text-ink-muted">
               Non-binding indication of interest from{' '}
-              <strong className="text-ink">{investor.displayName}</strong> for{' '}
-              <strong className="text-ink nums">{fmtUsd(amountUsd)}</strong>.
+              <span className="text-ink">{investor.displayName}</span> for{' '}
+              <span className="text-ink nums">{fmtUsd(amountUsd)}</span>.
             </p>
           </div>
         </header>
 
         <section>
-          <div className="container-narrow py-10">
-            <div className="rounded-xl border border-line bg-canvas-card p-8 md:p-10">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-warn font-medium">
-                Pre-license sandbox · Non-binding
+          <div className="container-narrow py-12 md:py-14">
+            <div className="border-l border-line pl-6 md:pl-10">
+              <p className="text-xs italic text-ink-subtle">
+                Pre-license sandbox. Non-binding.
               </p>
-              <h2 className="text-2xl font-semibold tracking-tight mt-3 text-ink">
-                Letter of Intent to Allocate
+              <h2 className="display text-2xl md:text-3xl leading-[1.1] mt-2 text-ink">
+                Letter of Intent to Allocate.
               </h2>
-              <p className="text-xs text-ink-subtle mt-2 nums">Document ID: {loi.id}</p>
+              <p className="text-xs text-ink-subtle mt-3 nums">{loi.id}</p>
 
-              <hr className="my-6 border-line" />
+              <hr className="my-8 border-line" />
 
               <div className="space-y-4 text-sm leading-relaxed text-ink">
                 <p>

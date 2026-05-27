@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { buildChain, type ChainInputTrade } from '@/lib/engine';
+import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
   displayName: z.string().min(2).max(120),
@@ -19,19 +21,33 @@ const Body = z.object({
       z.object({
         instrument: z.string().min(1).max(32),
         side: z.enum(['buy', 'sell']),
-        qty: z.string(),
-        price: z.string(),
-        executed_at: z.string(),
-        ibkr_exec_id: z.string().optional(),
-        ibkr_account: z.string().optional(),
+        qty: z.string().max(40),
+        price: z.string().max(40),
+        executed_at: z.string().max(64),
+        ibkr_exec_id: z.string().max(64).optional(),
+        ibkr_account: z.string().max(64).optional(),
       }),
     )
     .min(1)
     .max(10_000),
 });
 
+// Trader onboarding is the most expensive single endpoint we have (hash
+// chain, anchor, snapshot, transactional write of up to 10K trades). A
+// real onboarding happens once per trader; anything more frequent is abuse.
+const RL = { limit: 5, windowMs: 60_000 } as const;
+
 export async function POST(req: Request) {
+  if (!isSameOrigin(req)) return originRejectedResponse();
+
   const { user } = await requireSession();
+
+  const rl = rateLimit({
+    bucket: 'trader:onboard',
+    identifier: clientIdFromRequest(req, user.id),
+    ...RL,
+  });
+  if (!rl.ok) return rateLimitResponse(rl);
 
   let raw: unknown;
   try {

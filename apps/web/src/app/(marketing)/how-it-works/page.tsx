@@ -11,15 +11,14 @@ export const metadata: Metadata = {
 export default function HowItWorksPage() {
   return (
     <article className="container-narrow py-16 md:py-20">
-      <header className="mb-14 md:mb-16">
-        <span className="label">How it works</span>
-        <h1 className="display text-3xl md:text-5xl mt-3 leading-[1.05] text-ink">
-          Verified track records, separately managed accounts, performance fees only.
+      <header className="mb-16 md:mb-20">
+        <h1 className="display text-3xl md:text-5xl leading-[1.05] text-ink">
+          How it works.
         </h1>
         <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg max-w-2xl">
           tim is built on three pieces of infrastructure that, combined, make a regulated
-          capital-allocation marketplace possible for individual algorithmic traders for the
-          first time in the US.
+          capital-allocation marketplace possible for individual algorithmic traders for
+          the first time in the US.
         </p>
       </header>
 

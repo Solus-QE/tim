@@ -2,12 +2,16 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
   traderSlug: z.string().min(1).max(80),
   amountUsd: z.number().min(10_000).max(100_000_000),
   notes: z.string().max(2000).optional(),
 });
+
+const RL = { limit: 30, windowMs: 60_000 } as const;
 
 /**
  * Create or update an investor's allocation intent for a trader.
@@ -20,7 +24,16 @@ const Body = z.object({
  * real allocation. The user-facing copy says so; the regulatory page repeats it.
  */
 export async function POST(req: Request) {
+  if (!isSameOrigin(req)) return originRejectedResponse();
+
   const { user } = await requireSession();
+
+  const rl = rateLimit({
+    bucket: 'intent:upsert',
+    identifier: clientIdFromRequest(req, user.id),
+    ...RL,
+  });
+  if (!rl.ok) return rateLimitResponse(rl);
 
   let raw: unknown;
   try {

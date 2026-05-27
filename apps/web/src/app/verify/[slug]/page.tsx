@@ -43,8 +43,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
           >
             ← Back to profile
           </Link>
-          <span className="label mt-6 inline-block">Independent verification</span>
-          <h1 className="display text-3xl md:text-4xl leading-[1.05] mt-3 text-ink">
+          <h1 className="display text-3xl md:text-4xl leading-[1.05] mt-6 text-ink">
             Verify {trader.displayName}.
           </h1>
           <p className="mt-4 text-ink-muted leading-relaxed max-w-2xl">

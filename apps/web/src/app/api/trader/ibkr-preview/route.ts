@@ -12,6 +12,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth';
 import { importFromIBKR } from '@/lib/engine';
+import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
   accountId: z.string().max(64).optional(),
@@ -20,8 +22,22 @@ const Body = z.object({
   // sandbox backend, which could spam our IBKR rate limit. Don't expose it.
 });
 
+// IBKR sandbox connections are expensive (TCP to TWS/Gateway, ~seconds).
+// Cap aggressively even though the route already gates on session: a logged-in
+// abuser could otherwise hammer the IBKR socket from a script.
+const RL = { limit: 10, windowMs: 60_000 } as const;
+
 export async function POST(req: Request) {
-  await requireSession();
+  if (!isSameOrigin(req)) return originRejectedResponse();
+
+  const { user } = await requireSession();
+
+  const rl = rateLimit({
+    bucket: 'ibkr:preview',
+    identifier: clientIdFromRequest(req, user.id),
+    ...RL,
+  });
+  if (!rl.ok) return rateLimitResponse(rl);
 
   let raw: unknown;
   try {

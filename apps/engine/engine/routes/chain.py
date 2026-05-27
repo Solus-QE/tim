@@ -16,7 +16,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from engine.analytics import compute_metrics
-from engine.config import get_settings
+from engine.routes._auth import require_engine_secret
 from engine.verification import (
     GENESIS_HASH,
     Trade,
@@ -81,15 +81,6 @@ class BuildChainResponse(BaseModel):
     anchor_confirmed: bool
 
 
-def _require_engine_secret(authorization: str | None) -> None:
-    """Mutating engine endpoints require the shared secret. Verification reads
-    don't, because they are public by design — anyone can re-verify a chain."""
-    settings = get_settings()
-    expected = f"Bearer {settings.engine_shared_secret}"
-    if not authorization or authorization != expected:
-        raise HTTPException(status_code=401, detail="invalid or missing engine secret")
-
-
 @router.post("/build", response_model=BuildChainResponse)
 def build_chain_endpoint(
     body: BuildChainRequest,
@@ -99,7 +90,7 @@ def build_chain_endpoint(
 
     Stateless: the caller persists. We do not write to the DB here.
     """
-    _require_engine_secret(authorization)
+    require_engine_secret(authorization)
 
     if not body.trades:
         raise HTTPException(status_code=400, detail="trades must be non-empty")

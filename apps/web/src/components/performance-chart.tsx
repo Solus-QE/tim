@@ -56,15 +56,13 @@ export function PerformanceChart({
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
 
-  const { path, areaPath, xs, ys, lo, hi, ticks, dateTicks, baselineY, isUp } = useMemo(() => {
+  const { path, areaPath, xs, ys, ticks, dateTicks, baselineY, isUp } = useMemo(() => {
     if (points.length === 0) {
       return {
         path: '',
         areaPath: '',
         xs: [],
         ys: [],
-        lo: startingEquity,
-        hi: startingEquity,
         ticks: [],
         dateTicks: [],
         baselineY: PAD.top + innerH / 2,
@@ -116,7 +114,7 @@ export function PerformanceChart({
 
     const isUp = (equities.at(-1) ?? startingEquity) >= startingEquity;
 
-    return { path, areaPath, xs, ys, lo, hi, ticks, dateTicks, baselineY, isUp };
+    return { path, areaPath, xs, ys, ticks, dateTicks, baselineY, isUp };
   }, [points, startingEquity, innerW, innerH]);
 
   // Pointer tracking — find nearest x.
@@ -142,7 +140,7 @@ export function PerformanceChart({
     [xs, W],
   );
 
-  const stroke = isUp ? '#7CC295' : '#E07B7B';
+  const stroke = isUp ? '#A8B89A' : '#C97B6B';
   const tooltip = hoverIdx !== null ? buildTooltip(points[hoverIdx]!, startingEquity) : null;
 
   return (

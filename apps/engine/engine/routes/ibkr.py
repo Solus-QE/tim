@@ -22,12 +22,12 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from engine.config import get_settings
 from engine.ibkr import (
     IBKRBackendUnavailable,
     IBKRConnectError,
     get_ibkr_client,
 )
+from engine.routes._auth import require_engine_secret
 
 router = APIRouter(prefix="/ibkr", tags=["ibkr"])
 
@@ -59,19 +59,12 @@ class ImportResponse(BaseModel):
     trades: list[ImportTrade]
 
 
-def _require_engine_secret(authorization: str | None) -> None:
-    settings = get_settings()
-    expected = f"Bearer {settings.engine_shared_secret}"
-    if not authorization or authorization != expected:
-        raise HTTPException(status_code=401, detail="invalid or missing engine secret")
-
-
 @router.post("/import", response_model=ImportResponse)
 def import_executions(
     body: ImportRequest,
     authorization: Annotated[str | None, Header()] = None,
 ) -> ImportResponse:
-    _require_engine_secret(authorization)
+    require_engine_secret(authorization)
 
     try:
         client = get_ibkr_client(backend_override=body.backend)

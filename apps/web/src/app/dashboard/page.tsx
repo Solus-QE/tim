@@ -67,20 +67,17 @@ export default async function DashboardPage() {
       <SiteHeader />
       <main className="flex-1">
         <header className="border-b border-line">
-          <div className="container-wide pt-12 pb-10 md:pt-14 md:pb-12">
-            <span className="label">Dashboard</span>
-            <h1 className="display mt-3 text-3xl md:text-4xl leading-[1.05] text-ink">
+          <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
+            <h1 className="display text-3xl md:text-4xl leading-[1.05] text-ink">
               Welcome back.
             </h1>
-            <p className="mt-4 text-ink-muted text-sm flex flex-wrap items-center gap-x-2">
-              <span className="nums">{user.email}</span>
-              <span className="text-ink-subtle">·</span>
-              <span>
-                Primary role:{' '}
-                <span className="text-ink font-medium capitalize">{user.role}</span>
-              </span>
-              <span className="text-ink-subtle">·</span>
-              <span>Both trader and investor profiles can live on this account.</span>
+            <p className="mt-4 text-ink-muted text-sm">
+              <span className="nums text-ink-muted">{user.email}</span>
+              <span className="text-ink-subtle mx-2">·</span>
+              Primary role:{' '}
+              <span className="text-ink font-medium capitalize">{user.role}</span>
+              <span className="text-ink-subtle mx-2">·</span>
+              Both trader and investor profiles can live on this account.
             </p>
           </div>
         </header>

@@ -74,3 +74,41 @@ export function sortTraders(traders: TraderCardData[], key: SortKey): TraderCard
   }
   return arr;
 }
+
+export type TraderFilters = {
+  /** Substring match against display name + bio (case-insensitive). */
+  query?: string;
+  /** Minimum 12-month total return as a fraction (0.10 = +10%). */
+  minReturn?: number;
+  /** Minimum Sharpe ratio. */
+  minSharpe?: number;
+  /** Maximum max-drawdown as a positive fraction (0.10 = at most 10% drawdown). */
+  maxDrawdown?: number;
+  /** Hide demo-seeded traders. */
+  hideDemo?: boolean;
+};
+
+/** Apply user-driven filters to the trader list. Pure; safe to chain with sortTraders. */
+export function filterTraders(traders: TraderCardData[], f: TraderFilters): TraderCardData[] {
+  const q = f.query?.trim().toLowerCase() ?? '';
+  return traders.filter((t) => {
+    if (q) {
+      const hay = `${t.displayName} ${t.bio}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (f.hideDemo && t.isDemoSeed) return false;
+    if (f.minReturn !== undefined) {
+      if (t.metrics.totalReturn === null) return false;
+      if (t.metrics.totalReturn < f.minReturn) return false;
+    }
+    if (f.minSharpe !== undefined) {
+      if (t.metrics.sharpe === null) return false;
+      if (t.metrics.sharpe < f.minSharpe) return false;
+    }
+    if (f.maxDrawdown !== undefined) {
+      if (t.metrics.maxDrawdown === null) return false;
+      if (t.metrics.maxDrawdown > f.maxDrawdown) return false;
+    }
+    return true;
+  });
+}

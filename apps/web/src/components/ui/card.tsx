@@ -5,10 +5,7 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn(
-        'rounded-xl border border-line bg-canvas-card backdrop-blur-sm transition-colors',
-        className,
-      )}
+      className={cn('border border-line bg-canvas transition-colors', className)}
       {...props}
     />
   ),
@@ -26,7 +23,7 @@ const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTML
   ({ className, ...props }, ref) => (
     <h3
       ref={ref}
-      className={cn('text-lg font-semibold leading-tight tracking-tight text-ink', className)}
+      className={cn('text-lg font-medium tracking-tight text-ink', className)}
       {...props}
     />
   ),

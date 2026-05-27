@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const RequestBody = z.object({
   traderSlug: z.string().min(1).max(80),
@@ -11,6 +13,12 @@ const SignBody = z.object({
   loiId: z.string().min(1).max(80),
   signatureName: z.string().min(2).max(200),
 });
+
+const REQUEST_RL = { limit: 15, windowMs: 60_000 } as const;
+// Signing is more sensitive — tighter window. Repeated POSTs to PATCH look
+// like name-guessing or abuse on a leaked LOI id; the 403 in the body still
+// catches mis-targeted ones, but rate-limiting blocks the volume.
+const SIGN_RL = { limit: 10, windowMs: 60_000 } as const;
 
 /**
  * POST /api/intent/loi
@@ -23,7 +31,16 @@ const SignBody = z.object({
  * signature event with the webhook from DocuSign.
  */
 export async function POST(req: Request) {
+  if (!isSameOrigin(req)) return originRejectedResponse();
+
   const { user } = await requireSession();
+
+  const rl = rateLimit({
+    bucket: 'loi:request',
+    identifier: clientIdFromRequest(req, user.id),
+    ...REQUEST_RL,
+  });
+  if (!rl.ok) return rateLimitResponse(rl);
 
   let raw: unknown;
   try {
@@ -126,7 +143,16 @@ export async function POST(req: Request) {
  * replaces this with the DocuSign envelope-completed webhook.
  */
 export async function PATCH(req: Request) {
+  if (!isSameOrigin(req)) return originRejectedResponse();
+
   const { user } = await requireSession();
+
+  const rl = rateLimit({
+    bucket: 'loi:sign',
+    identifier: clientIdFromRequest(req, user.id),
+    ...SIGN_RL,
+  });
+  if (!rl.ok) return rateLimitResponse(rl);
 
   let raw: unknown;
   try {

@@ -64,6 +64,8 @@ export function ExpressInterest({
   const [submitting, setSubmitting] = useState(false);
   const [activating, setActivating] = useState(false);
   const [requestingLoi, setRequestingLoi] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [confirmingWithdraw, setConfirmingWithdraw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAmount, setSavedAmount] = useState<number | null>(existingAmount ?? null);
   const [loiId, setLoiId] = useState<string | null>(existingLoiId ?? null);
@@ -175,6 +177,33 @@ export function ExpressInterest({
     }
   }
 
+  async function withdraw() {
+    if (withdrawing) return;
+    setWithdrawing(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/intent/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ traderSlug }),
+      });
+      const body = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !body.ok) {
+        setError(body.error ?? `Request failed (${res.status})`);
+        setWithdrawing(false);
+        return;
+      }
+      setSavedAmount(null);
+      setLocalStatus('withdrawn');
+      setConfirmingWithdraw(false);
+      setWithdrawing(false);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Network error.');
+      setWithdrawing(false);
+    }
+  }
+
   async function requestLoi() {
     if (requestingLoi) return;
     setRequestingLoi(true);
@@ -271,6 +300,34 @@ export function ExpressInterest({
                   <Button size="sm" onClick={activate} disabled={activating}>
                     {activating ? 'Activating…' : 'Subscribe →'}
                   </Button>
+                  {!confirmingWithdraw ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingWithdraw(true)}
+                      className="text-xs text-ink-subtle hover:text-danger underline underline-offset-4 decoration-line transition-colors mt-1"
+                    >
+                      Withdraw interest
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-ink-muted">Withdraw?</span>
+                      <button
+                        type="button"
+                        onClick={withdraw}
+                        disabled={withdrawing}
+                        className="text-danger hover:underline disabled:opacity-50"
+                      >
+                        {withdrawing ? '…' : 'Yes'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingWithdraw(false)}
+                        className="text-ink-subtle hover:text-ink"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
             </>

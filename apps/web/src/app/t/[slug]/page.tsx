@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { verifyTrader } from '@/lib/engine';
-import { Button } from '@/components/ui/button';
 import { VerificationBadge } from '@/components/verification-badge';
 import { PerformanceChart, type EquityPoint } from '@/components/performance-chart';
 import { fmtPct, fmtPctUnsigned, fmtRatio, fmtUsd, shortHash } from '@/lib/utils';
@@ -112,20 +110,17 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
       <SiteHeader />
       <main className="flex-1">
         {trader.isDemoSeed && (
-          <div className="border-b border-warn/20 bg-warn/5">
-            <div className="container-wide py-2.5 text-xs md:text-sm flex items-center justify-between flex-wrap gap-2 text-warn">
+          <div className="border-b border-line">
+            <div className="container-wide py-3 text-xs italic text-ink-muted flex items-center justify-between flex-wrap gap-2">
               <span>
-                <strong className="text-warn">Demo profile.</strong>{' '}
-                <span className="text-warn/80">
-                  Trades are synthetic, seeded for product demos. The hash chain is real
-                  and verifiable; no money was managed.
-                </span>
+                Seeded demo profile. Trades are synthetic; the hash chain — and your
+                ability to re-derive it — are real.
               </span>
               <Link
                 href="/how-it-works"
-                className="underline underline-offset-2 hover:no-underline text-warn/90"
+                className="text-ink-muted hover:text-ink underline underline-offset-4 decoration-line"
               >
-                How verification works →
+                how verification works
               </Link>
             </div>
           </div>
@@ -136,25 +131,26 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
               <div className="min-w-0">
-                <span className="label">Verified trader</span>
-                <h1 className="display mt-3 text-4xl md:text-5xl lg:text-[3.75rem] leading-[1.04] text-ink">
+                <h1 className="display text-4xl md:text-5xl lg:text-[3.75rem] leading-[1.04] text-ink">
                   {trader.displayName}
                 </h1>
                 <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed text-base md:text-lg">
                   {trader.bio}
                 </p>
               </div>
-              <div className="flex flex-col gap-2.5 shrink-0 lg:items-end">
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/verify/${slug}`}>
-                    Verify chain independently <ChevronRight className="h-3 w-3" />
-                  </Link>
-                </Button>
+              <div className="flex flex-col gap-3 shrink-0 lg:items-end text-sm">
+                <Link
+                  href={`/verify/${slug}`}
+                  className="text-ink hover:text-ink-muted underline underline-offset-4 decoration-line"
+                >
+                  Verify chain independently
+                </Link>
                 <p className="text-xs text-ink-subtle">
-                  Performance fee split:{' '}
+                  Trader keeps{' '}
                   <span className="nums text-ink-muted">
-                    {(Number(trader.performanceFeeShare) * 100).toFixed(0)}% / 80%
-                  </span>
+                    {(Number(trader.performanceFeeShare) * 100).toFixed(0)}%
+                  </span>{' '}
+                  of profits.
                 </p>
               </div>
             </div>
@@ -222,28 +218,26 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 existingLoiId={myIntent?.loiId ?? null}
               />
             </div>
-            <div>
-              <div className="border border-line p-5 h-full">
-                <p className="label">Demand signal</p>
-                <p className="mt-4 nums text-3xl font-medium tracking-tight leading-none">
-                  {interestCount}
-                  <span className="ml-1.5 text-sm text-ink-muted font-normal">
-                    investor{interestCount === 1 ? '' : 's'}
-                  </span>
-                </p>
-                <p className="text-sm text-ink-muted mt-3">
-                  combined interest{' '}
-                  <span className="nums font-medium text-ink">{fmtUsd(interestTotal)}</span>
-                </p>
+            <div className="border-l border-line pl-5">
+              <p className="text-sm text-ink-subtle">Interest to date</p>
+              <p className="mt-3 nums text-2xl font-medium tracking-tight leading-none text-ink">
+                {interestCount}
+                <span className="ml-2 text-sm text-ink-muted font-normal">
+                  investor{interestCount === 1 ? '' : 's'}
+                </span>
+              </p>
+              <p className="text-sm text-ink-muted mt-3">
+                <span className="nums text-ink">{fmtUsd(interestTotal)}</span> combined.
                 {signedLoiCount > 0 && (
-                  <div className="mt-4 pt-4 border-t border-line">
-                    <p className="text-xs text-success">
-                      <span className="nums font-medium">{signedLoiCount}</span> signed
-                      Letter{signedLoiCount === 1 ? '' : 's'} of Intent
-                    </p>
-                  </div>
+                  <>
+                    {' '}
+                    <span className="text-success/90">
+                      <span className="nums">{signedLoiCount}</span> signed LOI
+                      {signedLoiCount === 1 ? '' : 's'}.
+                    </span>
+                  </>
                 )}
-              </div>
+              </p>
             </div>
           </div>
         </section>
@@ -252,28 +246,30 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
         <section className="border-b border-line">
           <div className="container-wide py-12 grid gap-10 lg:grid-cols-3">
             <div className="lg:col-span-2">
-              <div className="border border-line bg-canvas-alt/40">
-                <div className="px-6 pt-5 pb-4 flex items-end justify-between gap-3 border-b border-line">
+              <div className="border-t border-line pt-5">
+                <div className="px-1 pb-4 flex items-end justify-between gap-3">
                   <div>
-                    <p className="label">Equity curve</p>
-                    <p className="text-sm text-ink-muted mt-2">
+                    <h2 className="text-lg font-medium tracking-tight text-ink">
+                      Equity curve
+                    </h2>
+                    <p className="text-sm text-ink-subtle mt-1">
                       Computed from{' '}
-                      <span className="nums text-ink">
+                      <span className="nums text-ink-muted">
                         {verifyResult?.chain_length ?? snapshot?.tradeCount ?? 0}
                       </span>{' '}
                       verified trades · starting equity{' '}
-                      <span className="nums text-ink">$100,000</span> (illustrative).
-                      Hover for date and value.
+                      <span className="nums text-ink-muted">$100,000</span>{' '}
+                      illustrative. Hover for date and value.
                     </p>
                   </div>
                   <div className="hidden md:block text-right shrink-0">
-                    <p className="label">Current</p>
-                    <p className="mt-2 nums font-medium text-ink text-lg leading-none">
+                    <p className="text-xs text-ink-subtle">Current</p>
+                    <p className="mt-1 nums font-medium text-ink text-lg leading-none">
                       {fmtUsd(snapshot ? Number(snapshot.equity) : null, 0)}
                     </p>
                   </div>
                 </div>
-                <div className="px-2 pt-3 pb-3">
+                <div className="-mx-1">
                   {equityPoints.length > 0 ? (
                     <PerformanceChart points={equityPoints} startingEquity={100_000} />
                   ) : (
@@ -324,16 +320,18 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
 
         {/* Strategy */}
         <section className="border-b border-line">
-          <div className="container-wide py-14 md:py-16">
+          <div className="container-wide py-14">
             <div className="grid gap-10 md:grid-cols-12">
               <div className="md:col-span-4">
-                <span className="label">Strategy</span>
-                <h2 className="display mt-3 text-2xl md:text-3xl leading-[1.1] text-ink">
-                  How {trader.displayName} trades.
+                <h2 className="text-lg font-medium tracking-tight text-ink">
+                  Strategy
                 </h2>
+                <p className="mt-2 text-sm text-ink-subtle">
+                  In the trader&apos;s own words.
+                </p>
               </div>
               <div className="md:col-span-8">
-                <p className="text-ink-muted leading-relaxed text-[15px] whitespace-pre-line">
+                <p className="text-ink leading-relaxed text-[15px] whitespace-pre-line">
                   {trader.strategyDescription || 'No strategy description provided.'}
                 </p>
               </div>
@@ -344,45 +342,44 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
         {/* Anchor */}
         {anchor && (
           <section>
-            <div className="container-wide py-14 md:py-16">
+            <div className="container-wide py-14">
               <div className="grid gap-10 md:grid-cols-12">
                 <div className="md:col-span-4">
-                  <span className="label">On-chain anchor</span>
-                  <h2 className="display mt-3 text-2xl md:text-3xl leading-[1.1] text-ink">
-                    Latest Bitcoin commitment.
+                  <h2 className="text-lg font-medium tracking-tight text-ink">
+                    Latest Bitcoin commitment
                   </h2>
-                  <p className="mt-4 text-ink-muted leading-relaxed text-sm">
-                    Every batch is committed to the Bitcoin blockchain via OpenTimestamps.
-                    The root hash mathematically pins history at that moment.
+                  <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
+                    Every batch is committed to the Bitcoin blockchain via
+                    OpenTimestamps. The root hash mathematically pins history at the
+                    anchor time.
                   </p>
                 </div>
                 <div className="md:col-span-8">
-                  <div className="grid gap-px border border-line bg-line md:grid-cols-2">
-                    <AnchorKV label="Root hash" value={shortHash(anchor.rootHash, 10, 6)} mono />
-                    <AnchorKV
+                  <dl className="border-t border-line text-sm">
+                    <AnchorRow label="Root hash" value={shortHash(anchor.rootHash, 12, 6)} mono />
+                    <AnchorRow
                       label="Trade range"
                       value={`#${anchor.tradeRangeStart} – #${anchor.tradeRangeEnd}`}
                     />
-                    <AnchorKV
+                    <AnchorRow
                       label="Anchored at"
                       value={new Date(anchor.anchoredAt).toLocaleString()}
                     />
-                    <AnchorKV
+                    <AnchorRow
                       label="Bitcoin confirmed"
-                      value={anchor.confirmed ? 'Confirmed' : 'Pending'}
+                      value={anchor.confirmed ? 'Yes' : 'Pending'}
                       tone={anchor.confirmed ? 'positive' : undefined}
                     />
-                  </div>
+                  </dl>
                   {verifyResult && verifyResult.chain_length > anchor.tradeRangeEnd + 1 && (
-                    <p className="mt-4 text-xs text-ink-subtle">
-                      Note:{' '}
-                      <span className="nums text-ink-muted">
+                    <p className="mt-5 text-xs text-ink-subtle italic">
+                      <span className="nums">
                         {verifyResult.chain_length - anchor.tradeRangeEnd - 1}
                       </span>{' '}
                       trade
                       {verifyResult.chain_length - anchor.tradeRangeEnd - 1 === 1 ? '' : 's'}{' '}
                       recorded after this anchor — chain-linked but not yet anchored to
-                      Bitcoin. Re-anchoring is scheduled for the next batch.
+                      Bitcoin. Re-anchoring runs on the next batch.
                     </p>
                   )}
                 </div>
@@ -446,7 +443,7 @@ function DetailMetric({
   );
 }
 
-function AnchorKV({
+function AnchorRow({
   label,
   value,
   mono,
@@ -459,13 +456,9 @@ function AnchorKV({
 }) {
   const valueCls = tone === 'positive' ? 'text-success' : 'text-ink';
   return (
-    <div className="bg-canvas px-5 py-4">
-      <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
-        {label}
-      </p>
-      <p className={`mt-2 ${valueCls} ${mono ? 'nums text-sm' : 'text-sm font-medium'}`}>
-        {value}
-      </p>
+    <div className="grid grid-cols-[10rem_1fr] gap-4 py-3 border-b border-line">
+      <dt className="text-ink-subtle">{label}</dt>
+      <dd className={mono ? `nums text-xs ${valueCls}` : valueCls}>{value}</dd>
     </div>
   );
 }

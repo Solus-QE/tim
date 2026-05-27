@@ -13,9 +13,10 @@
  *   "anyone with this email." For a pre-launch waitlist / signed-LOI flow
  *   that's appropriate; we tighten to real magic-link or OAuth before
  *   anything touches money.
- * - Sessions are HMAC-signed with `AUTH_SECRET` so a malicious client can't
- *   forge them, but we don't yet expire them or maintain a server-side
- *   session table. Both are easy follow-ups.
+ * - Sessions encode an issue time so we can enforce an absolute expiry
+ *   even without a server-side session table. Revocation on logout still
+ *   relies on the client clearing the cookie; a session table is the next
+ *   step before money-moving auth.
  */
 
 import { cookies } from 'next/headers';
@@ -25,16 +26,26 @@ import { prisma } from './db';
 import type { User, UserRole } from '@tim/db';
 
 const COOKIE_NAME = 'tim_session';
-const SESSION_VERSION = 'v1';
+const SESSION_VERSION = 'v2';
+// 30 days. The cookie's own maxAge enforces this in the browser; the
+// timestamp encoded into the payload enforces it server-side too, so a
+// cookie copied to another browser past expiry is still rejected.
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+// Minimum HMAC secret length. 32 chars of hex = 128 bits of entropy, which
+// is the floor for a session-signing key in 2026.
+const MIN_AUTH_SECRET_LEN = 32;
 
 function authSecret(): Buffer {
   const s = process.env.AUTH_SECRET;
-  if (!s || s.length < 16) {
-    // Dev fallback. Loud about why this is unsafe in prod.
+  if (!s || s.length < MIN_AUTH_SECRET_LEN) {
     if (process.env.NODE_ENV === 'production') {
-      throw new Error('AUTH_SECRET must be set in production (32+ random bytes hex).');
+      throw new Error(
+        `AUTH_SECRET must be set in production (>= ${MIN_AUTH_SECRET_LEN} hex chars, ` +
+          `generated with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))").`,
+      );
     }
-    return Buffer.from('dev_only_unsafe_secret_change_me_in_production');
+    // Dev fallback. Loud about why this is unsafe in prod.
+    return Buffer.from('dev_only_unsafe_secret_change_me_in_production_xxxxxxxx');
   }
   return Buffer.from(s, 'utf8');
 }
@@ -44,16 +55,19 @@ function sign(payload: string): string {
 }
 
 function pack(userId: string): string {
-  const payload = `${SESSION_VERSION}.${userId}`;
+  // payload = version.userId.issuedAtMs — signature covers all three so
+  // the timestamp can't be edited without invalidating the cookie.
+  const issuedAt = Date.now().toString(36);
+  const payload = `${SESSION_VERSION}.${userId}.${issuedAt}`;
   return `${payload}.${sign(payload)}`;
 }
 
 function unpack(value: string): string | null {
   const parts = value.split('.');
-  if (parts.length !== 3) return null;
-  const [version, userId, sig] = parts;
-  if (version !== SESSION_VERSION || !userId || !sig) return null;
-  const expected = sign(`${version}.${userId}`);
+  if (parts.length !== 4) return null;
+  const [version, userId, issuedAt, sig] = parts;
+  if (version !== SESSION_VERSION || !userId || !issuedAt || !sig) return null;
+  const expected = sign(`${version}.${userId}.${issuedAt}`);
   try {
     const a = Buffer.from(sig, 'base64url');
     const b = Buffer.from(expected, 'base64url');
@@ -62,6 +76,12 @@ function unpack(value: string): string | null {
   } catch {
     return null;
   }
+  // Absolute expiry: reject anything older than SESSION_TTL_MS even if the
+  // signature is valid. Defends against re-using stolen / leaked cookies
+  // past the session lifetime.
+  const issuedAtMs = parseInt(issuedAt, 36);
+  if (!Number.isFinite(issuedAtMs)) return null;
+  if (Date.now() - issuedAtMs > SESSION_TTL_MS) return null;
   return userId;
 }
 
@@ -100,8 +120,7 @@ export async function setSessionCookie(userId: string): Promise<void> {
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    // 30 days. We don't have a server-side expiry table; this is the only one.
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: Math.floor(SESSION_TTL_MS / 1000),
   });
 }
 

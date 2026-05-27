@@ -8,11 +8,26 @@ read-only and public.
 
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from engine import __version__
 from engine.routes import chain, health, ibkr, mirror, verification
+
+
+def _allowed_origins() -> list[str]:
+    """Build the CORS allow-list from env (comma-separated) with a sensible dev default.
+
+    Production deploys MUST set `ENGINE_ALLOWED_ORIGINS` to the public web
+    origin so a cross-origin browser cannot use the engine as a confused
+    deputy. Empty / unset falls back to localhost-only.
+    """
+    raw = os.environ.get("ENGINE_ALLOWED_ORIGINS", "").strip()
+    if not raw:
+        return ["http://localhost:3000"]
+    return [o.strip() for o in raw.split(",") if o.strip()]
 
 
 def create_app() -> FastAPI:
@@ -22,13 +37,15 @@ def create_app() -> FastAPI:
         description="Trade verification, IBKR integration, and analytics.",
     )
 
-    # The Next.js app is the primary caller. CORS is permissive in dev;
-    # production overrides this via env (Phase 1).
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000"],
+        allow_origins=_allowed_origins(),
+        # Read-only public endpoints + mutating engine endpoints behind a
+        # shared secret. No credentialed cookies cross this boundary.
+        allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["*"],
+        allow_headers=["Accept", "Authorization", "Content-Type"],
+        max_age=600,
     )
 
     app.include_router(health.router)

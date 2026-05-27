@@ -97,10 +97,10 @@ function RolePill({
       type="button"
       onClick={onClick}
       className={
-        'px-3 py-1 rounded-full border transition-colors ' +
+        'px-2 py-1 -mb-px border-b transition-colors ' +
         (active
-          ? 'border-accent bg-accent text-accent-fg'
-          : 'border-ink/15 text-ink-muted hover:bg-canvas-alt')
+          ? 'border-ink text-ink'
+          : 'border-transparent text-ink-subtle hover:text-ink-muted')
       }
     >
       {children}

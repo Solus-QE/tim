@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/marketplace`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/leaderboard`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
     { url: `${base}/legal/regulatory`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${base}/legal/security`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
   ];
 
   const traderPages: MetadataRoute.Sitemap = traders.map((t) => ({

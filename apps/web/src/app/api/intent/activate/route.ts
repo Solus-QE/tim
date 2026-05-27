@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
   traderSlug: z.string().min(1).max(80),
 });
+
+const RL = { limit: 20, windowMs: 60_000 } as const;
 
 /**
  * Promote an existing `interest` intent to `active` (a subscription).
@@ -18,7 +22,16 @@ const Body = z.object({
  * unverified, and an existing `interest` intent to upgrade.
  */
 export async function POST(req: Request) {
+  if (!isSameOrigin(req)) return originRejectedResponse();
+
   const { user } = await requireSession();
+
+  const rl = rateLimit({
+    bucket: 'intent:activate',
+    identifier: clientIdFromRequest(req, user.id),
+    ...RL,
+  });
+  if (!rl.ok) return rateLimitResponse(rl);
 
   let raw: unknown;
   try {

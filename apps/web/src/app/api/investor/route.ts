@@ -2,14 +2,27 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
   displayName: z.string().min(1).max(120),
   accreditedSelfDeclared: z.boolean(),
 });
 
+const RL = { limit: 10, windowMs: 60_000 } as const;
+
 export async function POST(req: Request) {
+  if (!isSameOrigin(req)) return originRejectedResponse();
+
   const { user } = await requireSession();
+
+  const rl = rateLimit({
+    bucket: 'investor:upsert',
+    identifier: clientIdFromRequest(req, user.id),
+    ...RL,
+  });
+  if (!rl.ok) return rateLimitResponse(rl);
 
   let body: unknown;
   try {
