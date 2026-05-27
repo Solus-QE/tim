@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef, useState, useCallback, useEffect } from 'react';
 
 export type MirrorEquityPoint = {
   at: string;
@@ -10,113 +10,361 @@ export type MirrorEquityPoint = {
 
 type Props = {
   points: MirrorEquityPoint[];
-  /** Trader's starting NAV ($100K default in the simulation). */
   traderStartingEquity: number;
-  /** Investor's allocation amount. */
   investorAllocation: number;
   height?: number;
 };
 
+const PAD = { top: 16, right: 16, bottom: 32, left: 56 };
+
 /**
- * Side-by-side equity curves rendered as a single SVG. Both lines plot on
- * *normalized* axes (return %) so a $50K investor account and a $100K
- * trader account overlay perfectly — the demo "look, your account moves
- * in exact lockstep with the trader's" lives or dies on this overlay.
+ * Side-by-side equity overlay (trader vs investor mirror).
+ *
+ * Both series plot in return % so a $50K investor account and a $100K trader
+ * account overlay perfectly. Crosshair shows both series' values at the
+ * hovered date. Identical interaction model to PerformanceChart.
  */
 export function MirrorEquityChart({
   points,
   traderStartingEquity,
   investorAllocation,
-  height = 320,
+  height = 360,
 }: Props) {
-  const { traderPath, investorPath, lo, hi } = useMemo(() => {
-    if (points.length === 0) {
-      return { traderPath: '', investorPath: '', lo: 0, hi: 0 };
-    }
-    const W = 1000;
-    const H = 400;
-    const PAD_Y = 24;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(800);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
-    // Normalize both series to return % so they share an axis.
-    const traderReturns = points.map((p) => (p.trader_equity - traderStartingEquity) / traderStartingEquity);
-    const investorReturns = points.map(
-      (p) => (p.investor_equity - investorAllocation) / investorAllocation,
-    );
-    const all = [0, ...traderReturns, ...investorReturns];
-    const lo = Math.min(...all);
-    const hi = Math.max(...all);
-    const range = hi - lo || 1;
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const el = containerRef.current;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w && w !== width) setWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width]);
 
-    const xs = points.map((_, i) => (i / Math.max(points.length - 1, 1)) * W);
-    const y = (v: number) => H - PAD_Y - ((v - lo) / range) * (H - 2 * PAD_Y);
+  const W = Math.max(width, 320);
+  const H = height;
+  const innerW = W - PAD.left - PAD.right;
+  const innerH = H - PAD.top - PAD.bottom;
 
-    const toPath = (series: number[]): string =>
-      series.map((v, i) => `${i === 0 ? 'M' : 'L'}${xs[i]?.toFixed(2)} ${y(v).toFixed(2)}`).join(' ');
+  const { traderPath, investorPath, xs, traderYs, investorYs, ticks, dateTicks, zeroY, traderReturns, investorReturns } =
+    useMemo(() => {
+      if (points.length === 0) {
+        return {
+          traderPath: '',
+          investorPath: '',
+          xs: [],
+          traderYs: [],
+          investorYs: [],
+          ticks: [],
+          dateTicks: [],
+          zeroY: PAD.top + innerH / 2,
+          traderReturns: [],
+          investorReturns: [],
+        };
+      }
 
-    return {
-      traderPath: toPath(traderReturns),
-      investorPath: toPath(investorReturns),
-      lo,
-      hi,
-    };
-  }, [points, traderStartingEquity, investorAllocation]);
+      const traderReturns = points.map(
+        (p) => (p.trader_equity - traderStartingEquity) / traderStartingEquity,
+      );
+      const investorReturns = points.map(
+        (p) => (p.investor_equity - investorAllocation) / investorAllocation,
+      );
+      const all = [0, ...traderReturns, ...investorReturns];
+      const lo = Math.min(...all);
+      const hi = Math.max(...all);
+      const pad = Math.max((hi - lo) * 0.08, 0.001);
+      const yLo = lo - pad;
+      const yHi = hi + pad;
+      const range = yHi - yLo || 1;
+
+      const xs = points.map((_, i) =>
+        PAD.left + (i / Math.max(points.length - 1, 1)) * innerW,
+      );
+      const y = (v: number) => PAD.top + innerH - ((v - yLo) / range) * innerH;
+      const traderYs = traderReturns.map(y);
+      const investorYs = investorReturns.map(y);
+
+      const toPath = (ys: number[]) =>
+        ys.map((yi, i) => `${i === 0 ? 'M' : 'L'}${xs[i]!.toFixed(2)} ${yi.toFixed(2)}`).join(' ');
+
+      const tickCount = 4;
+      const ticks = Array.from({ length: tickCount + 1 }, (_, i) => {
+        const v = yLo + (i / tickCount) * range;
+        return { value: v, y: y(v) };
+      });
+
+      const dateIdxs = [0, Math.floor((points.length - 1) / 2), points.length - 1].filter(
+        (v, i, a) => a.indexOf(v) === i,
+      );
+      const dateTicks = dateIdxs.map((i) => ({
+        label: formatDateShort(points[i]!.at),
+        x: xs[i]!,
+      }));
+
+      return {
+        traderPath: toPath(traderYs),
+        investorPath: toPath(investorYs),
+        xs,
+        traderYs,
+        investorYs,
+        ticks,
+        dateTicks,
+        zeroY: y(0),
+        traderReturns,
+        investorReturns,
+      };
+    }, [points, traderStartingEquity, investorAllocation, innerW, innerH]);
+
+  const onMove = useCallback(
+    (clientX: number) => {
+      if (!containerRef.current || xs.length === 0) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const userX = (px / rect.width) * W;
+      let lo = 0;
+      let hi = xs.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (xs[mid]! < userX) lo = mid;
+        else hi = mid;
+      }
+      const idx = userX - xs[lo]! < xs[hi]! - userX ? lo : hi;
+      setHoverIdx(idx);
+    },
+    [xs, W],
+  );
+
+  const tooltip =
+    hoverIdx !== null
+      ? {
+          date: formatDateLong(points[hoverIdx]!.at),
+          trader: traderReturns[hoverIdx]!,
+          investor: investorReturns[hoverIdx]!,
+        }
+      : null;
 
   return (
-    <div style={{ height }}>
+    <div
+      ref={containerRef}
+      className="relative select-none"
+      style={{ height }}
+      onMouseMove={(e) => onMove(e.clientX)}
+      onMouseLeave={() => setHoverIdx(null)}
+      onTouchMove={(e) => {
+        const t = e.touches[0];
+        if (t) onMove(t.clientX);
+      }}
+      onTouchEnd={() => setHoverIdx(null)}
+    >
       <svg
-        viewBox="0 0 1000 400"
+        viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className="w-full h-full"
+        className="w-full h-full block"
         role="img"
-        aria-label="Trader vs investor equity curve"
+        aria-label="Trader vs investor equity"
       >
+        {/* Gridlines + y-axis labels (return %) */}
+        {ticks.map((t, i) => (
+          <g key={i}>
+            <line
+              x1={PAD.left}
+              x2={W - PAD.right}
+              y1={t.y}
+              y2={t.y}
+              stroke="rgba(255, 255, 255, 0.05)"
+              vectorEffect="non-scaling-stroke"
+            />
+            <text
+              x={PAD.left - 8}
+              y={t.y + 4}
+              textAnchor="end"
+              className="fill-ink-subtle"
+              style={{ fontSize: 11, fontFamily: 'var(--font-mono)' }}
+            >
+              {`${(t.value * 100).toFixed(t.value === 0 ? 1 : 1)}%`}
+            </text>
+          </g>
+        ))}
+
         {/* Zero baseline */}
         <line
-          x1={0}
-          x2={1000}
-          y1={400 - 24 - ((0 - lo) / (hi - lo || 1)) * (400 - 48)}
-          y2={400 - 24 - ((0 - lo) / (hi - lo || 1)) * (400 - 48)}
-          stroke="rgba(255, 255, 255, 0.18)"
-          strokeWidth={1}
-          strokeDasharray="6 6"
+          x1={PAD.left}
+          x2={W - PAD.right}
+          y1={zeroY}
+          y2={zeroY}
+          stroke="rgba(255, 255, 255, 0.20)"
+          strokeDasharray="4 4"
           vectorEffect="non-scaling-stroke"
         />
-        {/* Trader (electric blue) under */}
+
+        {/* Trader (accent) */}
         <path
           d={traderPath}
           fill="none"
-          stroke="#5B9BFF"
-          strokeWidth={2.5}
-          strokeOpacity={0.7}
+          stroke="#7AA2F7"
+          strokeWidth={1.75}
+          strokeOpacity={0.85}
           strokeLinejoin="round"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
-        {/* Investor (emerald) on top */}
+        {/* Investor (emerald, dashed) */}
         <path
           d={investorPath}
           fill="none"
-          stroke="#34D399"
-          strokeWidth={2.5}
+          stroke="#7CC295"
+          strokeWidth={1.75}
           strokeLinejoin="round"
           strokeLinecap="round"
+          strokeDasharray="3 3"
           vectorEffect="non-scaling-stroke"
-          strokeDasharray="2 4"
         />
+
+        {/* X-axis date labels */}
+        {dateTicks.map((t, i) => (
+          <text
+            key={i}
+            x={t.x}
+            y={H - 12}
+            textAnchor={i === 0 ? 'start' : i === dateTicks.length - 1 ? 'end' : 'middle'}
+            className="fill-ink-subtle"
+            style={{ fontSize: 11, fontFamily: 'var(--font-mono)' }}
+          >
+            {t.label}
+          </text>
+        ))}
+
+        {/* Hover overlay */}
+        {hoverIdx !== null && xs[hoverIdx] !== undefined && (
+          <g>
+            <line
+              x1={xs[hoverIdx]!}
+              x2={xs[hoverIdx]!}
+              y1={PAD.top}
+              y2={PAD.top + innerH}
+              stroke="rgba(255, 255, 255, 0.30)"
+              strokeDasharray="3 3"
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle
+              cx={xs[hoverIdx]!}
+              cy={traderYs[hoverIdx]!}
+              r={4}
+              fill="#7AA2F7"
+              stroke="#0A0B0E"
+              strokeWidth={2}
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle
+              cx={xs[hoverIdx]!}
+              cy={investorYs[hoverIdx]!}
+              r={4}
+              fill="#7CC295"
+              stroke="#0A0B0E"
+              strokeWidth={2}
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        )}
       </svg>
-      <div className="flex items-center gap-5 text-xs text-ink-muted mt-2 px-1 nums">
+
+      {/* Legend */}
+      <div className="absolute bottom-0 left-14 flex items-center gap-5 text-xs text-ink-muted nums">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-3 rounded-sm bg-accent/70" />
-          Trader (return %)
+          <span className="inline-block h-[3px] w-4 rounded-sm bg-accent/85" />
+          Trader
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-3 rounded-sm border border-success" />
-          Your mirrored account (return %)
+          <span
+            className="inline-block h-[3px] w-4 rounded-sm"
+            style={{
+              background:
+                'repeating-linear-gradient(90deg, #7CC295 0 3px, transparent 3px 6px)',
+            }}
+          />
+          Your mirror
         </span>
-        <span className="ml-auto">
-          {(lo * 100).toFixed(1)}% — {(hi * 100).toFixed(1)}%
+      </div>
+
+      {/* Tooltip */}
+      {tooltip && hoverIdx !== null && (
+        <MirrorTooltip
+          containerWidth={width || W}
+          ratio={xs[hoverIdx]! / W}
+          date={tooltip.date}
+          trader={tooltip.trader}
+          investor={tooltip.investor}
+        />
+      )}
+    </div>
+  );
+}
+
+function MirrorTooltip({
+  containerWidth,
+  ratio,
+  date,
+  trader,
+  investor,
+}: {
+  containerWidth: number;
+  ratio: number;
+  date: string;
+  trader: number;
+  investor: number;
+}) {
+  const x = ratio * containerWidth;
+  const W = 180;
+  const flip = x > containerWidth - W - 16;
+  const left = flip ? Math.max(8, x - W - 12) : Math.min(containerWidth - W - 8, x + 12);
+  return (
+    <div
+      className="pointer-events-none absolute top-3 z-10 rounded-md border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2 text-xs"
+      style={{ left, width: W }}
+    >
+      <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">
+        {date}
+      </p>
+      <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5">
+        <span className="text-ink-subtle text-[11px]">Trader</span>
+        <span
+          className={
+            'nums text-right text-[12px] font-medium ' +
+            (trader >= 0 ? 'text-success' : 'text-danger')
+          }
+        >
+          {trader >= 0 ? '+' : ''}
+          {(trader * 100).toFixed(2)}%
+        </span>
+        <span className="text-ink-subtle text-[11px]">Your mirror</span>
+        <span
+          className={
+            'nums text-right text-[12px] font-medium ' +
+            (investor >= 0 ? 'text-success' : 'text-danger')
+          }
+        >
+          {investor >= 0 ? '+' : ''}
+          {(investor * 100).toFixed(2)}%
         </span>
       </div>
     </div>
   );
+}
+
+function formatDateShort(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function formatDateLong(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }

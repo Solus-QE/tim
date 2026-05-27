@@ -68,15 +68,13 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
-          <div className="container-wide py-8">
-            <p className="text-xs uppercase tracking-widest text-accent font-semibold">
-              Letter of Intent
-            </p>
-            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
+        <header className="border-b border-line">
+          <div className="container-wide pt-12 pb-10 md:pt-14 md:pb-12">
+            <span className="label">Letter of Intent</span>
+            <h1 className="display mt-3 text-3xl md:text-4xl leading-[1.05] text-ink">
               {trader.displayName}
             </h1>
-            <p className="mt-2 text-sm text-ink-muted">
+            <p className="mt-4 text-sm text-ink-muted">
               Non-binding indication of interest from{' '}
               <strong className="text-ink">{investor.displayName}</strong> for{' '}
               <strong className="text-ink nums">{fmtUsd(amountUsd)}</strong>.
@@ -86,18 +84,16 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
 
         <section>
           <div className="container-narrow py-10">
-            <div className="rounded-lg border border-ink/15 bg-canvas p-8 shadow-sm">
-              <p className="text-xs uppercase tracking-widest text-ink-subtle font-semibold">
+            <div className="rounded-xl border border-line bg-canvas-card p-8 md:p-10">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-warn font-medium">
                 Pre-license sandbox · Non-binding
               </p>
-              <h2 className="text-xl font-semibold tracking-tight mt-2">
+              <h2 className="text-2xl font-semibold tracking-tight mt-3 text-ink">
                 Letter of Intent to Allocate
               </h2>
-              <p className="text-sm text-ink-subtle mt-1 nums">
-                Document ID: {loi.id}
-              </p>
+              <p className="text-xs text-ink-subtle mt-2 nums">Document ID: {loi.id}</p>
 
-              <hr className="my-6 border-ink/10" />
+              <hr className="my-6 border-line" />
 
               <div className="space-y-4 text-sm leading-relaxed text-ink">
                 <p>
@@ -159,15 +155,18 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
                 </p>
               </div>
 
-              <hr className="my-6 border-ink/10" />
+              <hr className="my-6 border-line" />
 
               {signed ? (
                 <div className="rounded-md bg-success/10 border border-success/30 p-4 text-sm">
-                  <p className="font-semibold text-ink">Signed</p>
-                  <p className="mt-1 text-ink-muted">
+                  <p className="font-semibold text-success">Signed</p>
+                  <p className="mt-1 text-ink-muted leading-relaxed">
                     {investor.displayName} signed this Letter on{' '}
-                    {new Date(loi.signedAt!).toLocaleString()}. A copy is on file with
-                    the platform; the trader will see this as a strong demand signal.
+                    <span className="nums text-ink/80">
+                      {new Date(loi.signedAt!).toLocaleString()}
+                    </span>
+                    . A copy is on file with the platform; the trader will see this as a
+                    strong demand signal.
                   </p>
                 </div>
               ) : (

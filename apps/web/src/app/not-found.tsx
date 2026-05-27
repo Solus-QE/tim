@@ -8,17 +8,21 @@ export default function NotFound() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <div className="container-narrow py-24 text-center">
-          <p className="text-xs uppercase tracking-widest text-ink-subtle font-semibold">404</p>
-          <h1 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tight">
+        <div className="container-narrow py-28 md:py-36 text-center">
+          <p className="nums text-ink-subtle text-sm tracking-[0.25em]">404</p>
+          <h1 className="display mt-5 text-5xl md:text-7xl leading-[1.02] text-ink">
             Nothing here.
           </h1>
-          <p className="mt-4 text-ink-muted">
-            The page you visited doesn&apos;t exist on tim.
+          <p className="mt-6 text-ink-muted max-w-md mx-auto leading-relaxed">
+            The page you visited doesn&apos;t exist on tim. It may have moved, or you may
+            have followed a stale link.
           </p>
-          <div className="mt-8">
-            <Button asChild>
+          <div className="mt-9 flex items-center justify-center gap-3 flex-wrap">
+            <Button asChild size="lg">
               <Link href="/">Back to homepage</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/marketplace">Browse traders</Link>
             </Button>
           </div>
         </div>

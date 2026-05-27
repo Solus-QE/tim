@@ -11,31 +11,31 @@ const config: Config = {
     },
     extend: {
       colors: {
-        // Dark-mode finance palette. Near-black canvas, electric-blue accent,
-        // refined neutrals tuned for long-form reading on dark backgrounds.
+        // Editorial dark palette tuned for long reading. The accent gets used
+        // for true interaction (CTAs, links, focus rings) — not decoration.
         ink: {
-          DEFAULT: '#F5F7FA',   // primary text on dark
-          muted: '#A1A8B8',     // secondary text
-          subtle: '#6B7484',    // tertiary text
+          DEFAULT: '#EDEEF0',
+          muted: '#9CA3AF',
+          subtle: '#5C6371',
         },
         canvas: {
-          DEFAULT: '#08090C',   // page background
-          alt: '#0E1014',       // raised surface
-          card: '#11141B',      // card surface
+          DEFAULT: '#0A0B0E',
+          alt: '#101216',
+          card: '#13161C',
         },
         line: {
           DEFAULT: 'rgba(255, 255, 255, 0.08)',
           strong: 'rgba(255, 255, 255, 0.14)',
         },
         accent: {
-          DEFAULT: '#5B9BFF',   // electric blue
-          fg: '#08090C',
-          glow: 'rgba(91, 155, 255, 0.35)',
-          soft: 'rgba(91, 155, 255, 0.12)',
+          // Calmer, more "trading terminal" blue than electric saas blue.
+          DEFAULT: '#7AA2F7',
+          fg: '#0A0B0E',
+          soft: 'rgba(122, 162, 247, 0.10)',
         },
-        success: '#34D399',
-        danger: '#F87171',
-        warn: '#FBBF24',
+        success: '#7CC295',
+        danger: '#E07B7B',
+        warn: '#D7B97F',
       },
       fontFamily: {
         sans: [
@@ -57,28 +57,28 @@ const config: Config = {
           'Consolas',
           'monospace',
         ],
+        serif: [
+          'var(--font-serif)',
+          'ui-serif',
+          'Georgia',
+          'Cambria',
+          'Times New Roman',
+          'serif',
+        ],
+        // `display` is reserved for the editorial serif on hero headlines.
         display: [
-          'var(--font-sans)',
-          'ui-sans-serif',
-          'system-ui',
-          'sans-serif',
+          'var(--font-serif)',
+          'ui-serif',
+          'Georgia',
+          'serif',
         ],
       },
       fontVariantNumeric: {
         tabular: 'tabular-nums',
       },
       letterSpacing: {
-        tightest: '-0.04em',
-        tighter: '-0.025em',
-      },
-      boxShadow: {
-        'glow-sm': '0 0 24px -8px rgba(91, 155, 255, 0.4)',
-        'glow': '0 0 48px -12px rgba(91, 155, 255, 0.45)',
-        'glow-lg': '0 0 80px -16px rgba(91, 155, 255, 0.5)',
-      },
-      backgroundImage: {
-        'grid-fade':
-          'radial-gradient(ellipse at top, rgba(91, 155, 255, 0.10), transparent 60%)',
+        tightest: '-0.045em',
+        tighter: '-0.022em',
       },
     },
   },

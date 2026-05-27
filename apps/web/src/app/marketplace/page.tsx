@@ -42,33 +42,34 @@ export default async function MarketplacePage({
     <>
       <SiteHeader />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
-          <div className="container-wide py-10">
-            <p className="text-xs uppercase tracking-widest text-accent font-semibold">
-              Marketplace
-            </p>
-            <h1 className="text-3xl md:text-4xl font-semibold tracking-tight mt-2">
-              {sorted.length} verified algorithmic trader{sorted.length === 1 ? '' : 's'}
+        <header className="border-b border-line">
+          <div className="container-wide pt-14 pb-12 md:pt-16 md:pb-14">
+            <span className="label">Marketplace</span>
+            <h1 className="display mt-3 text-4xl md:text-5xl leading-[1.04] text-ink">
+              <span className="nums text-ink">{sorted.length}</span> verified algorithmic
+              trader{sorted.length === 1 ? '' : 's'}.
             </h1>
-            <p className="mt-3 text-ink-muted max-w-2xl leading-relaxed">
-              Every track record below is cryptographically verified. The trades and the chain
-              root for each profile are public — anyone can independently re-hash and confirm.
-              All currently-listed traders are seeded demos while we onboard real applicants;
-              their profiles are clearly marked.
+            <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed">
+              Every track record below is cryptographically verified — anyone can
+              independently re-derive the chain and confirm. Currently-listed traders are
+              seeded demos while we onboard real applicants; their profiles are clearly
+              marked.
             </p>
           </div>
         </header>
 
         <section>
-          <div className="container-wide py-8">
-            <div className="mb-6 flex items-center gap-2 flex-wrap">
-              <span className="text-sm text-ink-subtle mr-1">Sort by</span>
+          <div className="container-wide py-10">
+            <div className="mb-8 flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium mr-2">
+                Sort by
+              </span>
               {SORTS.map((s) => (
                 <SortPill key={s.key} active={s.key === sort} sortKey={s.key} label={s.label} />
               ))}
             </div>
             {sorted.length === 0 ? (
-              <div className="rounded-lg border border-ink/10 bg-canvas-alt p-10 text-center">
+              <div className="rounded-xl border border-line bg-canvas-card p-12 text-center">
                 <p className="text-ink-muted">No verified traders yet. Check back soon.</p>
               </div>
             ) : (
@@ -92,10 +93,10 @@ function SortPill({ active, sortKey, label }: { active: boolean; sortKey: SortKe
     <Link
       href={href}
       className={
-        'px-3 py-1.5 rounded-full text-sm transition-colors border ' +
+        'px-3 py-1.5 text-sm transition-colors border-b ' +
         (active
-          ? 'bg-accent text-accent-fg border-accent'
-          : 'border-ink/15 text-ink-muted hover:bg-canvas-alt')
+          ? 'border-ink text-ink font-medium'
+          : 'border-transparent text-ink-muted hover:text-ink')
       }
       prefetch={false}
     >

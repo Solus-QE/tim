@@ -14,18 +14,22 @@
   }
   body {
     font-feature-settings: 'cv11', 'ss01', 'ss03';
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(91, 155, 255, 0.10), transparent 70%);
-    background-repeat: no-repeat;
-    background-attachment: fixed;
   }
-  /* Tabular monospace for every numeric column. */
   .nums {
     font-variant-numeric: tabular-nums;
     font-family: theme('fontFamily.mono');
     letter-spacing: -0.01em;
   }
-  /* Crisp scrollbar that matches the dark surface. */
+  /* Serif headlines tuned for finance/editorial. -SOFT axis tones the
+   * hardness slightly so it reads "publication," not "wedding invitation."
+   * Tight tracking — this is hero copy. */
+  .display {
+    font-family: theme('fontFamily.serif');
+    font-feature-settings: 'ss01', 'ss02';
+    font-variation-settings: 'opsz' 144, 'SOFT' 50;
+    letter-spacing: -0.025em;
+    font-weight: 400;
+  }
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -34,22 +38,24 @@
     background: theme('colors.canvas.DEFAULT');
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.08);
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.16);
   }
-  /* Native form controls inherit the dark surface. */
   input,
   textarea,
   select {
     color-scheme: dark;
   }
-  /* Selection uses the accent color so highlights feel intentional. */
   ::selection {
     background: theme('colors.accent.soft');
     color: theme('colors.ink.DEFAULT');
+  }
+  /* Reduce visual chatter on focus rings for non-keyboard users. */
+  :focus:not(:focus-visible) {
+    outline: none;
   }
 }
 
@@ -60,28 +66,13 @@
   .container-wide {
     @apply mx-auto w-full max-w-6xl px-5 md:px-8;
   }
-  /* Section divider — hairline, intentional. */
   .hairline {
     @apply border-t border-line;
   }
-  /* Soft luminescence behind hero / focal sections. */
-  .glow-spot {
-    position: relative;
-  }
-  .glow-spot::before {
-    content: '';
-    position: absolute;
-    inset: -20% -10% 20% -10%;
-    background: radial-gradient(
-      ellipse 60% 50% at 50% 50%,
-      theme('colors.accent.soft'),
-      transparent 70%
-    );
-    pointer-events: none;
-    z-index: 0;
-  }
-  .glow-spot > * {
-    position: relative;
-    z-index: 1;
+  /* Small-caps section label — used sparingly as a structural cue,
+   * not as decoration on every section. */
+  .label {
+    @apply text-[11px] uppercase tracking-[0.16em] text-ink-subtle font-medium;
+    font-feature-settings: 'cpsp', 'ss01';
   }
 }

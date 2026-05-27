@@ -1,189 +1,159 @@
 import Link from 'next/link';
-import {
-  ArrowRight,
-  ShieldCheck,
-  LineChart,
-  Lock,
-  Coins,
-  ChevronRight,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WaitlistForm } from '@/components/waitlist-form';
 import { TraderCard } from '@/components/trader-card';
-import { loadVerifiedTraderCards, sortTraders } from '@/lib/traders';
+import { loadVerifiedTraderCards, loadPlatformStats, sortTraders } from '@/lib/traders';
 
 export default async function LandingPage() {
-  const traders = await loadVerifiedTraderCards();
+  const [traders, stats] = await Promise.all([
+    loadVerifiedTraderCards(),
+    loadPlatformStats(),
+  ]);
   const featured = sortTraders(traders, 'sharpe').slice(0, 3);
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-line">
-        <div className="absolute inset-0 bg-grid-fade pointer-events-none" />
-        <div className="container-wide relative pt-20 pb-24 md:pt-28 md:pb-32">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-canvas-card/50 px-3 py-1 text-xs text-ink-muted backdrop-blur-sm">
-              <Sparkles className="h-3 w-3 text-accent" />
-              <span>Pre-launch · Cryptographic verification engine live</span>
-            </div>
-            <h1 className="mt-6 text-4xl md:text-6xl lg:text-7xl font-semibold leading-[1.02] tracking-tighter text-ink">
-              Where{' '}
-              <span className="text-accent">profitable algorithmic traders</span>{' '}
-              meet accredited US capital.
-            </h1>
-            <p className="mt-7 text-lg md:text-xl text-ink-muted max-w-2xl leading-relaxed">
-              Talented traders stuck on small accounts. Accredited investors locked out of
-              everything except hedge funds. tim is the regulated, transparent, sub-advisor
-              infrastructure that lets them meet.
-            </p>
-            <div className="mt-9 flex flex-col sm:flex-row gap-3">
-              <Button asChild size="lg">
-                <Link href="/marketplace">
-                  Browse verified traders <ArrowRight className="ml-1 h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link href="/how-it-works">How it works</Link>
-              </Button>
-            </div>
-            <p className="mt-8 text-xs text-ink-subtle">
-              Pre-launch. Not currently a registered investment adviser. Not soliciting or
-              accepting capital.{' '}
-              <Link href="/legal/regulatory" className="underline hover:text-ink-muted">
-                Read the regulatory status
+      {/* Hero — editorial, restrained, real numbers. */}
+      <section className="border-b border-line">
+        <div className="container-wide pt-16 pb-14 md:pt-24 md:pb-20">
+          <h1 className="display text-[2.5rem] sm:text-[3.25rem] md:text-[4rem] lg:text-[4.75rem] leading-[1.02] text-ink max-w-4xl">
+            A capital marketplace for the algorithmic traders the hedge funds
+            won&apos;t take.
+          </h1>
+          <p className="mt-7 text-ink-muted max-w-2xl leading-relaxed text-base md:text-lg">
+            Verified track records, separately managed accounts, performance fees only.
+            Built for accredited US investors who want algorithmic exposure without the
+            two-and-twenty.
+          </p>
+          <div className="mt-9 flex flex-col sm:flex-row gap-3">
+            <Button asChild size="lg" variant="primary">
+              <Link href="/marketplace">
+                Browse verified traders <ArrowRight className="ml-0.5 h-4 w-4" />
               </Link>
-              .
-            </p>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/how-it-works">How verification works</Link>
+            </Button>
           </div>
 
-          {/* Waitlist card floats inside the hero on large screens */}
-          <div className="mt-16 lg:absolute lg:mt-0 lg:right-8 lg:top-28 lg:w-[360px]">
-            <div className="rounded-2xl border border-line bg-canvas-card/80 backdrop-blur-xl p-6 shadow-glow-sm">
-              <p className="text-xs uppercase tracking-widest text-accent font-medium">
-                Waitlist
+          {/* Live platform stats — no manufactured social proof, just what's
+              actually in the database. */}
+          <div className="mt-14 md:mt-16 grid grid-cols-3 gap-px bg-line border border-line max-w-2xl">
+            <Stat
+              label="Verified traders"
+              value={stats.verifiedTraderCount.toLocaleString()}
+            />
+            <Stat
+              label="Chain-linked trades"
+              value={stats.chainTradeCount.toLocaleString()}
+            />
+            <Stat label="Bitcoin anchors" value={stats.anchorCount.toLocaleString()} />
+          </div>
+
+          <p className="mt-8 text-xs text-ink-subtle max-w-2xl">
+            Pre-launch. tim is not currently a registered investment adviser, not soliciting
+            or accepting capital.{' '}
+            <Link href="/legal/regulatory" className="underline hover:text-ink-muted">
+              Read the regulatory status
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
+
+      {/* The gap — kept structurally simple, no decorative cards. */}
+      <section className="border-b border-line">
+        <div className="container-wide py-20 md:py-24">
+          <div className="grid gap-12 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <span className="label">The gap</span>
+              <h2 className="display mt-3 text-3xl md:text-4xl leading-[1.1] text-ink">
+                The talent and the capital both exist.{' '}
+                <span className="text-ink-muted">The bridge doesn&apos;t.</span>
+              </h2>
+              <p className="mt-5 text-ink-muted leading-relaxed">
+                A profitable algo trader has three impossible options. An accredited
+                investor who wants algorithmic exposure has two equally bad ones. Both
+                sides know it. Nobody has fixed it in the US.
               </p>
-              <h3 className="mt-2 text-lg font-semibold tracking-tight">
-                Be first when verified traders go live
-              </h3>
-              <div className="mt-5">
-                <WaitlistForm defaultPersona="investor" source="hero" />
-              </div>
+            </div>
+            <div className="md:col-span-7 grid gap-10 md:grid-cols-2">
+              <ProblemList
+                who="For traders"
+                items={[
+                  ['Launch a hedge fund', '$200K–$500K in legal fees'],
+                  ['Become a licensed RIA', 'Years of compliance, then find clients yourself'],
+                  ['Use a prop firm', '93% fail rate, simulated capital, payouts denied'],
+                ]}
+              />
+              <ProblemList
+                who="For investors"
+                items={[
+                  ['Hedge fund', '2-and-20 fees, multi-year lockup, opaque'],
+                  ['Find a trader on Twitter', 'No verified track record, no legal recourse'],
+                ]}
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* What's broken today */}
+      {/* What's actually different — flat editorial list, no icon-square grid. */}
       <section className="border-b border-line">
         <div className="container-wide py-20 md:py-24">
-          <div className="max-w-3xl">
-            <Eyebrow>The gap</Eyebrow>
-            <h2 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tighter">
-              The talent and the capital both exist.{' '}
-              <span className="text-ink-muted">The bridge doesn&apos;t.</span>
-            </h2>
-            <p className="mt-5 text-ink-muted leading-relaxed text-lg max-w-2xl">
-              A profitable algo trader has three impossible options. An accredited
-              investor who wants algorithmic exposure has two equally bad ones. Both sides
-              know it. Nobody has fixed it in the US.
-            </p>
-          </div>
-          <div className="mt-12 grid gap-5 md:grid-cols-2">
-            <ProblemCard
-              who="For traders"
-              items={[
-                ['Launch a hedge fund', '$200K–$500K in legal fees'],
-                ['Become a licensed RIA', 'Years of compliance, then find clients yourself'],
-                ['Use a prop firm', '93% fail rate, simulated capital, payouts denied'],
-              ]}
-            />
-            <ProblemCard
-              who="For investors"
-              items={[
-                ['Hedge fund', '2-and-20 fees, multi-year lockup, opaque'],
-                ['Find a trader on Twitter', 'No verified track record, no legal protection'],
-              ]}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Pillars */}
-      <section className="border-b border-line bg-canvas-alt/30">
-        <div className="container-wide py-20 md:py-24">
-          <div className="max-w-3xl">
-            <Eyebrow>What makes tim different</Eyebrow>
-            <h2 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tighter">
-              Four foundations everyone else is missing.
-            </h2>
-            <p className="mt-5 text-ink-muted leading-relaxed max-w-2xl">
-              Other US platforms have one or two of these. None have all four together.
-            </p>
-          </div>
-          <div className="mt-12 grid gap-px bg-line rounded-xl overflow-hidden md:grid-cols-2 lg:grid-cols-4">
-            <Pillar
-              icon={<ShieldCheck className="h-5 w-5" />}
-              title="Cryptographic track records"
-              body="Every trade SHA-256 chained and anchored to Bitcoin via OpenTimestamps. Retroactive edits are mathematically detectable. Anyone can re-verify."
-            />
-            <Pillar
-              icon={<Lock className="h-5 w-5" />}
-              title="Your money stays your money"
-              body="At launch: separately managed accounts in your own IBKR brokerage. No pooling. No fund. You can pull your allocation any day."
-            />
-            <Pillar
-              icon={<LineChart className="h-5 w-5" />}
-              title="Real-time mirror execution"
-              body="At launch: when the trader buys, your account buys in proportion within milliseconds. Today a simulation runs the same math against historical chains."
-            />
-            <Pillar
-              icon={<Coins className="h-5 w-5" />}
-              title="Performance fees only"
-              body="At launch: no flat monthly subscriptions. Traders earn when you earn, on a high-watermark basis so you never pay twice for the same gain."
-            />
+          <div className="grid gap-12 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <span className="label">What&apos;s different</span>
+              <h2 className="display mt-3 text-3xl md:text-4xl leading-[1.1] text-ink">
+                Four foundations everyone else is missing.
+              </h2>
+              <p className="mt-5 text-ink-muted leading-relaxed">
+                Other US platforms have one or two. None have all four together. The
+                combination — verification + custody + execution + fee model — is the
+                product.
+              </p>
+            </div>
+            <div className="md:col-span-7">
+              <Foundation
+                n="01"
+                title="Cryptographic track records"
+                body="Every trade SHA-256 chained, every batch root anchored to Bitcoin via OpenTimestamps. Retroactive edits are mathematically detectable. Anyone can independently re-derive the chain and confirm — that's what /verify/[trader] exists for."
+              />
+              <Foundation
+                n="02"
+                title="Your money stays your money"
+                body="At launch: separately managed accounts in your own IBKR brokerage. No pooling. No fund. You can pull your allocation any day. The platform receives execution authority only — never custody."
+              />
+              <Foundation
+                n="03"
+                title="Real-time mirror execution"
+                body="At launch: when the trader buys, your account buys in proportion within milliseconds. Today a simulation runs the same math against the verified history. The two paths share the same engine."
+              />
+              <Foundation
+                n="04"
+                title="Performance fees only"
+                body="At launch: no flat monthly subscriptions, no management fees on capital. Traders earn a percentage of profits on a high-watermark basis. You never pay twice for the same gain."
+                last
+              />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Split */}
-      <section className="border-b border-line">
-        <div className="container-wide py-20 md:py-24">
-          <div className="grid gap-px bg-line rounded-xl overflow-hidden md:grid-cols-2">
-            <SplitCard
-              tag="Traders"
-              title="Get your live IBKR history cryptographically verified."
-              body="Show your real edge to the world without lifting a finger. When we're licensed, we do the legal, compliance, and capital-matching work so you can keep trading."
-              fee="At launch: 20% of profits. Today: no fees, the verification engine is free."
-              cta="Join trader waitlist"
-              persona="trader"
-            />
-            <SplitCard
-              tag="Investors"
-              title="Browse verified algorithmic traders today."
-              body="Sign non-binding letters of intent for the traders you'd back. When we're licensed: allocate as little as $10K, your money stays in your own brokerage, see every position in real time."
-              fee="At launch: performance fees on actual gains. Today: no money moves at all."
-              cta="Join investor waitlist"
-              persona="investor"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Featured traders */}
+      {/* Featured traders — kept since this is real product data, not marketing fluff. */}
       {featured.length > 0 && (
         <section className="border-b border-line">
           <div className="container-wide py-20 md:py-24">
             <div className="flex items-end justify-between gap-4 flex-wrap">
               <div className="max-w-2xl">
-                <Eyebrow>Top verified, right now</Eyebrow>
-                <h2 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tighter">
+                <span className="label">Top of the leaderboard</span>
+                <h2 className="display mt-3 text-3xl md:text-4xl leading-[1.1] text-ink">
                   Ranked by risk-adjusted return.
                 </h2>
-                <p className="mt-4 text-ink-muted leading-relaxed">
-                  All profiles below are seeded demos while we onboard real applicants — but
-                  the chain you can verify is real.
+                <p className="mt-5 text-ink-muted leading-relaxed">
+                  Profiles below are seeded demos while real traders onboard. The chain you
+                  can verify, the math you can re-derive — both real.
                 </p>
               </div>
               <Link
@@ -202,72 +172,94 @@ export default async function LandingPage() {
         </section>
       )}
 
-      {/* FAQ */}
+      {/* Two-column waitlist split — inline, no floating card. */}
       <section className="border-b border-line">
         <div className="container-wide py-20 md:py-24">
-          <div className="max-w-3xl">
-            <Eyebrow>FAQ</Eyebrow>
-            <h2 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tighter">
-              Questions we get a lot.
-            </h2>
-          </div>
-          <div className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-2 max-w-5xl">
-            <FAQ
-              q="Is my money safe?"
-              a="Your capital stays in your own brokerage account at Interactive Brokers. tim never has custody. You can withdraw or close positions at any time, the same way you'd interact with any other brokerage holding."
+          <div className="grid gap-12 md:grid-cols-2">
+            <SplitColumn
+              tag="Traders"
+              title="Get your live IBKR history cryptographically verified."
+              body="Show your real edge today. When tim is licensed, the legal, compliance, and capital-matching is done for you — you keep trading."
+              fee="At launch: you take 20% of profits. Today: free; the verification engine has no fee."
+              cta="Join trader waitlist"
+              persona="trader"
             />
-            <FAQ
-              q="How do you verify a trader's track record?"
-              a="We read their full live execution history through IBKR's API. Every trade is hashed and chained — modifying any historical trade invalidates every later hash. The chain root is anchored to the Bitcoin blockchain via OpenTimestamps."
-            />
-            <FAQ
-              q="What's the fee structure?"
-              a="Performance-fee only. Traders earn a percentage of profits they generate for you (typically 15–25%); tim takes a cut of that. No management fees on capital, no fees on losses. High-watermark basis — you never pay twice for the same gain."
-            />
-            <FAQ
-              q="Do I need to be an accredited investor?"
-              a="Yes. SEC rules require it for the size and risk profile this platform targets. Accredited investors are generally those with $1M+ net worth (excluding primary residence) or $200K+ income for two years. We verify status through Parallel Markets."
-            />
-            <FAQ
-              q="Is tim a registered investment adviser?"
-              a="Not yet. We're pre-launch and pre-license. We are actively pursuing either direct SEC/state registration or a sub-advisor arrangement under an existing RIA umbrella. Until that's in place, no real capital moves through the platform."
-            />
-            <FAQ
-              q="What if a trader stops performing?"
-              a="You can reduce or withdraw your allocation any time. Per-investor stop-loss limits are enforced at the brokerage layer. We can also revoke a trader's platform access instantly if there's any sign of manipulation or breach of agreement."
+            <SplitColumn
+              tag="Investors"
+              title="Browse verified algorithmic traders today."
+              body="Sign non-binding letters of intent for the traders you'd back. When tim is licensed: allocate from $10K, your money stays in your own brokerage, every position visible in real time."
+              fee="At launch: performance fees on actual gains. Today: no money moves at all."
+              cta="Join investor waitlist"
+              persona="investor"
             />
           </div>
         </div>
       </section>
 
-      {/* Closing CTA */}
-      <section>
-        <div className="container-wide py-20 md:py-28">
-          <div className="rounded-2xl border border-line bg-canvas-card p-10 md:p-14 relative overflow-hidden">
-            <div className="absolute inset-0 bg-grid-fade pointer-events-none" />
-            <div className="relative max-w-3xl">
-              <Eyebrow>Building in public</Eyebrow>
-              <h2 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tighter">
-                We&apos;re pre-revenue, pre-license, and pre-launch.
+      {/* FAQ — straight, no decoration. */}
+      <section className="border-b border-line">
+        <div className="container-wide py-20 md:py-24">
+          <div className="grid gap-12 md:grid-cols-12">
+            <div className="md:col-span-4">
+              <span className="label">FAQ</span>
+              <h2 className="display mt-3 text-3xl md:text-4xl leading-[1.1] text-ink">
+                Common questions.
               </h2>
-              <p className="mt-5 text-ink-muted leading-relaxed">
-                What we already have: the cryptographic verification engine, a schema for
-                the full marketplace, and the first 5 demonstrably verified trader profiles.
-                What we&apos;re working on now: connecting real IBKR sandbox accounts,
-                onboarding the first 30 real traders, and securing the path through
-                licensing.
+              <p className="mt-5 text-ink-muted text-sm leading-relaxed">
+                If yours isn&apos;t answered here, the{' '}
+                <Link href="/legal/regulatory" className="text-accent hover:underline">
+                  regulatory page
+                </Link>{' '}
+                covers the licensing position in detail.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button asChild>
-                  <Link href="/marketplace">Open the marketplace</Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <Link href="/leaderboard">See the leaderboard</Link>
-                </Button>
-                <Button asChild variant="ghost">
-                  <Link href="/how-it-works">How verification works →</Link>
-                </Button>
-              </div>
+            </div>
+            <div className="md:col-span-8 divide-y divide-line">
+              <FAQ
+                q="Is my money safe?"
+                a="Your capital stays in your own brokerage account at Interactive Brokers. tim never has custody. You can withdraw or close positions any time, the same way you'd interact with any other brokerage holding."
+              />
+              <FAQ
+                q="How do you verify a trader's track record?"
+                a="We read their full live execution history through IBKR's API. Every trade is hashed and chained — modifying any historical trade invalidates every later hash. The chain root is anchored to the Bitcoin blockchain via OpenTimestamps."
+              />
+              <FAQ
+                q="What's the fee structure?"
+                a="Performance-fee only. Traders earn a percentage of profits they generate for you (typically 15–25%); tim takes a cut of that. No management fees on capital, no fees on losses. High-watermark basis — you never pay twice for the same gain."
+              />
+              <FAQ
+                q="Do I need to be an accredited investor?"
+                a="Yes. SEC rules require it for the size and risk profile this platform targets. Accredited investors are generally those with $1M+ net worth (excluding primary residence) or $200K+ income for two years. We verify status through Parallel Markets."
+              />
+              <FAQ
+                q="Is tim a registered investment adviser?"
+                a="Not yet. We're pre-launch and pre-license. We are actively pursuing either direct SEC/state registration or a sub-advisor arrangement under an existing RIA umbrella. Until that's in place, no real capital moves through the platform."
+              />
+              <FAQ
+                q="What if a trader stops performing?"
+                a="You can reduce or withdraw your allocation any time. Per-investor stop-loss limits are enforced at the brokerage layer. We can also revoke a trader's platform access instantly if there's any sign of manipulation or breach of agreement."
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Closing — a single concrete waitlist CTA, no decoration. */}
+      <section>
+        <div className="container-wide py-20 md:py-24">
+          <div className="grid gap-10 md:grid-cols-12 items-end">
+            <div className="md:col-span-7">
+              <span className="label">Stay close</span>
+              <h2 className="display mt-3 text-3xl md:text-4xl leading-[1.1] text-ink">
+                We&apos;re building this in public.
+              </h2>
+              <p className="mt-5 text-ink-muted leading-relaxed max-w-xl">
+                Pre-revenue, pre-license, pre-launch. What we have today: the verification
+                engine, the schema, and the first verified profiles. What&apos;s next:
+                real-trader onboarding, RIA partnership, live trading.
+              </p>
+            </div>
+            <div className="md:col-span-5">
+              <WaitlistForm defaultPersona="investor" source="footer" />
             </div>
           </div>
         </div>
@@ -276,35 +268,28 @@ export default async function LandingPage() {
   );
 }
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <p className="text-xs uppercase tracking-[0.2em] text-accent font-medium">{children}</p>
-  );
-}
-
-function FAQ({ q, a }: { q: string; a: string }) {
-  return (
-    <div>
-      <h3 className="font-semibold text-ink tracking-tight">{q}</h3>
-      <p className="mt-3 text-sm text-ink-muted leading-relaxed">{a}</p>
+    <div className="bg-canvas px-5 py-4">
+      <p className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium">
+        {label}
+      </p>
+      <p className="mt-2 nums text-2xl md:text-[2rem] font-medium text-ink leading-none tracking-tight">
+        {value}
+      </p>
     </div>
   );
 }
 
-function ProblemCard({ who, items }: { who: string; items: [string, string][] }) {
+function ProblemList({ who, items }: { who: string; items: [string, string][] }) {
   return (
-    <div className="rounded-xl border border-line bg-canvas-card p-6">
-      <p className="text-xs uppercase tracking-[0.2em] text-ink-subtle font-medium mb-4">
-        {who}
-      </p>
-      <ul className="space-y-3.5">
+    <div>
+      <p className="label mb-4">{who}</p>
+      <ul className="divide-y divide-line border-y border-line">
         {items.map(([option, cost]) => (
-          <li
-            key={option}
-            className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-3 last:pb-0 border-b border-line last:border-0"
-          >
-            <span className="font-medium text-ink">{option}</span>
-            <span className="text-sm text-ink-muted">{cost}</span>
+          <li key={option} className="py-3.5 flex justify-between items-baseline gap-4">
+            <span className="text-ink font-medium">{option}</span>
+            <span className="text-sm text-ink-muted text-right">{cost}</span>
           </li>
         ))}
       </ul>
@@ -312,27 +297,34 @@ function ProblemCard({ who, items }: { who: string; items: [string, string][] })
   );
 }
 
-function Pillar({
-  icon,
+function Foundation({
+  n,
   title,
   body,
+  last,
 }: {
-  icon: React.ReactNode;
+  n: string;
   title: string;
   body: string;
+  last?: boolean;
 }) {
   return (
-    <div className="bg-canvas p-8 transition-colors hover:bg-canvas-card">
-      <div className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-accent/10 border border-accent/20 text-accent mb-5">
-        {icon}
+    <div
+      className={
+        'grid grid-cols-[auto,1fr] gap-x-6 py-6 ' +
+        (last ? '' : 'border-b border-line')
+      }
+    >
+      <span className="nums text-ink-subtle text-sm tracking-wider pt-1">{n}</span>
+      <div>
+        <h3 className="text-lg font-medium tracking-tight text-ink">{title}</h3>
+        <p className="mt-2 text-ink-muted leading-relaxed text-[15px]">{body}</p>
       </div>
-      <h3 className="font-semibold tracking-tight text-ink">{title}</h3>
-      <p className="mt-2.5 text-sm text-ink-muted leading-relaxed">{body}</p>
     </div>
   );
 }
 
-function SplitCard({
+function SplitColumn({
   tag,
   title,
   body,
@@ -348,18 +340,25 @@ function SplitCard({
   persona: 'trader' | 'investor';
 }) {
   return (
-    <div className="bg-canvas p-8 md:p-10">
-      <p className="text-xs uppercase tracking-[0.2em] text-accent font-medium">{tag}</p>
-      <h3 className="mt-3 text-2xl md:text-3xl font-semibold tracking-tight text-ink leading-tight">
+    <div>
+      <span className="label">{tag}</span>
+      <h3 className="display mt-3 text-2xl md:text-[1.75rem] leading-[1.15] text-ink">
         {title}
       </h3>
       <p className="mt-4 text-ink-muted leading-relaxed">{body}</p>
-      <p className="mt-5 text-sm text-ink-subtle border-l-2 border-accent/40 pl-4 py-1">
-        {fee}
-      </p>
-      <div className="mt-8">
+      <p className="mt-4 text-sm text-ink-subtle border-l border-line pl-4 py-0.5">{fee}</p>
+      <div className="mt-7">
         <WaitlistForm defaultPersona={persona} source={`split_${persona}`} ctaLabel={cta} />
       </div>
+    </div>
+  );
+}
+
+function FAQ({ q, a }: { q: string; a: string }) {
+  return (
+    <div className="py-6 first:pt-0 last:pb-0">
+      <h3 className="font-medium text-ink tracking-tight">{q}</h3>
+      <p className="mt-3 text-sm text-ink-muted leading-relaxed max-w-2xl">{a}</p>
     </div>
   );
 }

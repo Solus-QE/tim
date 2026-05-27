@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ShieldCheck, ShieldAlert, Hash } from 'lucide-react';
 import { verifyTrader } from '@/lib/engine';
 import { prisma } from '@/lib/db';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
@@ -36,113 +36,109 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
     <>
       <SiteHeader />
       <main className="flex-1">
-        <div className="container-narrow py-10">
-          <Link href={`/t/${slug}`} className="text-sm text-ink-muted hover:text-ink">
+        <div className="container-narrow py-12">
+          <Link
+            href={`/t/${slug}`}
+            className="text-sm text-ink-muted hover:text-ink transition-colors"
+          >
             ← Back to profile
           </Link>
-          <h1 className="text-3xl font-semibold tracking-tight mt-3">
-            Verify {trader.displayName}
+          <span className="label mt-6 inline-block">Independent verification</span>
+          <h1 className="display text-3xl md:text-4xl leading-[1.05] mt-3 text-ink">
+            Verify {trader.displayName}.
           </h1>
-          <p className="mt-2 text-ink-muted leading-relaxed">
-            What you&apos;re looking at: every trade in this trader&apos;s history, the hash
-            of each trade, and the chain root. Re-hashing the trades in order must produce
-            the same root. If it doesn&apos;t, something was tampered with.
+          <p className="mt-4 text-ink-muted leading-relaxed max-w-2xl">
+            What you&apos;re looking at: every trade in this trader&apos;s history, the
+            hash of each trade, and the chain root. Re-hashing the trades in order must
+            produce the same root. If it doesn&apos;t, something was tampered with.
           </p>
 
-          <div className="mt-6">
+          <div className="mt-8">
             {result ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    {result.is_valid ? '✓ Chain intact' : '✗ Chain broken'}
-                  </CardTitle>
-                  <p className="text-sm text-ink-muted">
-                    {result.is_valid
-                      ? 'Every trade hash matches its expected position in the chain.'
-                      : `First mismatch at trade #${result.first_mismatch_index ?? '?'}.`}
-                  </p>
-                </CardHeader>
-                <CardContent>
-                  <dl className="grid gap-3 text-sm nums">
-                    <div className="grid grid-cols-3 gap-2">
-                      <dt className="text-ink-subtle">Chain length</dt>
-                      <dd className="col-span-2">{result.chain_length.toLocaleString()}</dd>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      <dt className="text-ink-subtle">Root hash</dt>
-                      <dd className="col-span-2 break-all">{result.root_hash}</dd>
-                    </div>
-                    {result.latest_anchor && (
-                      <>
-                        <div className="grid grid-cols-3 gap-2">
-                          <dt className="text-ink-subtle">Anchored</dt>
-                          <dd className="col-span-2">
-                            {new Date(result.latest_anchor.anchored_at).toLocaleString()}
-                            {result.latest_anchor.confirmed ? ' · Bitcoin-confirmed' : ' · Pending'}
-                          </dd>
-                        </div>
-                      </>
-                    )}
-                  </dl>
-                </CardContent>
-              </Card>
+              <ChainStatusCard
+                isValid={result.is_valid}
+                chainLength={result.chain_length}
+                rootHash={result.root_hash}
+                firstMismatch={result.first_mismatch_index}
+                anchor={result.latest_anchor}
+              />
             ) : (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Engine unavailable</CardTitle>
-                  <p className="text-sm text-ink-muted">{engineError}</p>
-                </CardHeader>
-              </Card>
+              <div className="rounded-xl border border-line bg-canvas-card p-6">
+                <p className="font-semibold text-ink">Engine unavailable</p>
+                <p className="text-sm text-ink-muted mt-1">{engineError}</p>
+              </div>
             )}
           </div>
 
           {result && result.trades.length > 0 && (
-            <section className="mt-10">
-              <h2 className="text-xl font-semibold tracking-tight">Trade list</h2>
-              <p className="mt-2 text-sm text-ink-muted">
+            <section className="mt-14">
+              <span className="label">Chain</span>
+              <h2 className="display mt-3 text-2xl md:text-3xl leading-[1.1] text-ink">
+                Trade list.
+              </h2>
+              <p className="mt-3 text-sm text-ink-muted leading-relaxed max-w-2xl">
                 Every trade in chain order. Trade #N&apos;s hash is SHA-256 of its
-                canonical representation concatenated with trade #(N-1)&apos;s hash (or 64
+                canonical representation concatenated with trade #(N−1)&apos;s hash (or 64
                 zeros for trade #0).
               </p>
-              <div className="mt-4 overflow-x-auto rounded-lg border border-ink/10">
+              <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-canvas-card">
                 <table className="w-full text-sm">
-                  <thead className="bg-canvas-alt text-xs uppercase text-ink-subtle">
-                    <tr>
-                      <th className="text-left p-2">#</th>
-                      <th className="text-left p-2">Executed</th>
-                      <th className="text-left p-2">Instrument</th>
-                      <th className="text-left p-2">Side</th>
-                      <th className="text-right p-2">Qty</th>
-                      <th className="text-right p-2">Price</th>
-                      <th className="text-left p-2">Hash</th>
+                  <thead className="bg-canvas-alt/50">
+                    <tr className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium">
+                      <th className="text-left p-3">#</th>
+                      <th className="text-left p-3">Executed</th>
+                      <th className="text-left p-3">Instrument</th>
+                      <th className="text-left p-3">Side</th>
+                      <th className="text-right p-3">Qty</th>
+                      <th className="text-right p-3">Price</th>
+                      <th className="text-left p-3">Hash</th>
                     </tr>
                   </thead>
                   <tbody className="nums">
                     {result.trades.slice(0, 100).map((t) => (
-                      <tr key={t.chain_index} className="border-t border-ink/5">
-                        <td className="p-2 text-ink-subtle">{t.chain_index}</td>
-                        <td className="p-2">{new Date(t.executed_at).toISOString().slice(0, 19).replace('T', ' ')}</td>
-                        <td className="p-2 font-medium">{t.instrument}</td>
-                        <td className={'p-2 ' + (t.side === 'buy' ? 'text-success' : 'text-danger')}>
-                          {t.side.toUpperCase()}
+                      <tr
+                        key={t.chain_index}
+                        className="border-t border-line hover:bg-ink/[0.03] transition-colors"
+                      >
+                        <td className="p-3 text-ink-subtle">{t.chain_index}</td>
+                        <td className="p-3 text-ink-muted">
+                          {new Date(t.executed_at)
+                            .toISOString()
+                            .slice(0, 19)
+                            .replace('T', ' ')}
                         </td>
-                        <td className="p-2 text-right">{Number(t.qty).toLocaleString()}</td>
-                        <td className="p-2 text-right">${Number(t.price).toFixed(2)}</td>
-                        <td className="p-2 text-xs text-ink-subtle">{shortHash(t.hash, 8, 6)}</td>
+                        <td className="p-3 font-medium text-ink">{t.instrument}</td>
+                        <td
+                          className={
+                            'p-3 text-[10px] uppercase tracking-wider font-semibold ' +
+                            (t.side === 'buy' ? 'text-success/90' : 'text-danger/90')
+                          }
+                        >
+                          {t.side}
+                        </td>
+                        <td className="p-3 text-right text-ink">
+                          {Number(t.qty).toLocaleString()}
+                        </td>
+                        <td className="p-3 text-right text-ink">
+                          ${Number(t.price).toFixed(2)}
+                        </td>
+                        <td className="p-3 text-xs text-ink-subtle">
+                          {shortHash(t.hash, 8, 6)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               {result.trades.length > 100 && (
-                <p className="mt-2 text-xs text-ink-subtle">
+                <p className="mt-3 text-xs text-ink-subtle">
                   Showing first 100 of {result.trades.length.toLocaleString()} trades.
                 </p>
               )}
             </section>
           )}
 
-          <div className="mt-10 border-t border-ink/10 pt-6 flex justify-between items-center">
+          <div className="mt-12 pt-6 border-t border-line flex justify-between items-center">
             <p className="text-sm text-ink-muted">
               Want to verify independently? See{' '}
               <Link href="/how-it-works" className="text-accent hover:underline">
@@ -158,5 +154,101 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+function ChainStatusCard({
+  isValid,
+  chainLength,
+  rootHash,
+  firstMismatch,
+  anchor,
+}: {
+  isValid: boolean;
+  chainLength: number;
+  rootHash: string;
+  firstMismatch: number | null;
+  anchor: {
+    anchored_at: string;
+    confirmed: boolean;
+  } | null;
+}) {
+  if (!isValid) {
+    return (
+      <div className="rounded-xl border border-danger/30 bg-danger/5 p-6">
+        <div className="flex items-start gap-4">
+          <div className="rounded-lg bg-danger/10 border border-danger/30 p-2.5">
+            <ShieldAlert className="h-5 w-5 text-danger" />
+          </div>
+          <div className="flex-1">
+            <p className="text-lg font-semibold text-danger tracking-tight">
+              Chain broken
+            </p>
+            <p className="text-sm text-ink-muted mt-1.5 leading-relaxed">
+              First mismatch at trade #{firstMismatch ?? '?'}. Do not treat any performance
+              metric from this trader as verified.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-success/30 bg-success/5 p-6 relative overflow-hidden">
+      <div
+        className="absolute -top-20 -right-20 h-40 w-40 rounded-full bg-success/20 blur-3xl"
+        aria-hidden
+      />
+      <div className="relative flex items-start gap-4">
+        <div className="rounded-lg bg-success/10 border border-success/30 p-2.5">
+          <ShieldCheck className="h-5 w-5 text-success" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-lg font-semibold text-success tracking-tight">Chain intact</p>
+          <p className="text-sm text-ink-muted mt-1.5 leading-relaxed">
+            Every trade hash matches its expected position in the chain.
+          </p>
+          <dl className="mt-5 grid gap-x-6 gap-y-3 sm:grid-cols-3 text-sm">
+            <div>
+              <dt className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium">
+                Chain length
+              </dt>
+              <dd className="mt-1 nums font-semibold text-ink">
+                {chainLength.toLocaleString()}
+              </dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium flex items-center gap-1.5">
+                <Hash className="h-3 w-3" />
+                Root hash
+              </dt>
+              <dd className="mt-1 nums text-xs text-ink/80 break-all leading-relaxed">
+                {rootHash}
+              </dd>
+            </div>
+            {anchor && (
+              <div className="sm:col-span-3 pt-3 border-t border-success/20">
+                <dt className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium">
+                  Bitcoin anchor
+                </dt>
+                <dd className="mt-1 text-sm text-ink-muted">
+                  Anchored at{' '}
+                  <span className="nums text-ink/80">
+                    {new Date(anchor.anchored_at).toLocaleString()}
+                  </span>{' '}
+                  ·{' '}
+                  {anchor.confirmed ? (
+                    <span className="text-success font-medium">Bitcoin-confirmed</span>
+                  ) : (
+                    <span className="text-warn">Pending Bitcoin confirmation</span>
+                  )}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </div>
+    </div>
   );
 }

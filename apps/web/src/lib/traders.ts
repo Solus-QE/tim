@@ -31,6 +31,24 @@ export async function loadVerifiedTraderCards(): Promise<TraderCardData[]> {
   });
 }
 
+export type PlatformStats = {
+  verifiedTraderCount: number;
+  chainTradeCount: number;
+  anchorCount: number;
+};
+
+/** Aggregate platform stats for the hero. One query each, parallelized.
+ *  These are the only numbers we surface on the landing page; we never
+ *  manufacture social-proof metrics that don't exist. */
+export async function loadPlatformStats(): Promise<PlatformStats> {
+  const [verifiedTraderCount, chainTradeCount, anchorCount] = await Promise.all([
+    prisma.traderProfile.count({ where: { status: 'verified' } }),
+    prisma.trade.count(),
+    prisma.verificationAnchor.count(),
+  ]);
+  return { verifiedTraderCount, chainTradeCount, anchorCount };
+}
+
 export type SortKey = 'return' | 'sharpe' | 'drawdown' | 'name';
 
 /** Sort traders by a key. Stable across renders so the URL drives ordering. */

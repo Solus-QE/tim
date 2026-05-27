@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef, useState, useCallback, useEffect } from 'react';
 
 export type EquityPoint = {
   /** ISO timestamp. */
@@ -13,105 +13,340 @@ type Props = {
   points: EquityPoint[];
   startingEquity: number;
   height?: number;
-  /** Color is derived from final P&L direction. */
   className?: string;
 };
 
+const PAD = { top: 16, right: 16, bottom: 28, left: 56 };
+
 /**
- * Lightweight SVG equity curve. We don't pull in recharts/d3 for a single
- * line chart - it keeps the bundle small and the code legible.
+ * Interactive equity curve.
  *
- * The chart is drawn in SVG userspace coordinates (0..1000 x 0..400) and
- * scaled by the parent via the viewBox + preserveAspectRatio="none" - this
- * means the chart fills the container width without needing JS resize.
+ * Rendered in SVG at a fixed userspace (1000×400) and scaled via the parent's
+ * width; we draw at native pixel density rather than relying on the SVG's
+ * scaling so the hairlines stay crisp. Mouse / touch tracking finds the
+ * nearest x-data point and shows a crosshair + tooltip without re-rendering
+ * the curve — the curve path and gridlines are memoized; only the overlay
+ * layer updates per pointer move.
  */
-export function PerformanceChart({ points, startingEquity, height = 280, className }: Props) {
-  const { path, minY, maxY, isUp, baselineY } = useMemo(() => {
+export function PerformanceChart({
+  points,
+  startingEquity,
+  height = 320,
+  className,
+}: Props) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(800);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  // Track parent width so the SVG actually scales properly (and the tooltip
+  // positions in real pixels, not viewBox units).
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const el = containerRef.current;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w && w !== width) setWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width]);
+
+  const W = Math.max(width, 320);
+  const H = height;
+  const innerW = W - PAD.left - PAD.right;
+  const innerH = H - PAD.top - PAD.bottom;
+
+  const { path, areaPath, xs, ys, lo, hi, ticks, dateTicks, baselineY, isUp } = useMemo(() => {
     if (points.length === 0) {
-      return { path: '', minY: 0, maxY: 0, isUp: true, baselineY: 200 };
+      return {
+        path: '',
+        areaPath: '',
+        xs: [],
+        ys: [],
+        lo: startingEquity,
+        hi: startingEquity,
+        ticks: [],
+        dateTicks: [],
+        baselineY: PAD.top + innerH / 2,
+        isUp: true,
+      };
     }
-    const W = 1000;
-    const H = 400;
-    const PAD_Y = 16;
 
     const equities = points.map((p) => p.equity);
-    const lo = Math.min(startingEquity, ...equities);
-    const hi = Math.max(startingEquity, ...equities);
+    const dataLo = Math.min(startingEquity, ...equities);
+    const dataHi = Math.max(startingEquity, ...equities);
+    // Pad the y range slightly so the curve doesn't kiss the edges.
+    const pad = Math.max((dataHi - dataLo) * 0.08, 1);
+    const lo = dataLo - pad;
+    const hi = dataHi + pad;
     const range = hi - lo || 1;
 
-    const xs = points.map((_, i) => (i / Math.max(points.length - 1, 1)) * W);
-    const ys = equities.map((e) => H - PAD_Y - ((e - lo) / range) * (H - 2 * PAD_Y));
+    const xs = points.map((_, i) =>
+      PAD.left + (i / Math.max(points.length - 1, 1)) * innerW,
+    );
+    const ys = equities.map((e) => PAD.top + innerH - ((e - lo) / range) * innerH);
 
     const cmds: string[] = [];
     for (let i = 0; i < xs.length; i++) {
-      cmds.push(`${i === 0 ? 'M' : 'L'}${xs[i]?.toFixed(2)} ${ys[i]?.toFixed(2)}`);
+      cmds.push(`${i === 0 ? 'M' : 'L'}${xs[i]!.toFixed(2)} ${ys[i]!.toFixed(2)}`);
     }
+    const path = cmds.join(' ');
+    const areaPath = `${path} L${xs.at(-1)!.toFixed(2)} ${(PAD.top + innerH).toFixed(2)} L${xs[0]!.toFixed(2)} ${(PAD.top + innerH).toFixed(2)} Z`;
 
-    const baselineY = H - PAD_Y - ((startingEquity - lo) / range) * (H - 2 * PAD_Y);
-    const finalY = ys.at(-1) ?? baselineY;
+    const baselineY = PAD.top + innerH - ((startingEquity - lo) / range) * innerH;
 
-    return {
-      path: cmds.join(' '),
-      minY: lo,
-      maxY: hi,
-      isUp: finalY < baselineY, // SVG: lower y = higher equity
-      baselineY,
-    };
-  }, [points, startingEquity]);
+    // Y-axis tick values — 4 evenly-spaced inside the data range.
+    const tickCount = 4;
+    const ticks = Array.from({ length: tickCount + 1 }, (_, i) => {
+      const v = lo + (i / tickCount) * range;
+      const y = PAD.top + innerH - (i / tickCount) * innerH;
+      return { value: v, y };
+    });
 
-  // Token-aligned colors for the dark canvas. Emerald-up, warm-red-down.
-  const strokeColor = isUp ? '#34D399' : '#F87171';
-  const gradientId = isUp ? 'equity-grad-up' : 'equity-grad-down';
+    // X-axis date ticks — start, middle, end.
+    const dateIdxs = [
+      0,
+      Math.floor((points.length - 1) / 2),
+      points.length - 1,
+    ].filter((v, i, a) => a.indexOf(v) === i);
+    const dateTicks = dateIdxs.map((i) => ({
+      label: formatDateShort(points[i]!.at),
+      x: xs[i]!,
+    }));
+
+    const isUp = (equities.at(-1) ?? startingEquity) >= startingEquity;
+
+    return { path, areaPath, xs, ys, lo, hi, ticks, dateTicks, baselineY, isUp };
+  }, [points, startingEquity, innerW, innerH]);
+
+  // Pointer tracking — find nearest x.
+  const onMove = useCallback(
+    (clientX: number) => {
+      if (!containerRef.current || xs.length === 0) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const px = clientX - rect.left;
+      // Map px from container pixels to SVG user-space x (the viewBox is W).
+      const userX = (px / rect.width) * W;
+      // Binary search for nearest point.
+      let lo = 0;
+      let hi = xs.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (xs[mid]! < userX) lo = mid;
+        else hi = mid;
+      }
+      const idx =
+        userX - xs[lo]! < xs[hi]! - userX ? lo : hi;
+      setHoverIdx(idx);
+    },
+    [xs, W],
+  );
+
+  const stroke = isUp ? '#7CC295' : '#E07B7B';
+  const tooltip = hoverIdx !== null ? buildTooltip(points[hoverIdx]!, startingEquity) : null;
 
   return (
-    <div className={className} style={{ height }}>
+    <div
+      ref={containerRef}
+      className={(className ?? '') + ' relative select-none'}
+      style={{ height }}
+      onMouseMove={(e) => onMove(e.clientX)}
+      onMouseLeave={() => setHoverIdx(null)}
+      onTouchMove={(e) => {
+        const t = e.touches[0];
+        if (t) onMove(t.clientX);
+      }}
+      onTouchEnd={() => setHoverIdx(null)}
+    >
       <svg
-        viewBox="0 0 1000 400"
+        viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className="w-full h-full"
+        className="w-full h-full block"
         role="img"
         aria-label="Equity curve"
       >
         <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.30" />
-            <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
+          <linearGradient id="equity-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={stroke} stopOpacity="0.18" />
+            <stop offset="100%" stopColor={stroke} stopOpacity="0" />
           </linearGradient>
         </defs>
-        {/* Starting-equity baseline */}
+
+        {/* Gridlines + y-axis labels */}
+        {ticks.map((t, i) => (
+          <g key={i}>
+            <line
+              x1={PAD.left}
+              x2={W - PAD.right}
+              y1={t.y}
+              y2={t.y}
+              stroke="rgba(255, 255, 255, 0.05)"
+              vectorEffect="non-scaling-stroke"
+            />
+            <text
+              x={PAD.left - 8}
+              y={t.y + 4}
+              textAnchor="end"
+              className="fill-ink-subtle"
+              style={{ fontSize: 11, fontFamily: 'var(--font-mono)' }}
+            >
+              {formatCompactUsd(t.value)}
+            </text>
+          </g>
+        ))}
+
+        {/* Baseline (starting equity) */}
         <line
-          x1={0}
-          x2={1000}
+          x1={PAD.left}
+          x2={W - PAD.right}
           y1={baselineY}
           y2={baselineY}
-          stroke="rgba(255, 255, 255, 0.18)"
-          strokeWidth={1}
-          strokeDasharray="6 6"
+          stroke="rgba(255, 255, 255, 0.20)"
+          strokeDasharray="4 4"
           vectorEffect="non-scaling-stroke"
         />
-        {/* Fill under the curve */}
+
+        {/* Area + curve */}
         {points.length > 1 && (
-          <path
-            d={`${path} L1000 400 L0 400 Z`}
-            fill={`url(#${gradientId})`}
-            vectorEffect="non-scaling-stroke"
-          />
+          <>
+            <path d={areaPath} fill="url(#equity-fill)" />
+            <path
+              d={path}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={1.75}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </>
         )}
-        {/* The line itself */}
-        <path
-          d={path}
-          fill="none"
-          stroke={strokeColor}
-          strokeWidth={2}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
+
+        {/* X-axis date labels */}
+        {dateTicks.map((t, i) => (
+          <text
+            key={i}
+            x={t.x}
+            y={H - 8}
+            textAnchor={i === 0 ? 'start' : i === dateTicks.length - 1 ? 'end' : 'middle'}
+            className="fill-ink-subtle"
+            style={{ fontSize: 11, fontFamily: 'var(--font-mono)' }}
+          >
+            {t.label}
+          </text>
+        ))}
+
+        {/* Hover overlay — crosshair + dot */}
+        {hoverIdx !== null && xs[hoverIdx] !== undefined && (
+          <g>
+            <line
+              x1={xs[hoverIdx]!}
+              x2={xs[hoverIdx]!}
+              y1={PAD.top}
+              y2={PAD.top + innerH}
+              stroke="rgba(255, 255, 255, 0.30)"
+              strokeDasharray="3 3"
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle
+              cx={xs[hoverIdx]!}
+              cy={ys[hoverIdx]!}
+              r={4}
+              fill={stroke}
+              stroke="#0A0B0E"
+              strokeWidth={2}
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        )}
       </svg>
-      <div className="flex justify-between text-xs text-ink-subtle mt-1 nums px-1">
-        <span>${minY.toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
-        <span>${maxY.toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
-      </div>
+
+      {/* HTML tooltip layer — positioned in container pixel space. */}
+      {tooltip && hoverIdx !== null && (
+        <Tooltip
+          containerWidth={width || W}
+          ratio={xs[hoverIdx]! / W}
+          date={tooltip.date}
+          equity={tooltip.equity}
+          delta={tooltip.delta}
+          deltaPct={tooltip.deltaPct}
+        />
+      )}
     </div>
   );
+}
+
+function Tooltip({
+  containerWidth,
+  ratio,
+  date,
+  equity,
+  delta,
+  deltaPct,
+}: {
+  containerWidth: number;
+  ratio: number;
+  date: string;
+  equity: number;
+  delta: number;
+  deltaPct: number;
+}) {
+  const x = ratio * containerWidth;
+  // Anchor the tooltip near the cursor, flipping sides near edges.
+  const W = 160;
+  const flip = x > containerWidth - W - 16;
+  const left = flip ? Math.max(8, x - W - 12) : Math.min(containerWidth - W - 8, x + 12);
+  const positive = delta >= 0;
+  return (
+    <div
+      className="pointer-events-none absolute top-3 z-10 rounded-md border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2 text-xs"
+      style={{ left, width: W }}
+    >
+      <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">
+        {date}
+      </p>
+      <p className="mt-1 nums font-semibold text-ink text-sm">
+        ${equity.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+      </p>
+      <p
+        className={'mt-0.5 nums text-[11px] ' + (positive ? 'text-success' : 'text-danger')}
+      >
+        {positive ? '+' : ''}
+        {delta.toLocaleString(undefined, { maximumFractionDigits: 0 })} ·{' '}
+        {positive ? '+' : ''}
+        {(deltaPct * 100).toFixed(2)}%
+      </p>
+    </div>
+  );
+}
+
+function buildTooltip(p: EquityPoint, startingEquity: number) {
+  const delta = p.equity - startingEquity;
+  const deltaPct = startingEquity > 0 ? delta / startingEquity : 0;
+  return {
+    date: formatDateLong(p.at),
+    equity: p.equity,
+    delta,
+    deltaPct,
+  };
+}
+
+function formatDateShort(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function formatDateLong(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function formatCompactUsd(v: number): string {
+  if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
+  if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(0)}K`;
+  return `$${Math.round(v)}`;
 }

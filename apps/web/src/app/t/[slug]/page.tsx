@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { verifyTrader } from '@/lib/engine';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { VerificationBadge } from '@/components/verification-badge';
 import { PerformanceChart, type EquityPoint } from '@/components/performance-chart';
@@ -45,8 +44,6 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
   const snapshot = trader.performanceSnapshots[0] ?? null;
   const anchor = trader.verificationAnchors[0] ?? null;
 
-  // Aggregate interest: count and total $ from non-withdrawn intents. Both
-  // shown publicly (anonymized) as a demand signal.
   const intents = await prisma.allocationIntent.aggregate({
     where: {
       traderId: trader.id,
@@ -58,7 +55,6 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
   const interestCount = intents._count.id;
   const interestTotal = intents._sum.amountUsd ? Number(intents._sum.amountUsd) : 0;
 
-  // Investor's own existing intent (if any) to prefill the form.
   let myInvestor = null;
   let myIntent: {
     amountUsd: number;
@@ -95,14 +91,10 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
   }
   const canExpress = !!myInvestor && myInvestor.accreditedStatus !== 'unverified';
 
-  // Aggregate signed-LOI count for a stronger public demand signal (anonymized).
   const signedLoiCount = await prisma.allocationIntent.count({
     where: { traderId: trader.id, status: 'loi_signed' },
   });
 
-  // Pull trades through the engine so the verification status reflects the
-  // engine's view, not our own DB read. This is the same path a third-party
-  // verifier would walk.
   let verifyResult: Awaited<ReturnType<typeof verifyTrader>> | null = null;
   let engineError: string | null = null;
   try {
@@ -111,77 +103,114 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
     engineError = err instanceof Error ? err.message : 'engine unavailable';
   }
 
-  // Build the equity curve from the engine's trade list (Phase 0: replay the
-  // FIFO PnL client-side; matches the engine's analytics module).
   const equityPoints: EquityPoint[] = verifyResult ? buildEquityCurve(verifyResult.trades) : [];
+  const totalReturn = snapshot ? Number(snapshot.totalReturn ?? 0) : 0;
+  const isUp = totalReturn >= 0;
 
   return (
     <>
       <SiteHeader />
       <main className="flex-1">
         {trader.isDemoSeed && (
-          <div className="bg-accent text-accent-fg">
-            <div className="container-wide py-2 text-sm flex items-center justify-between flex-wrap gap-2">
+          <div className="border-b border-warn/20 bg-warn/5">
+            <div className="container-wide py-2.5 text-xs md:text-sm flex items-center justify-between flex-wrap gap-2 text-warn">
               <span>
-                <strong>Demo profile.</strong> Trades are synthetic, seeded for product demos.
-                The hash chain is real and verifiable; no money was managed.
+                <strong className="text-warn">Demo profile.</strong>{' '}
+                <span className="text-warn/80">
+                  Trades are synthetic, seeded for product demos. The hash chain is real
+                  and verifiable; no money was managed.
+                </span>
               </span>
-              <Link href="/how-it-works" className="underline hover:no-underline">
-                How verification works
+              <Link
+                href="/how-it-works"
+                className="underline underline-offset-2 hover:no-underline text-warn/90"
+              >
+                How verification works →
               </Link>
             </div>
           </div>
         )}
 
-        <header className="border-b border-ink/10">
-          <div className="container-wide py-10">
-            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
-              <div>
-                <p className="text-xs uppercase tracking-widest text-ink-subtle font-semibold">
-                  Verified trader
-                </p>
-                <h1 className="text-3xl md:text-4xl font-semibold tracking-tight mt-1">
+        {/* Hero */}
+        <header className="border-b border-line">
+          <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
+            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
+              <div className="min-w-0">
+                <span className="label">Verified trader</span>
+                <h1 className="display mt-3 text-4xl md:text-5xl lg:text-[3.75rem] leading-[1.04] text-ink">
                   {trader.displayName}
                 </h1>
-                <p className="mt-2 text-ink-muted max-w-2xl leading-relaxed">{trader.bio}</p>
+                <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed text-base md:text-lg">
+                  {trader.bio}
+                </p>
               </div>
-              <div className="flex flex-col gap-2 md:items-end">
+              <div className="flex flex-col gap-2.5 shrink-0 lg:items-end">
                 <Button asChild variant="outline" size="sm">
                   <Link href={`/verify/${slug}`}>
-                    Verify chain <ChevronRight className="h-3 w-3" />
+                    Verify chain independently <ChevronRight className="h-3 w-3" />
                   </Link>
                 </Button>
                 <p className="text-xs text-ink-subtle">
-                  Performance fee split: <span className="nums">{(Number(trader.performanceFeeShare) * 100).toFixed(0)}% / 80%</span>
+                  Performance fee split:{' '}
+                  <span className="nums text-ink-muted">
+                    {(Number(trader.performanceFeeShare) * 100).toFixed(0)}% / 80%
+                  </span>
                 </p>
               </div>
+            </div>
+
+            {/* KPI strip */}
+            <div className="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px border-y border-line bg-line">
+              <Kpi
+                label="12-mo return"
+                value={fmtPct(snapshot ? Number(snapshot.totalReturn ?? 0) : 0)}
+                tone={isUp ? 'positive' : 'negative'}
+                large
+              />
+              <Kpi
+                label="Sharpe"
+                value={fmtRatio(snapshot?.sharpe ? Number(snapshot.sharpe) : null)}
+              />
+              <Kpi
+                label="Sortino"
+                value={fmtRatio(snapshot?.sortino ? Number(snapshot.sortino) : null)}
+              />
+              <Kpi
+                label="Max drawdown"
+                value={fmtPctUnsigned(snapshot?.maxDrawdown ? Number(snapshot.maxDrawdown) : 0)}
+                tone="negative"
+              />
+              <Kpi
+                label="Win rate"
+                value={fmtPctUnsigned(snapshot?.winRate ? Number(snapshot.winRate) : null, 1)}
+              />
+              <Kpi
+                label="Trades"
+                value={(snapshot?.tradeCount ?? verifyResult?.chain_length ?? 0).toLocaleString()}
+              />
             </div>
           </div>
         </header>
 
-        <section className="border-b border-ink/10">
-          <div className="container-wide py-8">
-            {verifyResult ? (
-              <VerificationBadge
-                isValid={verifyResult.is_valid}
-                chainLength={verifyResult.chain_length}
-                rootHash={verifyResult.root_hash}
-                verifyHref={`/verify/${slug}`}
-              />
-            ) : (
-              <div className="rounded-lg border border-ink/15 bg-canvas-alt p-4">
-                <p className="font-semibold text-ink">Engine unavailable</p>
-                <p className="text-sm text-ink-muted mt-1">
-                  Could not reach the verification engine. {engineError}
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="border-b border-ink/10">
-          <div className="container-wide py-6 grid gap-4 md:grid-cols-3">
-            <div className="md:col-span-2">
+        {/* Verification + interest */}
+        <section className="border-b border-line">
+          <div className="container-wide py-8 grid gap-5 md:grid-cols-3">
+            <div className="md:col-span-2 space-y-4">
+              {verifyResult ? (
+                <VerificationBadge
+                  isValid={verifyResult.is_valid}
+                  chainLength={verifyResult.chain_length}
+                  rootHash={verifyResult.root_hash}
+                  verifyHref={`/verify/${slug}`}
+                />
+              ) : (
+                <div className="rounded-lg border border-line bg-canvas-card p-4">
+                  <p className="font-semibold text-ink">Engine unavailable</p>
+                  <p className="text-sm text-ink-muted mt-1">
+                    Could not reach the verification engine. {engineError}
+                  </p>
+                </div>
+              )}
               <ExpressInterest
                 traderSlug={slug}
                 traderName={trader.displayName}
@@ -194,80 +223,98 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
               />
             </div>
             <div>
-              <div className="rounded-lg border border-ink/10 bg-canvas p-4 h-full">
-                <p className="text-xs uppercase tracking-wider text-ink-subtle">Demand signal</p>
-                <p className="mt-2 text-2xl font-semibold nums">
-                  {interestCount} investor{interestCount === 1 ? '' : 's'}
+              <div className="border border-line p-5 h-full">
+                <p className="label">Demand signal</p>
+                <p className="mt-4 nums text-3xl font-medium tracking-tight leading-none">
+                  {interestCount}
+                  <span className="ml-1.5 text-sm text-ink-muted font-normal">
+                    investor{interestCount === 1 ? '' : 's'}
+                  </span>
                 </p>
-                <p className="text-sm text-ink-muted mt-1">
-                  expressed combined interest of{' '}
+                <p className="text-sm text-ink-muted mt-3">
+                  combined interest{' '}
                   <span className="nums font-medium text-ink">{fmtUsd(interestTotal)}</span>
                 </p>
                 {signedLoiCount > 0 && (
-                  <p className="text-xs text-success mt-2 font-medium">
-                    {signedLoiCount} signed Letter{signedLoiCount === 1 ? '' : 's'} of Intent
-                  </p>
+                  <div className="mt-4 pt-4 border-t border-line">
+                    <p className="text-xs text-success">
+                      <span className="nums font-medium">{signedLoiCount}</span> signed
+                      Letter{signedLoiCount === 1 ? '' : 's'} of Intent
+                    </p>
+                  </div>
                 )}
               </div>
             </div>
           </div>
         </section>
 
-        <section>
-          <div className="container-wide py-10 grid gap-10 md:grid-cols-3">
-            <div className="md:col-span-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Equity curve</CardTitle>
-                  <p className="text-sm text-ink-muted">
-                    Computed from {verifyResult?.chain_length ?? snapshot?.tradeCount ?? 0} verified
-                    trades. Starting equity $100,000 (illustrative).
-                  </p>
-                </CardHeader>
-                <CardContent>
+        {/* Equity curve + metric grid */}
+        <section className="border-b border-line">
+          <div className="container-wide py-12 grid gap-10 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <div className="border border-line bg-canvas-alt/40">
+                <div className="px-6 pt-5 pb-4 flex items-end justify-between gap-3 border-b border-line">
+                  <div>
+                    <p className="label">Equity curve</p>
+                    <p className="text-sm text-ink-muted mt-2">
+                      Computed from{' '}
+                      <span className="nums text-ink">
+                        {verifyResult?.chain_length ?? snapshot?.tradeCount ?? 0}
+                      </span>{' '}
+                      verified trades · starting equity{' '}
+                      <span className="nums text-ink">$100,000</span> (illustrative).
+                      Hover for date and value.
+                    </p>
+                  </div>
+                  <div className="hidden md:block text-right shrink-0">
+                    <p className="label">Current</p>
+                    <p className="mt-2 nums font-medium text-ink text-lg leading-none">
+                      {fmtUsd(snapshot ? Number(snapshot.equity) : null, 0)}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-2 pt-3 pb-3">
                   {equityPoints.length > 0 ? (
                     <PerformanceChart points={equityPoints} startingEquity={100_000} />
                   ) : (
-                    <p className="text-sm text-ink-muted py-12 text-center">
-                      No trades yet.
-                    </p>
+                    <p className="text-sm text-ink-muted py-12 text-center">No trades yet.</p>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-4">
-              <MetricCard
+            <div className="grid grid-cols-2 gap-px bg-line border border-line content-start">
+              <DetailMetric
                 label="Total return"
                 value={fmtPct(snapshot ? Number(snapshot.totalReturn ?? 0) : 0)}
-                tone={snapshot && Number(snapshot.totalReturn ?? 0) >= 0 ? 'positive' : 'negative'}
+                tone={isUp ? 'positive' : 'negative'}
               />
-              <MetricCard
+              <DetailMetric
                 label="Monthly return"
                 value={fmtPct(snapshot?.monthlyReturn ? Number(snapshot.monthlyReturn) : null)}
               />
-              <MetricCard
-                label="Sharpe (annualized)"
+              <DetailMetric
+                label="Sharpe"
                 value={fmtRatio(snapshot?.sharpe ? Number(snapshot.sharpe) : null)}
               />
-              <MetricCard
-                label="Sortino (annualized)"
+              <DetailMetric
+                label="Sortino"
                 value={fmtRatio(snapshot?.sortino ? Number(snapshot.sortino) : null)}
               />
-              <MetricCard
+              <DetailMetric
                 label="Max drawdown"
                 value={fmtPctUnsigned(snapshot?.maxDrawdown ? Number(snapshot.maxDrawdown) : 0)}
                 tone="negative"
               />
-              <MetricCard
+              <DetailMetric
                 label="Win rate"
                 value={fmtPctUnsigned(snapshot?.winRate ? Number(snapshot.winRate) : null, 1)}
               />
-              <MetricCard
+              <DetailMetric
                 label="Trades in chain"
                 value={(snapshot?.tradeCount ?? verifyResult?.chain_length ?? 0).toLocaleString()}
               />
-              <MetricCard
+              <DetailMetric
                 label="Current equity"
                 value={fmtUsd(snapshot ? Number(snapshot.equity) : null, 0)}
               />
@@ -275,36 +322,71 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
           </div>
         </section>
 
-        <section className="border-t border-ink/10">
-          <div className="container-wide py-10">
-            <h2 className="text-xl font-semibold tracking-tight">Strategy</h2>
-            <p className="mt-3 text-ink-muted leading-relaxed max-w-3xl">
-              {trader.strategyDescription || 'No strategy description provided.'}
-            </p>
+        {/* Strategy */}
+        <section className="border-b border-line">
+          <div className="container-wide py-14 md:py-16">
+            <div className="grid gap-10 md:grid-cols-12">
+              <div className="md:col-span-4">
+                <span className="label">Strategy</span>
+                <h2 className="display mt-3 text-2xl md:text-3xl leading-[1.1] text-ink">
+                  How {trader.displayName} trades.
+                </h2>
+              </div>
+              <div className="md:col-span-8">
+                <p className="text-ink-muted leading-relaxed text-[15px] whitespace-pre-line">
+                  {trader.strategyDescription || 'No strategy description provided.'}
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
+        {/* Anchor */}
         {anchor && (
-          <section className="border-t border-ink/10 bg-canvas-alt">
-            <div className="container-wide py-10">
-              <h2 className="text-xl font-semibold tracking-tight">Latest verification anchor</h2>
-              <div className="mt-4 grid gap-3 text-sm md:grid-cols-2 lg:grid-cols-4 nums">
-                <KV label="Root hash" value={shortHash(anchor.rootHash, 10, 6)} mono />
-                <KV
-                  label="Trade range"
-                  value={`#${anchor.tradeRangeStart} – #${anchor.tradeRangeEnd}`}
-                />
-                <KV label="Anchored at" value={new Date(anchor.anchoredAt).toLocaleString()} />
-                <KV label="Bitcoin confirmed" value={anchor.confirmed ? 'Yes' : 'Pending'} />
+          <section>
+            <div className="container-wide py-14 md:py-16">
+              <div className="grid gap-10 md:grid-cols-12">
+                <div className="md:col-span-4">
+                  <span className="label">On-chain anchor</span>
+                  <h2 className="display mt-3 text-2xl md:text-3xl leading-[1.1] text-ink">
+                    Latest Bitcoin commitment.
+                  </h2>
+                  <p className="mt-4 text-ink-muted leading-relaxed text-sm">
+                    Every batch is committed to the Bitcoin blockchain via OpenTimestamps.
+                    The root hash mathematically pins history at that moment.
+                  </p>
+                </div>
+                <div className="md:col-span-8">
+                  <div className="grid gap-px border border-line bg-line md:grid-cols-2">
+                    <AnchorKV label="Root hash" value={shortHash(anchor.rootHash, 10, 6)} mono />
+                    <AnchorKV
+                      label="Trade range"
+                      value={`#${anchor.tradeRangeStart} – #${anchor.tradeRangeEnd}`}
+                    />
+                    <AnchorKV
+                      label="Anchored at"
+                      value={new Date(anchor.anchoredAt).toLocaleString()}
+                    />
+                    <AnchorKV
+                      label="Bitcoin confirmed"
+                      value={anchor.confirmed ? 'Confirmed' : 'Pending'}
+                      tone={anchor.confirmed ? 'positive' : undefined}
+                    />
+                  </div>
+                  {verifyResult && verifyResult.chain_length > anchor.tradeRangeEnd + 1 && (
+                    <p className="mt-4 text-xs text-ink-subtle">
+                      Note:{' '}
+                      <span className="nums text-ink-muted">
+                        {verifyResult.chain_length - anchor.tradeRangeEnd - 1}
+                      </span>{' '}
+                      trade
+                      {verifyResult.chain_length - anchor.tradeRangeEnd - 1 === 1 ? '' : 's'}{' '}
+                      recorded after this anchor — chain-linked but not yet anchored to
+                      Bitcoin. Re-anchoring is scheduled for the next batch.
+                    </p>
+                  )}
+                </div>
               </div>
-              {verifyResult && verifyResult.chain_length > anchor.tradeRangeEnd + 1 && (
-                <p className="mt-4 text-xs text-ink-subtle">
-                  Note: {verifyResult.chain_length - anchor.tradeRangeEnd - 1} trade
-                  {verifyResult.chain_length - anchor.tradeRangeEnd - 1 === 1 ? '' : 's'}{' '}
-                  recorded after this anchor. The newer trades are chain-linked but not yet
-                  anchored to Bitcoin — re-anchoring is scheduled for the next batch.
-                </p>
-              )}
             </div>
           </section>
         )}
@@ -314,7 +396,34 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
   );
 }
 
-function MetricCard({
+function Kpi({
+  label,
+  value,
+  tone,
+  large,
+}: {
+  label: string;
+  value: string;
+  tone?: 'positive' | 'negative';
+  large?: boolean;
+}) {
+  const valueCls =
+    tone === 'positive' ? 'text-success' : tone === 'negative' ? 'text-danger' : 'text-ink';
+  return (
+    <div className={'bg-canvas px-5 py-4 ' + (large ? 'col-span-2 md:col-span-1' : '')}>
+      <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+        {label}
+      </p>
+      <p
+        className={`mt-2 ${large ? 'text-2xl md:text-3xl' : 'text-xl md:text-2xl'} nums tracking-tight font-medium leading-none ${valueCls}`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function DetailMetric({
   label,
   value,
   tone,
@@ -323,30 +432,44 @@ function MetricCard({
   value: string;
   tone?: 'positive' | 'negative';
 }) {
-  const valueClass =
+  const valueCls =
     tone === 'positive' ? 'text-success' : tone === 'negative' ? 'text-danger' : 'text-ink';
   return (
-    <div className="rounded-lg border border-ink/10 bg-canvas p-4">
-      <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
-      <p className={`mt-1 text-xl font-semibold nums ${valueClass}`}>{value}</p>
+    <div className="bg-canvas px-4 py-4">
+      <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+        {label}
+      </p>
+      <p className={`mt-2 text-lg nums tracking-tight font-medium leading-none ${valueCls}`}>
+        {value}
+      </p>
     </div>
   );
 }
 
-function KV({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function AnchorKV({
+  label,
+  value,
+  mono,
+  tone,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  tone?: 'positive';
+}) {
+  const valueCls = tone === 'positive' ? 'text-success' : 'text-ink';
   return (
-    <div>
-      <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
-      <p className={`mt-1 ${mono ? 'nums text-xs' : ''}`}>{value}</p>
+    <div className="bg-canvas px-5 py-4">
+      <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+        {label}
+      </p>
+      <p className={`mt-2 ${valueCls} ${mono ? 'nums text-sm' : 'text-sm font-medium'}`}>
+        {value}
+      </p>
     </div>
   );
 }
 
-/**
- * FIFO equity-curve reconstruction. Mirrors `engine.analytics.equity_curve`
- * so the chart on this page is a faithful reflection of the engine's view.
- * If the two ever diverge, we should fix it here, not invent new behavior.
- */
 function buildEquityCurve(
   trades: Awaited<ReturnType<typeof verifyTrader>>['trades'],
   startingEquity = 100_000,

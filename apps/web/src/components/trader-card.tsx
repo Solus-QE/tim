@@ -21,28 +21,28 @@ export function TraderCard({ trader }: { trader: TraderCardData }) {
   const ret = trader.metrics.totalReturn ?? 0;
   return (
     <Link href={`/t/${trader.publicSlug}`} className="block group">
-      <div className="h-full rounded-xl border border-line bg-canvas-card p-5 transition-all duration-200 hover:border-accent/30 hover:bg-canvas-card hover:shadow-glow-sm hover:-translate-y-0.5">
-        <div className="flex items-start justify-between gap-3 mb-3">
+      <div className="h-full border border-line bg-canvas-alt/30 p-5 transition-colors hover:border-line-strong hover:bg-canvas-alt/60">
+        <div className="flex items-start justify-between gap-3 mb-4">
           <div className="min-w-0">
-            <h3 className="font-semibold tracking-tight text-lg leading-tight text-ink truncate">
+            <h3 className="font-medium tracking-tight text-lg leading-tight text-ink truncate">
               {trader.displayName}
             </h3>
             <div className="flex items-center gap-2 mt-1.5">
-              <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-success/90 font-medium">
-                <ShieldCheck className="h-3 w-3" /> Verified
+              <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.12em] text-success/85 font-medium">
+                <ShieldCheck className="h-3 w-3" /> verified
               </span>
               {trader.isDemoSeed && (
-                <span className="text-[10px] text-warn uppercase tracking-wider font-semibold">
-                  Demo
+                <span className="text-[10px] text-warn/85 uppercase tracking-[0.12em] font-medium">
+                  demo
                 </span>
               )}
             </div>
           </div>
           <div className="text-right shrink-0">
-            <p className="text-[10px] uppercase tracking-wider text-ink-subtle">12-mo</p>
+            <p className="text-[10px] uppercase tracking-[0.14em] text-ink-subtle">12-mo</p>
             <p
               className={
-                'mt-0.5 font-semibold text-xl nums ' +
+                'mt-1 nums text-xl font-medium leading-none ' +
                 (ret >= 0 ? 'text-success' : 'text-danger')
               }
             >
@@ -53,7 +53,7 @@ export function TraderCard({ trader }: { trader: TraderCardData }) {
         <p className="text-sm text-ink-muted leading-snug line-clamp-2 min-h-[2.5rem]">
           {trader.bio}
         </p>
-        <div className="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-line text-xs">
+        <div className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-line text-xs">
           <Metric label="Sharpe" value={fmtRatio(trader.metrics.sharpe)} />
           <Metric
             label="Max DD"
@@ -62,14 +62,16 @@ export function TraderCard({ trader }: { trader: TraderCardData }) {
           />
           <Metric label="Trades" value={trader.metrics.tradeCount.toLocaleString()} />
         </div>
-        <div className="mt-4 flex items-center justify-between text-xs text-ink-subtle">
+        <div className="mt-5 flex items-center justify-between text-xs text-ink-subtle">
           <span>
             Fee:{' '}
             <span className="nums text-ink-muted">
               {(trader.performanceFeeShare * 100).toFixed(0)}%
             </span>
           </span>
-          <span className="text-accent group-hover:underline">View profile →</span>
+          <span className="text-ink-muted group-hover:text-ink transition-colors">
+            View profile →
+          </span>
         </div>
       </div>
     </Link>
