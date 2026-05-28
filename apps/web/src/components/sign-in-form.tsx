@@ -6,16 +6,19 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 
 type Role = 'trader' | 'investor';
+type Mode = 'direct' | 'magic-link';
 
 type Status =
   | { kind: 'idle' }
   | { kind: 'submitting' }
+  | { kind: 'success'; message: string; devLink?: string }
   | { kind: 'error'; message: string };
 
 export function SignInForm() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('investor');
+  const [mode, setMode] = useState<Mode>('direct');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
 
   async function onSubmit(e: React.FormEvent) {
@@ -23,18 +26,37 @@ export function SignInForm() {
     if (status.kind === 'submitting') return;
     setStatus({ kind: 'submitting' });
     try {
-      const res = await fetch('/api/auth/sign-in', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, role }),
-      });
-      const body = (await res.json()) as { ok?: boolean; redirect?: string; error?: string };
-      if (!res.ok || !body.ok) {
-        setStatus({ kind: 'error', message: body.error ?? `Request failed (${res.status})` });
-        return;
+      if (mode === 'direct') {
+        const res = await fetch('/api/auth/sign-in', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, role }),
+        });
+        const body = (await res.json()) as { ok?: boolean; redirect?: string; error?: string };
+        if (!res.ok || !body.ok) {
+          setStatus({ kind: 'error', message: body.error ?? `Request failed (${res.status})` });
+          return;
+        }
+        router.push(body.redirect ?? '/dashboard');
+        router.refresh();
+      } else {
+        const res = await fetch('/api/auth/magic-link', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, role }),
+        });
+        const body = (await res.json()) as { ok?: boolean; devLink?: string; error?: string };
+        if (!res.ok || !body.ok) {
+          setStatus({ kind: 'error', message: body.error ?? `Request failed (${res.status})` });
+          return;
+        }
+        setStatus({
+          kind: 'success',
+          message:
+            'Check your email for a sign-in link. The link expires in 15 minutes and works once.',
+          devLink: body.devLink,
+        });
       }
-      router.push(body.redirect ?? '/dashboard');
-      router.refresh();
     } catch (err) {
       setStatus({
         kind: 'error',
@@ -72,12 +94,46 @@ export function SignInForm() {
         className="w-full mt-4"
         disabled={status.kind === 'submitting' || !email}
       >
-        {status.kind === 'submitting' ? 'Signing in…' : 'Continue'}
+        {status.kind === 'submitting'
+          ? mode === 'magic-link'
+            ? 'Sending link…'
+            : 'Signing in…'
+          : mode === 'magic-link'
+            ? 'Email me a sign-in link'
+            : 'Continue'}
       </Button>
+      <div className="mt-3 text-xs text-ink-subtle flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setMode((m) => (m === 'direct' ? 'magic-link' : 'direct'))}
+          className="text-ink-muted hover:text-ink underline underline-offset-4 decoration-line"
+        >
+          {mode === 'direct'
+            ? 'Prefer a magic link instead?'
+            : 'Use direct sign-in (pre-launch only)'}
+        </button>
+      </div>
       {status.kind === 'error' && (
         <p className="mt-3 text-sm text-danger" aria-live="polite">
           {status.message}
         </p>
+      )}
+      {status.kind === 'success' && (
+        <div className="mt-3 rounded-md border border-success/30 bg-success/5 p-3" aria-live="polite">
+          <p className="text-sm text-success">{status.message}</p>
+          {status.devLink && (
+            <p className="mt-2 text-xs text-ink-subtle">
+              Dev shortcut:{' '}
+              <a
+                href={status.devLink}
+                className="text-accent underline underline-offset-4 break-all"
+              >
+                click the link
+              </a>
+              .
+            </p>
+          )}
+        </div>
       )}
     </form>
   );

@@ -9,7 +9,22 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function SignInPage() {
+type SearchParams = Promise<{ error?: string }>;
+
+const ERROR_MESSAGES: Record<string, string> = {
+  link_invalid:
+    'That sign-in link is invalid or has expired. Request a new one below.',
+  server: 'Something went wrong creating your session. Please try again.',
+};
+
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const error = params.error ? ERROR_MESSAGES[params.error] : null;
+
   return (
     <>
       <SiteHeader />
@@ -19,11 +34,19 @@ export default function SignInPage() {
             Sign in to tim.
           </h1>
           <p className="mt-5 text-ink-muted max-w-lg leading-relaxed">
-            Pre-launch sign-in is email-only — we don&apos;t yet verify ownership of the
-            address you enter. Treat anything you do here as a sandbox: don&apos;t reuse
-            a real password (there isn&apos;t one anyway), and don&apos;t commit to
-            allocation amounts as anything but non-binding signals.
+            Pre-launch sign-in is email-only. The magic-link path verifies you control
+            the inbox; the direct path is dev-only and goes away before money moves.
+            Either way, don&apos;t treat allocation amounts here as anything but
+            non-binding signals.
           </p>
+          {error && (
+            <div
+              role="alert"
+              className="mt-6 max-w-md rounded-md border border-danger/30 bg-danger/5 p-3 text-sm text-danger"
+            >
+              {error}
+            </div>
+          )}
           <div className="mt-10 max-w-md">
             <SignInForm />
           </div>

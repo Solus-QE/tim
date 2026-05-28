@@ -1,13 +1,20 @@
 import type { NextConfig } from 'next';
 
-// Security headers applied to every response. We deliberately keep the CSP
-// relatively strict; `unsafe-inline` on style-src is required for Next's
-// runtime style injection, and `'unsafe-inline'`/`'unsafe-eval'` on script-src
-// would be required only if we re-enabled runtime evaluation (we don't).
+// Security headers applied to every response. The CSP is the most load-bearing
+// piece; tune it deliberately, not casually.
 //
-// Notes on the CSP nuances we cannot avoid yet:
-//   - Next inlines small style blocks. `style-src 'self' 'unsafe-inline'` is
-//     the recommended posture until we adopt nonces.
+// Notes on the CSP we live with:
+//   - `script-src 'self' 'unsafe-inline'` is required by Next 15 today — it
+//     emits ~50 inline scripts per page (RSC streaming, route prefetch chunks)
+//     without nonces. We mitigate the residual risk by (a) never using
+//     `dangerouslySetInnerHTML` anywhere — every user string renders as a text
+//     node — and (b) keeping `connect-src 'self'` so injected code couldn't
+//     exfiltrate to a third-party origin. The proper hardening is a
+//     nonce-emitting middleware; deferred until Phase 4 polish.
+//   - `style-src 'self' 'unsafe-inline'` is similarly required by Next style
+//     injection.
+//   - We don't allow `'unsafe-eval'`. Anyone proposing a code path that needs
+//     it should justify it; the answer is usually a different library.
 //   - Google Fonts (loaded via next/font) is served from our own origin at
 //     build time, so we don't need to allow fonts.googleapis.com.
 const SECURITY_HEADERS: { key: string; value: string }[] = [

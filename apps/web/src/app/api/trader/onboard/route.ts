@@ -2,9 +2,31 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { buildChain, type ChainInputTrade } from '@/lib/engine';
+import { buildChain, importFromIBKR, type ChainInputTrade } from '@/lib/engine';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
+
+/**
+ * Trader onboarding.
+ *
+ * The trade list is fetched server-side from IBKR using (accountId, days) —
+ * the client never gets to supply trades. This is the verification thesis:
+ * "we hashed exactly what the broker reported." A direct API caller (curl)
+ * cannot fabricate executions because the server doesn't trust any
+ * client-supplied trade array.
+ *
+ * The browser flow:
+ *   1. Form calls /api/trader/ibkr-preview to show the trader what will be
+ *      published. Preview returns (accountId, tradeCount, firstExecId,
+ *      lastExecId, trades).
+ *   2. Form submits to /onboard with (accountId, days, expected*) only.
+ *   3. Server re-fetches from IBKR with the same (accountId, days).
+ *   4. If the fresh fetch's firstExecId / lastExecId / count match what the
+ *      user reviewed, we publish from the fresh fetch. If they diverged (a
+ *      new trade settled between preview and submit), we reject with 409
+ *      and tell the user to re-preview. Honors review semantics without
+ *      ever trusting the client's array.
+ */
 
 const Body = z.object({
   displayName: z.string().min(2).max(120),
@@ -16,25 +38,17 @@ const Body = z.object({
     .max(60)
     .regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers, and hyphens only.'),
   performanceFeeShare: z.number().min(0.05).max(0.5),
-  trades: z
-    .array(
-      z.object({
-        instrument: z.string().min(1).max(32),
-        side: z.enum(['buy', 'sell']),
-        qty: z.string().max(40),
-        price: z.string().max(40),
-        executed_at: z.string().max(64),
-        ibkr_exec_id: z.string().max(64).optional(),
-        ibkr_account: z.string().max(64).optional(),
-      }),
-    )
-    .min(1)
-    .max(10_000),
+  // IBKR fetch parameters — these drive the server-side re-fetch.
+  ibkrAccountId: z.string().max(64).optional(),
+  days: z.number().int().min(1).max(365 * 2),
+  // Review snapshot: what the user saw in the preview. Used to detect drift
+  // between preview and submit and refuse to publish a chain over data the
+  // user didn't actually approve.
+  expectedTradeCount: z.number().int().min(1).max(10_000),
+  expectedFirstExecId: z.string().max(128),
+  expectedLastExecId: z.string().max(128),
 });
 
-// Trader onboarding is the most expensive single endpoint we have (hash
-// chain, anchor, snapshot, transactional write of up to 10K trades). A
-// real onboarding happens once per trader; anything more frequent is abuse.
 const RL = { limit: 5, windowMs: 60_000 } as const;
 
 export async function POST(req: Request) {
@@ -83,10 +97,66 @@ export async function POST(req: Request) {
     );
   }
 
-  // Hand off to the engine for chain + metrics + anchor.
+  // Server-side re-fetch from IBKR. The client never supplied a trade list;
+  // we go straight to the broker.
+  let imported;
+  try {
+    imported = await importFromIBKR({
+      accountId: input.ibkrAccountId,
+      days: input.days,
+    });
+  } catch (err) {
+    console.error('onboard ibkr re-fetch failed', err);
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          err instanceof Error
+            ? `Could not fetch from IBKR: ${err.message}`
+            : 'Could not fetch from IBKR.',
+      },
+      { status: 502 },
+    );
+  }
+
+  const trades = imported.trades;
+  if (trades.length === 0) {
+    return NextResponse.json(
+      { ok: false, error: 'No trades found for that account in the lookback window.' },
+      { status: 409 },
+    );
+  }
+
+  // Drift check: the server's fresh fetch should match the user's preview.
+  // If a new trade settled between preview and submit, refuse rather than
+  // silently include it — the user reviewed and approved a specific snapshot.
+  const firstExecId = trades[0]!.ibkr_exec_id;
+  const lastExecId = trades[trades.length - 1]!.ibkr_exec_id;
+  const driftDetected =
+    trades.length !== input.expectedTradeCount ||
+    firstExecId !== input.expectedFirstExecId ||
+    lastExecId !== input.expectedLastExecId;
+  if (driftDetected) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          'Your IBKR account has new activity since you reviewed. Re-fetch trades and try again.',
+        // Surface the diff so the client can re-preview deterministically.
+        actual: {
+          tradeCount: trades.length,
+          firstExecId,
+          lastExecId,
+        },
+      },
+      { status: 409 },
+    );
+  }
+
+  // Build the chain from the server-fetched trades.
   let chain;
   try {
-    chain = await buildChain(input.trades as ChainInputTrade[]);
+    chain = await buildChain(trades as ChainInputTrade[]);
   } catch (err) {
     console.error('engine build failed', err);
     return NextResponse.json(
@@ -113,20 +183,15 @@ export async function POST(req: Request) {
           bio: input.bio,
           strategyDescription: input.strategyDescription,
           performanceFeeShare: input.performanceFeeShare,
-          // Default to pending. An admin must approve before the trader shows
-          // up in the marketplace / leaderboard. The chain itself is verifiable
-          // immediately at /verify/[slug] — approval is about discoverability,
-          // not trust.
           status: 'pending_verification',
           isDemoSeed: false,
         },
       });
 
-      // Re-order trades to match the engine's chain order:
-      // (executed_at, ibkr_exec_id, original_index). The engine sorts the
-      // same way; if the two diverge, the persisted chain_index won't line up
-      // with the engine's hash list and verification will silently fail.
-      const sortedTrades = [...input.trades]
+      // Engine's chain.hashes already lines up with the sort order it used
+      // internally. Re-sort identically here so the persisted chain_index
+      // matches the engine's hash[i] -> trade[i] mapping exactly.
+      const sortedTrades = [...trades]
         .map((t, i) => ({ t, originalIndex: i }))
         .sort((a, b) => {
           const at = new Date(a.t.executed_at).getTime();

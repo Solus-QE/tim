@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from engine import __version__
-from engine.routes import chain, health, ibkr, mirror, verification
+from engine.routes import chain, health, ibkr, mirror, stress, verification
 
 
 def _allowed_origins() -> list[str]:
@@ -53,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(chain.router)
     app.include_router(mirror.router)
     app.include_router(ibkr.router)
+    app.include_router(stress.router)
 
     return app
 

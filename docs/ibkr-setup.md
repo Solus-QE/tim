@@ -16,7 +16,7 @@
 | Engine `SandboxIBKRClient` (TWS / IB Gateway via `ib_async`) | Done, gated on `ib_async` install + a running gateway |
 | `POST /ibkr/import` route on the engine | Done (engine-secret auth) |
 | Web `/api/trader/ibkr-preview` BFF | Done (session auth) |
-| Trader onboarding form: CSV ⇄ IBKR source toggle | Done |
+| Trader onboarding form: IBKR-only (no CSV) | Done |
 | Settings: `IBKR_BACKEND`, `IBKR_HOST`, `IBKR_PORT`, `IBKR_CLIENT_ID`, `IBKR_PAPER`, `IBKR_ACCOUNT` | Done |
 | `mock` backend works today with no IBKR credentials | Done — try `/dashboard/trader/onboarding` |
 | `sandbox` backend connects to a real (paper) IBKR account | **Needs the external steps below.** |
@@ -117,13 +117,12 @@ Restart the engine (`pnpm dev` again).
 ### 8. Verify
 
 In a browser, sign in as a trader and go to
-`/dashboard/trader/onboarding`. Switch the source toggle to **Connect
-IBKR**. Click "Fetch trades." If everything is wired:
+`/dashboard/trader/onboarding`. Click "Fetch trades." If everything is wired:
 
 - The status block shows trade count, IBKR account ID, and date range.
 - The "mock" badge is *absent* (it only shows for the mock backend).
-- Publishing the profile runs the same chain build + hash + anchor flow
-  that the CSV upload uses.
+- Publishing the profile runs the chain build + hash + anchor flow on
+  the fetched executions.
 
 If you see "Could not connect to TWS/Gateway at 127.0.0.1:4002":
 - Gateway / TWS isn't running, or

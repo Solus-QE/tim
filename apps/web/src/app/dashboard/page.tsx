@@ -18,7 +18,7 @@ export default async function DashboardPage() {
 
   // Both roles can have *either* a trader or investor profile (or both). The
   // dashboard branches on whichever profiles exist + the primary role.
-  const [traderProfile, investorProfile, allocationIntents] = await Promise.all([
+  const [traderProfile, investorProfile, allocationIntents, watchlist] = await Promise.all([
     prisma.traderProfile.findUnique({
       where: { userId: user.id },
       include: { performanceSnapshots: { orderBy: { asOf: 'desc' }, take: 1 } },
@@ -31,6 +31,15 @@ export default async function DashboardPage() {
         letterOfIntent: { select: { id: true, signedAt: true } },
       },
       orderBy: { updatedAt: 'desc' },
+    }),
+    prisma.watchlistItem.findMany({
+      where: { investor: { userId: user.id } },
+      include: {
+        trader: {
+          include: { performanceSnapshots: { orderBy: { asOf: 'desc' }, take: 1 } },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
     }),
   ]);
 
@@ -227,6 +236,48 @@ export default async function DashboardPage() {
                   </table>
                 </div>
               )}
+            </div>
+          </section>
+        )}
+
+        {/* Watchlist (investor-side) */}
+        {investorProfile && watchlist.length > 0 && (
+          <section className="border-t border-ink/10">
+            <div className="container-wide py-8">
+              <h2 className="text-xl font-semibold tracking-tight">Watchlist</h2>
+              <p className="text-sm text-ink-muted mt-1">
+                Traders you&apos;ve starred. Lower-commitment than an allocation intent;
+                useful for tracking strategies before deciding on an amount.
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {watchlist.map((w) => {
+                  const snap = w.trader.performanceSnapshots[0];
+                  const ret = snap ? Number(snap.totalReturn ?? 0) : 0;
+                  return (
+                    <Link
+                      key={w.id}
+                      href={`/t/${w.trader.publicSlug}`}
+                      className="block border border-ink/10 bg-canvas p-4 hover:border-line-strong transition-colors"
+                    >
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="font-medium truncate">{w.trader.displayName}</p>
+                        <span
+                          className={
+                            'nums text-sm font-medium shrink-0 ' +
+                            (ret >= 0 ? 'text-success' : 'text-danger')
+                          }
+                        >
+                          {fmtPct(snap?.totalReturn ? Number(snap.totalReturn) : null)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-ink-subtle mt-1 nums">
+                        Sharpe {fmtRatio(snap?.sharpe ? Number(snap.sharpe) : null)} ·
+                        DD {fmtPctUnsigned(snap?.maxDrawdown ? Number(snap.maxDrawdown) : null, 1)}
+                      </p>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           </section>
         )}

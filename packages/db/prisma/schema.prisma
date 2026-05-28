@@ -74,6 +74,9 @@ model TraderProfile {
   performanceSnapshots PerformanceSnapshot[]
   allocationIntents    AllocationIntent[]
   verificationAnchors  VerificationAnchor[]
+  watchlistItems       WatchlistItem[]
+  strategyDna          StrategyDNA?
+  stressReports        StressReport[]
 
   @@index([status])
   @@map("trader_profiles")
@@ -210,9 +213,95 @@ model InvestorProfile {
   updatedAt           DateTime         @updatedAt        @db.Timestamptz(6)
 
   allocationIntents AllocationIntent[]
+  watchlistItems    WatchlistItem[]
 
   @@index([accreditedStatus])
   @@map("investor_profiles")
+}
+
+/// A lightweight bookmark: investor stars a trader without committing an
+/// amount or signing anything. Lower-friction than AllocationIntent; used
+/// for "I'm watching this strategy" dashboards.
+model WatchlistItem {
+  id          String          @id @default(cuid())
+  investorId  String
+  investor    InvestorProfile @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  traderId    String
+  trader      TraderProfile   @relation(fields: [traderId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now()) @db.Timestamptz(6)
+
+  @@unique([investorId, traderId])
+  @@index([traderId])
+  @@map("watchlist_items")
+}
+
+// -----------------------------------------------------------------------------
+// Stress Lab (Phase 5a) — behavioral simulation of how a trader's verified
+// strategy would behave under regimes they haven't traded through.
+// Read-only over the chain. The chain is sacrosanct; the lab never writes to it.
+// -----------------------------------------------------------------------------
+
+/// A "StrategyDNA" is a behavior fingerprint derived from a trader's chain:
+/// instrument mix, hold-period distribution, win/loss skew, position-sizing.
+/// Regenerated whenever the chain extends; cached by chainRootAtGen.
+model StrategyDNA {
+  id              String        @id @default(cuid())
+  traderId        String        @unique
+  trader          TraderProfile @relation(fields: [traderId], references: [id], onDelete: Cascade)
+  /// The chain root the DNA was derived from. Lets us tell if the DNA is
+  /// stale relative to the trader's current chain root.
+  chainRootAtGen  String
+  /// The full StrategyDNA blob. Schema documented in engine/stress/dna.py.
+  dnaJson         Json
+  generatedAt     DateTime      @default(now()) @db.Timestamptz(6)
+
+  stressReports   StressReport[]
+
+  @@map("strategy_dnas")
+}
+
+/// A curated market regime: synthetic price-path generator parameterized
+/// by the rows in `paramsJson`. Seeded by the engine at startup; trivially
+/// extensible by adding rows.
+model Regime {
+  id          String   @id        // stable key like "gfc-2008", "covid-2020"
+  name        String
+  description String
+  paramsJson  Json
+  /// True for curated library regimes; false for user-created "custom" regimes (Phase 5b).
+  curated     Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  stressReports StressReport[]
+
+  @@map("regimes")
+}
+
+/// A persisted stress-simulation result. Keyed by (trader, regime, chainRoot)
+/// so we never re-run a sim for the same input — once it's run, every
+/// subsequent view is a cheap read.
+model StressReport {
+  id              String         @id @default(cuid())
+  traderId        String
+  trader          TraderProfile  @relation(fields: [traderId], references: [id], onDelete: Cascade)
+  regimeId        String
+  regime          Regime         @relation(fields: [regimeId], references: [id])
+  dnaId           String
+  dna             StrategyDNA    @relation(fields: [dnaId], references: [id], onDelete: Cascade)
+  /// The chain root the report was generated from. If the chain extends past
+  /// this, the report becomes "stale" in the UI (we still show it, with a
+  /// "n new trades since this was generated" hint).
+  chainRootAtRun  String
+  /// Aggregate metrics + a small sample of paths for the fan chart.
+  /// Schema documented in engine/stress/simulator.py.
+  resultsJson     Json
+  /// How many simulation paths were run. Higher = tighter P10/P90 bands.
+  pathCount       Int
+  generatedAt     DateTime       @default(now()) @db.Timestamptz(6)
+
+  @@unique([traderId, regimeId, chainRootAtRun])
+  @@index([traderId])
+  @@map("stress_reports")
 }
 
 // -----------------------------------------------------------------------------

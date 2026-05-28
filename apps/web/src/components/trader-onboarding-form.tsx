@@ -1,28 +1,38 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { parseTradesCsv, type ParseError, type ParsedTrade } from '@/lib/csv-trades';
 
-const SAMPLE_CSV = `executed_at,instrument,side,qty,price
-2025-06-01T14:30:00Z,AAPL,buy,10,205.50
-2025-06-05T19:45:00Z,AAPL,sell,10,212.20
-2025-06-10T15:00:00Z,NVDA,buy,20,115.00
-2025-06-18T20:00:00Z,NVDA,sell,20,124.10
-2025-06-20T14:30:00Z,MSFT,buy,5,440.00
-2025-06-28T19:00:00Z,MSFT,sell,5,435.50
-2025-07-02T15:00:00Z,SPY,buy,30,555.00
-2025-07-12T19:00:00Z,SPY,sell,30,562.40
-`;
+/**
+ * Trader onboarding.
+ *
+ * Trade history comes from IBKR only — the verification thesis of the
+ * platform is "we read your real broker history, hash it, and pin it." A
+ * user-pasted CSV would let anyone fabricate a track record and get a
+ * cryptographically valid (but factually meaningless) marketplace listing.
+ *
+ * Dev/demo onboarding still works without an IBKR account: the engine's
+ * IBKR_BACKEND=mock returns deterministic synthetic trades, and the UI
+ * clearly labels the source as `mock`. Real onboarding requires
+ * IBKR_BACKEND=sandbox + TWS/Gateway (docs/ibkr-setup.md).
+ */
 
-type Source = 'csv' | 'ibkr';
+type ImportedTrade = {
+  instrument: string;
+  side: 'buy' | 'sell';
+  qty: string;
+  price: string;
+  executed_at: string;
+  ibkr_exec_id: string;
+  ibkr_account: string;
+};
 
 type IbkrPreview = {
   backend: 'mock' | 'sandbox' | 'live';
   accountId: string;
-  trades: ParsedTrade[];
+  trades: ImportedTrade[];
 };
 
 function slugify(name: string): string {
@@ -42,11 +52,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
   const [strategy, setStrategy] = useState('');
   const [feePct, setFeePct] = useState(20);
 
-  // Trade-history sources -----------------------------------------------------
-  const [source, setSource] = useState<Source>('csv');
-  // CSV source
-  const [csv, setCsv] = useState('');
-  // IBKR source
+  // IBKR import state
   const [ibkrAccount, setIbkrAccount] = useState('');
   const [ibkrDays, setIbkrDays] = useState(90);
   const [ibkrFetching, setIbkrFetching] = useState(false);
@@ -56,14 +62,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const csvParsed = useMemo(
-    () => (csv.trim() ? parseTradesCsv(csv) : { trades: [], errors: [] }),
-    [csv],
-  );
-
-  const trades: ParsedTrade[] = source === 'csv' ? csvParsed.trades : (ibkrPreview?.trades ?? []);
-  const parseErrors: ParseError[] = source === 'csv' ? csvParsed.errors : [];
-
+  const trades: ImportedTrade[] = ibkrPreview?.trades ?? [];
   const computedSlug = slugTouched ? slug : slugify(displayName);
 
   const canSubmit =
@@ -71,8 +70,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
     displayName.length >= 2 &&
     computedSlug.length >= 3 &&
     /^[a-z0-9-]+$/.test(computedSlug) &&
-    trades.length > 0 &&
-    parseErrors.length === 0;
+    trades.length > 0;
 
   async function fetchFromIbkr() {
     setIbkrError(null);
@@ -92,15 +90,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
             backend: 'mock' | 'sandbox' | 'live';
             accountId: string;
             tradeCount: number;
-            trades: Array<{
-              instrument: string;
-              side: 'buy' | 'sell';
-              qty: string;
-              price: string;
-              executed_at: string;
-              ibkr_exec_id: string;
-              ibkr_account: string;
-            }>;
+            trades: ImportedTrade[];
           }
         | { ok: false; error: string };
       if (!res.ok || !body.ok) {
@@ -110,20 +100,10 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
         );
         return;
       }
-      // Re-shape to the same ParsedTrade contract the CSV parser produces.
-      const reshaped: ParsedTrade[] = body.trades.map((t) => ({
-        instrument: t.instrument,
-        side: t.side,
-        qty: t.qty,
-        price: t.price,
-        executed_at: t.executed_at,
-        ibkr_exec_id: t.ibkr_exec_id,
-        ibkr_account: t.ibkr_account,
-      }));
       setIbkrPreview({
         backend: body.backend,
         accountId: body.accountId,
-        trades: reshaped,
+        trades: body.trades,
       });
     } catch (err) {
       setIbkrPreview(null);
@@ -135,10 +115,13 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || !ibkrPreview || trades.length === 0) return;
     setSubmitting(true);
     setServerError(null);
     try {
+      // We send the snapshot summary, NOT the trade array. The server
+      // re-fetches from IBKR directly and refuses to publish if the snapshot
+      // doesn't match what the user reviewed (drift detection).
       const res = await fetch('/api/trader/onboard', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -148,7 +131,11 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
           bio,
           strategyDescription: strategy,
           performanceFeeShare: feePct / 100,
-          trades,
+          ibkrAccountId: ibkrAccount.trim() || undefined,
+          days: ibkrDays,
+          expectedTradeCount: trades.length,
+          expectedFirstExecId: trades[0]!.ibkr_exec_id,
+          expectedLastExecId: trades[trades.length - 1]!.ibkr_exec_id,
         }),
       });
       const body = (await res.json()) as { ok?: boolean; slug?: string; error?: string };
@@ -239,88 +226,34 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium text-ink mb-1">Trade history</legend>
+        <p className="text-xs text-ink-muted leading-relaxed">
+          tim only accepts executions pulled directly from your broker. This is the
+          verification thesis: investors trust the chain because the input comes from a
+          source we don&apos;t control. User-pasted trade lists would defeat that. In
+          dev the engine uses a deterministic <span className="font-mono text-ink">mock</span>{' '}
+          backend so you can see the end-to-end flow without IBKR credentials; flip{' '}
+          <span className="font-mono text-ink">IBKR_BACKEND=sandbox</span> in{' '}
+          <span className="font-mono">.env</span> once TWS/Gateway is configured (see{' '}
+          <span className="font-mono">docs/ibkr-setup.md</span>).
+        </p>
 
-        {/* Source switcher */}
-        <div className="inline-flex rounded-md border border-ink/15 p-0.5 bg-canvas-alt text-xs">
-          <SourceTab
-            active={source === 'csv'}
-            onClick={() => setSource('csv')}
-            disabled={submitting}
-          >
-            Paste CSV
-          </SourceTab>
-          <SourceTab
-            active={source === 'ibkr'}
-            onClick={() => setSource('ibkr')}
-            disabled={submitting}
-          >
-            Connect IBKR
-          </SourceTab>
-        </div>
-
-        {source === 'csv' ? (
-          <>
-            <p className="text-xs text-ink-muted">
-              Paste a CSV of executions. Required columns: executed_at, instrument, side, qty,
-              price. Aliases like &quot;date&quot;, &quot;symbol&quot;, &quot;quantity&quot;,
-              &quot;action&quot; all work. Side accepts buy/sell/long/short/B/S.
-            </p>
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <button
-                type="button"
-                onClick={() => setCsv(SAMPLE_CSV)}
-                className="text-xs text-accent hover:underline"
-              >
-                Insert sample CSV
-              </button>
-              <span className="text-xs text-ink-subtle">
-                {csvParsed.trades.length} parsed
-                {csvParsed.errors.length > 0 && (
-                  <>
-                    {' '}· <span className="text-danger">{csvParsed.errors.length} error(s)</span>
-                  </>
-                )}
-              </span>
-            </div>
-            <textarea
-              className="flex w-full rounded-md border border-ink/15 bg-canvas px-3 py-2 text-xs font-mono placeholder:text-ink-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 min-h-[14rem]"
-              value={csv}
-              onChange={(e) => setCsv(e.target.value)}
-              placeholder="executed_at,instrument,side,qty,price&#10;2025-06-01T14:30:00Z,AAPL,buy,10,205.50"
-              disabled={submitting}
-            />
-            {csvParsed.errors.length > 0 && (
-              <ul className="text-xs text-danger space-y-1 mt-1">
-                {csvParsed.errors.slice(0, 5).map((e: ParseError, i) => (
-                  <li key={i}>
-                    Line {e.line}: {e.message}
-                  </li>
-                ))}
-                {csvParsed.errors.length > 5 && (
-                  <li>… and {csvParsed.errors.length - 5} more.</li>
-                )}
-              </ul>
-            )}
-          </>
-        ) : (
-          <IbkrSourcePanel
-            account={ibkrAccount}
-            onAccountChange={setIbkrAccount}
-            days={ibkrDays}
-            onDaysChange={setIbkrDays}
-            fetching={ibkrFetching}
-            preview={ibkrPreview}
-            error={ibkrError}
-            onFetch={fetchFromIbkr}
-            disabled={submitting}
-          />
-        )}
+        <IbkrSourcePanel
+          account={ibkrAccount}
+          onAccountChange={setIbkrAccount}
+          days={ibkrDays}
+          onDaysChange={setIbkrDays}
+          fetching={ibkrFetching}
+          preview={ibkrPreview}
+          error={ibkrError}
+          onFetch={fetchFromIbkr}
+          disabled={submitting}
+        />
       </fieldset>
 
       <div className="flex items-center justify-between border-t border-ink/10 pt-6">
         <p className="text-xs text-ink-subtle max-w-md">
-          By submitting, you confirm these trades reflect your actual executions and you
-          understand we&apos;ll publish a verifiable public profile based on them.
+          By submitting, you confirm these executions are from your real broker account
+          and you understand we&apos;ll publish a verifiable public profile based on them.
         </p>
         <Button type="submit" size="lg" disabled={!canSubmit}>
           {submitting ? 'Publishing…' : `Publish profile (${trades.length} trades)`}
@@ -332,35 +265,6 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
         </p>
       )}
     </form>
-  );
-}
-
-function SourceTab({
-  active,
-  onClick,
-  disabled,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={
-        'px-3 py-1.5 rounded-sm transition-colors ' +
-        (active
-          ? 'bg-canvas text-ink shadow-sm font-medium'
-          : 'text-ink-muted hover:text-ink')
-      }
-      aria-pressed={active}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -387,15 +291,6 @@ function IbkrSourcePanel({
 }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs text-ink-muted leading-relaxed">
-        Pull your verified executions directly from Interactive Brokers. In dev the engine
-        uses a deterministic{' '}
-        <span className="font-mono text-ink">mock</span> backend so you can see the flow
-        end-to-end without API credentials; flip{' '}
-        <span className="font-mono text-ink">IBKR_BACKEND=sandbox</span> in <span className="font-mono">.env</span>{' '}
-        once TWS/Gateway is configured (see <span className="font-mono">docs/ibkr-setup.md</span>).
-      </p>
-
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
         <Field
           label="IBKR account ID"

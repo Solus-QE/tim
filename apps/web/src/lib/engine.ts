@@ -167,6 +167,86 @@ export type IBKRImportResponse = {
   trades: IBKRImportedTrade[];
 };
 
+// ----- Stress Lab (Phase 5a) ----------------------------------------------
+
+export type StressRegime = {
+  id: string;
+  name: string;
+  description: string;
+  flavor: 'crash' | 'bull' | 'sideways' | 'vol-spike';
+};
+
+export type StressRunResponse = {
+  report_id: string;
+  cached: boolean;
+  trader_slug: string;
+  regime_id: string;
+  chain_root: string;
+  path_count: number;
+  days: number;
+  results: {
+    regime_id: string;
+    path_count: number;
+    days: number;
+    median_equity: number[];
+    p10_equity: number[];
+    p90_equity: number[];
+    median_total_return: number;
+    p10_total_return: number;
+    p90_total_return: number;
+    median_max_drawdown: number;
+    worst_max_drawdown: number;
+    median_recovery_days: number | null;
+    win_path_fraction: number;
+    sample_paths: number[][];
+    summary: string;
+  };
+  summary: string;
+  generated_at: string;
+};
+
+/** List the curated regime library. Public; rebuilt on every engine boot. */
+export async function listStressRegimes(): Promise<StressRegime[]> {
+  const res = await fetch(`${ENGINE_URL}/stress/regimes`, {
+    next: { revalidate: 300 },
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error(`engine stress regimes failed: ${res.status} ${await res.text()}`);
+  }
+  return (await res.json()) as StressRegime[];
+}
+
+/** Run a stress simulation. Cached server-side by (trader, regime, chain_root). */
+export async function runStress(opts: {
+  traderSlug: string;
+  regimeId: string;
+  pathCount?: number;
+  days?: number;
+  baseSeed?: number;
+}): Promise<StressRunResponse> {
+  const res = await fetch(`${ENGINE_URL}/stress/run`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      trader_slug: opts.traderSlug,
+      regime_id: opts.regimeId,
+      path_count: opts.pathCount ?? 200,
+      days: opts.days ?? 252,
+      base_seed: opts.baseSeed ?? 0,
+    }),
+    // Don't cache at the fetch layer — the engine already caches by content.
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    throw new Error(`engine stress run failed: ${res.status} ${await res.text()}`);
+  }
+  return (await res.json()) as StressRunResponse;
+}
+
 /**
  * Pull executions for a trader's IBKR account through the engine.
  *

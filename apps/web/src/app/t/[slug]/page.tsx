@@ -5,10 +5,13 @@ import { prisma } from '@/lib/db';
 import { verifyTrader } from '@/lib/engine';
 import { VerificationBadge } from '@/components/verification-badge';
 import { PerformanceChart, type EquityPoint } from '@/components/performance-chart';
+import { InstrumentBreakdown } from '@/components/instrument-breakdown';
+import { deriveMetrics, fmtHoldingPeriod } from '@/lib/derived-metrics';
 import { fmtPct, fmtPctUnsigned, fmtRatio, fmtUsd, shortHash } from '@/lib/utils';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { ExpressInterest } from '@/components/express-interest';
+import { WatchButton } from '@/components/watch-button';
 import { getSession } from '@/lib/auth';
 
 type Params = { slug: string };
@@ -66,17 +69,25 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
       | 'closed';
     loiId: string | null;
   } | null = null;
+  let isWatching = false;
   if (session) {
     myInvestor = await prisma.investorProfile.findUnique({
       where: { userId: session.user.id },
     });
     if (myInvestor) {
-      const ai = await prisma.allocationIntent.findUnique({
-        where: {
-          investorId_traderId: { investorId: myInvestor.id, traderId: trader.id },
-        },
-        include: { letterOfIntent: { select: { id: true } } },
-      });
+      const [ai, watch] = await Promise.all([
+        prisma.allocationIntent.findUnique({
+          where: {
+            investorId_traderId: { investorId: myInvestor.id, traderId: trader.id },
+          },
+          include: { letterOfIntent: { select: { id: true } } },
+        }),
+        prisma.watchlistItem.findUnique({
+          where: {
+            investorId_traderId: { investorId: myInvestor.id, traderId: trader.id },
+          },
+        }),
+      ]);
       if (ai) {
         myIntent = {
           amountUsd: Number(ai.amountUsd),
@@ -85,9 +96,13 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
           loiId: ai.letterOfIntent?.id ?? null,
         };
       }
+      isWatching = !!watch;
     }
   }
   const canExpress = !!myInvestor && myInvestor.accreditedStatus !== 'unverified';
+  const canWatch = !!myInvestor;
+  // Watcher count includes the requesting user; useful as a social-proof signal.
+  const watcherCount = await prisma.watchlistItem.count({ where: { traderId: trader.id } });
 
   const signedLoiCount = await prisma.allocationIntent.count({
     where: { traderId: trader.id, status: 'loi_signed' },
@@ -104,6 +119,16 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
   const equityPoints: EquityPoint[] = verifyResult ? buildEquityCurve(verifyResult.trades) : [];
   const totalReturn = snapshot ? Number(snapshot.totalReturn ?? 0) : 0;
   const isUp = totalReturn >= 0;
+
+  // On-the-fly derived metrics: Calmar + holding period. Recomputes whenever
+  // the chain extends; no batch job to wait for.
+  const derived = verifyResult
+    ? deriveMetrics(
+        verifyResult.trades,
+        snapshot?.totalReturn ? Number(snapshot.totalReturn) : null,
+        snapshot?.maxDrawdown ? Number(snapshot.maxDrawdown) : null,
+      )
+    : null;
 
   return (
     <>
@@ -139,6 +164,17 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 </p>
               </div>
               <div className="flex flex-col gap-3 shrink-0 lg:items-end text-sm">
+                <WatchButton
+                  traderSlug={slug}
+                  initiallyWatching={isWatching}
+                  canWatch={canWatch}
+                />
+                <Link
+                  href={`/t/${slug}/stress` as `/t/${string}/stress`}
+                  className="text-ink hover:text-ink-muted underline underline-offset-4 decoration-line"
+                >
+                  Stress test →
+                </Link>
                 <Link
                   href={`/verify/${slug}`}
                   className="text-ink hover:text-ink-muted underline underline-offset-4 decoration-line"
@@ -238,6 +274,12 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                   </>
                 )}
               </p>
+              {watcherCount > 0 && (
+                <p className="text-xs text-ink-subtle mt-2">
+                  <span className="nums">{watcherCount}</span> watcher
+                  {watcherCount === 1 ? '' : 's'}.
+                </p>
+              )}
             </div>
           </div>
         </section>
@@ -314,11 +356,20 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 label="Current equity"
                 value={fmtUsd(snapshot ? Number(snapshot.equity) : null, 0)}
               />
+              <DetailMetric
+                label="Calmar"
+                value={fmtRatio(derived?.calmar ?? null)}
+                tone={(derived?.calmar ?? 0) > 1 ? 'positive' : undefined}
+              />
+              <DetailMetric
+                label="Median hold"
+                value={fmtHoldingPeriod(derived?.medianHoldingDays ?? null)}
+              />
             </div>
           </div>
         </section>
 
-        {/* Strategy */}
+        {/* Strategy + instrument breakdown */}
         <section className="border-b border-line">
           <div className="container-wide py-14">
             <div className="grid gap-10 md:grid-cols-12">
@@ -330,10 +381,13 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                   In the trader&apos;s own words.
                 </p>
               </div>
-              <div className="md:col-span-8">
+              <div className="md:col-span-8 space-y-10">
                 <p className="text-ink leading-relaxed text-[15px] whitespace-pre-line">
                   {trader.strategyDescription || 'No strategy description provided.'}
                 </p>
+                {verifyResult && verifyResult.trades.length > 0 && (
+                  <InstrumentBreakdown trades={verifyResult.trades} />
+                )}
               </div>
             </div>
           </div>

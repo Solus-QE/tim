@@ -119,8 +119,9 @@ uv run pyright
   and snapshots. Clearly labeled DEMO in the UI.
 - IBKR integration: engine `IBKRClient` with a deterministic `mock`
   backend (default, works with no credentials) and a `sandbox` backend
-  that connects to TWS / IB Gateway via `ib_async`. Onboarding form has
-  a CSV ⇄ IBKR source toggle. See `docs/ibkr-setup.md`.
+  that connects to TWS / IB Gateway via `ib_async`. Onboarding pulls
+  trades from IBKR only — no user-pasted CSV path, because that would
+  defeat the verification thesis. See `docs/ibkr-setup.md`.
 - Trade-mirroring simulation: engine `/mirror/{slug}` replay, web
   `/dashboard/mirror` side-by-side dashboard, subscribe action.
 - Admin queue at `/admin/traders` for approving new traders.

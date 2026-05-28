@@ -21,12 +21,20 @@ export async function SiteHeader() {
             <>
               <NavLink href="/dashboard">Dashboard</NavLink>
               {session.user.role === 'admin' && (
-                <Link
-                  href="/admin/traders"
-                  className="text-ink-muted hover:text-ink transition-colors"
-                >
-                  Admin
-                </Link>
+                <>
+                  <Link
+                    href="/admin/traders"
+                    className="text-ink-muted hover:text-ink transition-colors"
+                  >
+                    Traders
+                  </Link>
+                  <Link
+                    href="/admin/subscriptions"
+                    className="text-ink-muted hover:text-ink transition-colors"
+                  >
+                    Waitlist
+                  </Link>
+                </>
               )}
               <SignOutButton />
             </>

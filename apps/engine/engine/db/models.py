@@ -16,6 +16,8 @@ import enum
 from datetime import datetime
 from decimal import Decimal
 
+from typing import Any
+
 from sqlalchemy import (
     Boolean,
     DateTime,
@@ -26,6 +28,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import ENUM as PgEnum
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -270,3 +273,80 @@ class EmailSubscription(Base):
     persona: Mapped[WaitlistPersona] = mapped_column(_pg_enum(WaitlistPersona, "WaitlistPersona"), nullable=False)
     source: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
+
+
+class WatchlistItemRow(Base):
+    __tablename__ = "watchlist_items"
+    __table_args__ = (
+        UniqueConstraint("investorId", "traderId", name="watchlist_items_unique"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    investor_id: Mapped[str] = mapped_column(
+        "investorId", ForeignKey("investor_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    trader_id: Mapped[str] = mapped_column(
+        "traderId", ForeignKey("trader_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt", DateTime(timezone=True), nullable=False
+    )
+
+
+# ---- Stress Lab (Phase 5a) -------------------------------------------------
+
+
+class StrategyDNARow(Base):
+    __tablename__ = "strategy_dnas"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    trader_id: Mapped[str] = mapped_column(
+        "traderId",
+        ForeignKey("trader_profiles.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+    chain_root_at_gen: Mapped[str] = mapped_column("chainRootAtGen", String, nullable=False)
+    dna_json: Mapped[dict[str, Any]] = mapped_column("dnaJson", JSONB, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(
+        "generatedAt", DateTime(timezone=True), nullable=False
+    )
+
+
+class RegimeRow(Base):
+    __tablename__ = "regimes"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    description: Mapped[str] = mapped_column(String, nullable=False)
+    params_json: Mapped[dict[str, Any]] = mapped_column("paramsJson", JSONB, nullable=False)
+    curated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt", DateTime(timezone=True), nullable=False
+    )
+
+
+class StressReportRow(Base):
+    __tablename__ = "stress_reports"
+    __table_args__ = (
+        UniqueConstraint(
+            "traderId", "regimeId", "chainRootAtRun", name="stress_reports_unique"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    trader_id: Mapped[str] = mapped_column(
+        "traderId", ForeignKey("trader_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    regime_id: Mapped[str] = mapped_column(
+        "regimeId", ForeignKey("regimes.id"), nullable=False
+    )
+    dna_id: Mapped[str] = mapped_column(
+        "dnaId", ForeignKey("strategy_dnas.id", ondelete="CASCADE"), nullable=False
+    )
+    chain_root_at_run: Mapped[str] = mapped_column("chainRootAtRun", String, nullable=False)
+    results_json: Mapped[dict[str, Any]] = mapped_column("resultsJson", JSONB, nullable=False)
+    path_count: Mapped[int] = mapped_column("pathCount", Integer, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(
+        "generatedAt", DateTime(timezone=True), nullable=False
+    )

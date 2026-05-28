@@ -105,7 +105,7 @@ Goal: A working repo, deployable shell, schema, and the verification engine's fi
 ### Phase 1 — Verification engine + IBKR sandbox (week 2–3) — **shipped**
 - [x] Verify, hash, and anchor every trade (`apps/engine/engine/verification/`)
 - [x] Performance metrics: Sharpe, Sortino, max drawdown, monthly returns, win rate, time-weighted returns (`apps/engine/engine/analytics/`)
-- [x] Trader dashboard: connect IBKR, see your verified history, generate your public profile (`/dashboard/trader/onboarding` with CSV ⇄ IBKR source toggle)
+- [x] Trader dashboard: connect IBKR, see your verified history, generate your public profile (`/dashboard/trader/onboarding`, IBKR-only — the earlier CSV-paste path was removed because user-pasted trade lists defeat the verification thesis)
 - [x] "Verify this profile" public endpoint: anyone can re-hash the displayed trades and confirm the chain matches (`/verify/[slug]`)
 - [x] IBKR integration architecture: `IBKRClient` Protocol with `MockIBKRClient` (default, no creds) + `SandboxIBKRClient` (`ib_async` → TWS/Gateway). Engine route `POST /ibkr/import`, web BFF `/api/trader/ibkr-preview`. **Mock backend works today;** sandbox activates after the external steps in `docs/ibkr-setup.md` (open paper account, install Gateway, `uv add ib_async`, flip `IBKR_BACKEND=sandbox`).
 

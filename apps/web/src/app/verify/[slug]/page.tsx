@@ -137,17 +137,24 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
             </section>
           )}
 
-          <div className="mt-12 pt-6 border-t border-line flex justify-between items-center">
+          <div className="mt-12 pt-6 border-t border-line flex flex-wrap justify-between items-center gap-3">
             <p className="text-sm text-ink-muted">
               Want to verify independently? See{' '}
               <Link href="/how-it-works" className="text-accent hover:underline">
                 how the chain is built
               </Link>
-              .
+              , or download the chain as JSON to re-hash offline.
             </p>
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/t/${slug}`}>Back to profile</Link>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <a href={`/api/verify/${slug}`} download>
+                  Download proof (JSON)
+                </a>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/t/${slug}`}>Back to profile</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </main>

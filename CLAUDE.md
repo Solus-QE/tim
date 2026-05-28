@@ -45,15 +45,21 @@ Then if you're touching code:
 - Phase 0: monorepo, schema, hash chain, OpenTimestamps anchor, landing,
   trader profile, /verify page, FastAPI engine.
 - Phase 1A–C: marketplace, leaderboard, FAQ, featured-traders teaser,
-  SEO + OG images, cookie auth (HMAC-signed sessions, `AUTH_SECRET`),
-  dashboard, investor onboarding, trader onboarding (CSV upload),
-  express-interest with aggregate demand signal, sitemap, robots.
+  SEO + OG images, cookie auth (HMAC-signed sessions, `AUTH_SECRET`,
+  magic-link path), dashboard, investor onboarding, trader onboarding
+  (IBKR-only), express-interest with aggregate demand signal, watchlist,
+  sitemap, robots.
 - Phase 1 — IBKR integration: engine `apps/engine/engine/ibkr/` with a
   `MockIBKRClient` (default, works with no credentials, deterministic
   per account) and a `SandboxIBKRClient` (lazy-imports `ib_async`,
   connects to TWS/IB Gateway). Engine route `POST /ibkr/import`. Web
-  BFF `/api/trader/ibkr-preview`. Trader onboarding has a CSV ⇄ IBKR
-  source toggle. Setup walkthrough lives in `docs/ibkr-setup.md`.
+  BFF `/api/trader/ibkr-preview`. Trader onboarding is **IBKR-only** —
+  the earlier CSV-paste path was removed because user-pasted trade lists
+  defeat the verification thesis (a chain over data we didn't pull from
+  a broker proves only that the trader pasted what they pasted, not
+  that the trades happened). The deterministic `mock` backend handles
+  the demo-without-credentials case. Setup walkthrough lives in
+  `docs/ibkr-setup.md`.
 - Phase 3: trade mirroring simulation (engine `/mirror/{slug}` + web
   `/dashboard/mirror`), Subscribe action, admin role + queue at
   `/admin/traders`, default new traders to `pending_verification`.

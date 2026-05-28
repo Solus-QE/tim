@@ -24,6 +24,8 @@ export function SiteFooter() {
             <ul className="space-y-2">
               <FooterLink href="/dashboard">Dashboard</FooterLink>
               <FooterLink href="/sign-in">Sign in</FooterLink>
+              <FooterLink href="/about">About</FooterLink>
+              <FooterLink href="/press">Press</FooterLink>
             </ul>
           </div>
           <div className="md:col-span-2">

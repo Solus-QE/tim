@@ -14,6 +14,9 @@ from .models import (
     InvestorProfileRow,
     LetterOfIntent,
     PerformanceSnapshot,
+    RegimeRow,
+    StrategyDNARow,
+    StressReportRow,
     TradeRow,
     TraderProfileRow,
     TraderStatus,
@@ -22,6 +25,7 @@ from .models import (
     UserRow,
     VerificationAnchorRow,
     WaitlistPersona,
+    WatchlistItemRow,
 )
 from .session import engine, get_session
 
@@ -34,6 +38,9 @@ __all__ = [
     "InvestorProfileRow",
     "LetterOfIntent",
     "PerformanceSnapshot",
+    "RegimeRow",
+    "StrategyDNARow",
+    "StressReportRow",
     "TradeRow",
     "TradeSideDb",
     "TraderProfileRow",
@@ -42,6 +49,7 @@ __all__ = [
     "UserRow",
     "VerificationAnchorRow",
     "WaitlistPersona",
+    "WatchlistItemRow",
     "engine",
     "get_session",
 ]
