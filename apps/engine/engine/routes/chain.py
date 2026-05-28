@@ -50,9 +50,16 @@ class TradeInput(BaseModel):
         raise ValueError(f"unsupported type for decimal: {type(v).__name__}")
 
 
+# Upper bound on the trade list any one /chain/build call can carry.
+# The trader-onboarding schema caps `expectedTradeCount` at 10,000 already;
+# we mirror that limit here so anyone with the engine secret can't push a
+# multi-million-trade list straight into compute.
+_MAX_CHAIN_BUILD_TRADES = 10_000
+
+
 class BuildChainRequest(BaseModel):
-    trades: list[TradeInput]
-    prev_root: str = GENESIS_HASH
+    trades: list[TradeInput] = Field(max_length=_MAX_CHAIN_BUILD_TRADES)
+    prev_root: str = Field(default=GENESIS_HASH, min_length=64, max_length=64)
 
 
 class BuildChainHash(BaseModel):
@@ -94,6 +101,13 @@ def build_chain_endpoint(
 
     if not body.trades:
         raise HTTPException(status_code=400, detail="trades must be non-empty")
+
+    # prev_root must be a hex SHA-256. The Pydantic length cap alone would let
+    # `"g" * 64` through; the hex shape is what makes hash_trade() safe.
+    try:
+        int(body.prev_root, 16)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail="prev_root must be hex") from e
 
     # Trades must be sorted by (executed_at, ibkr_exec_id) — matches the
     # canonical ordering documented in hash_chain.py. Secondary key by exec_id

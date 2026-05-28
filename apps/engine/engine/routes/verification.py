@@ -11,11 +11,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 
 from engine.db import TradeRow, TraderProfileRow, VerificationAnchorRow, get_session
+from engine.routes._rate_limit import rate_limit
 from engine.verification import (
     GENESIS_HASH,
     Trade,
@@ -72,13 +73,23 @@ def _trade_row_to_domain(row: TradeRow) -> Trade:
 
 
 @router.get("/{trader_slug}", response_model=VerifyResponse)
-def verify_trader(trader_slug: str) -> VerifyResponse:
+def verify_trader(request: Request, trader_slug: str) -> VerifyResponse:
     """Re-derive the chain for `trader_slug` and check it against stored hashes.
 
     Response includes the trade list (so a curious verifier can re-hash
     independently) and the latest anchor (so they can independently check
     the OpenTimestamps proof).
     """
+    # Public verification: independently re-derivable is the whole point, but
+    # we still cap volume so a single client can't pin the engine scraping
+    # every trader's full chain in a loop.
+    rate_limit(request, bucket="verify:trader", limit=120, window_s=60)
+    # Bound the path-param length explicitly. The DB column is 80 chars;
+    # FastAPI doesn't enforce path-param length on its own, and we don't
+    # want a multi-megabyte slug ever reaching Postgres.
+    if not trader_slug or len(trader_slug) > 80:
+        raise HTTPException(status_code=400, detail="trader_slug missing or too long")
+
     with get_session() as session:
         trader = session.scalar(
             select(TraderProfileRow).where(TraderProfileRow.public_slug == trader_slug)

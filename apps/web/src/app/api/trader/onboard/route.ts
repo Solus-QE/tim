@@ -28,6 +28,12 @@ import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
  *      ever trusting the client's array.
  */
 
+// Slug validator: lowercase alphanumerics + single internal hyphens, no
+// leading or trailing hyphen, no `--` run. The Prisma column is unique;
+// what we're guarding against here is URL-confusable shapes (`-`, `--`,
+// `a---b`) that would look ambiguous on a public profile URL.
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 const Body = z.object({
   displayName: z.string().min(2).max(120),
   bio: z.string().max(1000),
@@ -36,10 +42,17 @@ const Body = z.object({
     .string()
     .min(3)
     .max(60)
-    .regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers, and hyphens only.'),
+    .regex(SLUG_RE, 'Use lowercase letters, numbers, and single internal hyphens.'),
   performanceFeeShare: z.number().min(0.05).max(0.5),
   // IBKR fetch parameters — these drive the server-side re-fetch.
-  ibkrAccountId: z.string().max(64).optional(),
+  ibkrAccountId: z
+    .string()
+    .max(64)
+    // IBKR account IDs are alphanumeric (e.g. DU1234567, U1234567). Constrain
+    // the alphabet so a forged account id can't smuggle separator-like bytes
+    // into anything downstream.
+    .regex(/^[A-Za-z0-9_-]*$/, 'Account ids must be alphanumeric')
+    .optional(),
   days: z.number().int().min(1).max(365 * 2),
   // Review snapshot: what the user saw in the preview. Used to detect drift
   // between preview and submit and refuse to publish a chain over data the

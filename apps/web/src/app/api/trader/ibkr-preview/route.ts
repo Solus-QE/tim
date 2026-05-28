@@ -16,7 +16,14 @@ import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-li
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
-  accountId: z.string().max(64).optional(),
+  // IBKR account ids are alphanumeric (e.g. DU1234567, U1234567). Constrain
+  // the alphabet so a logged-in caller cannot pass smuggling chars (NUL,
+  // CR/LF, JSON separators) into anything we forward to the engine or log.
+  accountId: z
+    .string()
+    .max(64)
+    .regex(/^[A-Za-z0-9_-]*$/, 'Account ids must be alphanumeric')
+    .optional(),
   days: z.number().int().min(1).max(365 * 2).optional(),
   // Allowing a backend override here would let any logged-in user force the
   // sandbox backend, which could spam our IBKR rate limit. Don't expose it.

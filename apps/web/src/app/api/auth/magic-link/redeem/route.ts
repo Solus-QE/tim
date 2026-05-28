@@ -33,12 +33,12 @@ export async function GET(req: Request) {
   const token = url.searchParams.get('token') ?? '';
   // Cap before doing crypto work — a 100KB token is an attacker waste-our-CPU vector.
   if (token.length === 0 || token.length > 600) {
-    return NextResponse.redirect(new URL('/sign-in?error=link_invalid', url));
+    return redirectNoStore(new URL('/sign-in?error=link_invalid', url));
   }
 
   const consumed = consumeMagicLinkToken(token);
   if (!consumed) {
-    return NextResponse.redirect(new URL('/sign-in?error=link_invalid', url));
+    return redirectNoStore(new URL('/sign-in?error=link_invalid', url));
   }
 
   try {
@@ -46,8 +46,17 @@ export async function GET(req: Request) {
     await setSessionCookie(user.id);
   } catch (err) {
     console.error('magic link upsert failed', err);
-    return NextResponse.redirect(new URL('/sign-in?error=server', url));
+    return redirectNoStore(new URL('/sign-in?error=server', url));
   }
 
-  return NextResponse.redirect(new URL('/dashboard', url));
+  return redirectNoStore(new URL('/dashboard', url));
+}
+
+/** 307 redirect with `Cache-Control: no-store`. The redirect response carries
+ *  the freshly-issued session Set-Cookie; an intermediary cache replaying it
+ *  would replay the cookie too. */
+function redirectNoStore(target: URL): NextResponse {
+  const res = NextResponse.redirect(target);
+  res.headers.set('Cache-Control', 'no-store');
+  return res;
 }

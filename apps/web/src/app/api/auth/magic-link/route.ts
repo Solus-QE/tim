@@ -52,14 +52,35 @@ export async function POST(req: Request) {
   const { email, role } = parsed.data;
 
   const token = issueMagicLinkToken(email, role as MagicLinkRole);
-  // Prefer the deployment-configured public URL so the email link is always
-  // anchored to the canonical host, not whatever Host header the requesting
-  // browser sent. Falls back to the request origin / host in dev.
+  // Anchor the magic-link URL to the configured public origin and ONLY the
+  // configured public origin in production. Falling back to request-supplied
+  // headers (Origin / Host) is a host-header-injection vector: an attacker
+  // who controls the Host header (or sends a same-origin-looking forged
+  // request) could otherwise mint a link to `https://attacker.com/...` that
+  // carries a token bound to the victim's email, then phish the victim into
+  // clicking it. Production must always anchor to the canonical host.
   const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '');
-  const origin =
-    configured ||
-    req.headers.get('origin') ||
-    `http://${req.headers.get('host') ?? 'localhost:3000'}`;
+  let origin: string;
+  if (configured) {
+    origin = configured;
+  } else if (process.env.NODE_ENV === 'production') {
+    // Fail closed in production rather than trust a request header.
+    console.error('[magic-link] NEXT_PUBLIC_APP_URL is not set in production; refusing to mint link');
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'Sign-in is temporarily unavailable. Please try again shortly.',
+      },
+      { status: 500 },
+    );
+  } else {
+    // Dev / preview only: fall back to the request's own origin so a
+    // developer can click the link from their machine without configuring
+    // an external URL. This branch is gated on NODE_ENV !== 'production'.
+    origin =
+      req.headers.get('origin') ||
+      `http://${req.headers.get('host') ?? 'localhost:3000'}`;
+  }
   const link = `${origin}/sign-in/verify?token=${encodeURIComponent(token)}`;
 
   try {
@@ -77,5 +98,5 @@ export async function POST(req: Request) {
     // works without watching server logs. Stripped in production.
     response.devLink = link;
   }
-  return NextResponse.json(response);
+  return NextResponse.json(response, { headers: { 'Cache-Control': 'no-store' } });
 }

@@ -77,9 +77,19 @@ export async function POST(req: Request) {
   try {
     const user = await upsertUser(email, role);
     await setSessionCookie(user.id);
-    return NextResponse.json({ ok: true, redirect: '/dashboard' });
+    // `no-store` is important here: the response body contains a redirect
+    // hint and the response headers carry the Set-Cookie for the new
+    // session. An intermediary cache (CDN, browser back-button cache, etc.)
+    // must never replay either of those.
+    return NextResponse.json(
+      { ok: true, redirect: '/dashboard' },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
   } catch (err) {
     console.error('sign-in failed', err);
-    return NextResponse.json({ ok: false, error: 'Could not sign in' }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, error: 'Could not sign in' },
+      { status: 500, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 }

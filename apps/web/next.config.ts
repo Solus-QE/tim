@@ -50,16 +50,32 @@ const SECURITY_HEADERS: { key: string; value: string }[] = [
     key: 'Permissions-Policy',
     value: [
       'accelerometer=()',
+      'ambient-light-sensor=()',
       'autoplay=()',
+      'battery=()',
       'camera=()',
       'display-capture=()',
+      'document-domain=()',
+      'encrypted-media=()',
+      'execution-while-not-rendered=()',
+      'execution-while-out-of-viewport=()',
       'fullscreen=(self)',
       'geolocation=()',
       'gyroscope=()',
+      'hid=()',
+      'idle-detection=()',
       'magnetometer=()',
       'microphone=()',
+      'midi=()',
       'payment=()',
+      'picture-in-picture=()',
+      'publickey-credentials-get=()',
+      'screen-wake-lock=()',
+      'serial=()',
+      'sync-xhr=()',
       'usb=()',
+      'web-share=()',
+      'xr-spatial-tracking=()',
     ].join(', '),
   },
   {
@@ -82,6 +98,17 @@ const config: NextConfig = {
       {
         source: '/:path*',
         headers: SECURITY_HEADERS,
+      },
+      {
+        // API responses are never indexable. We intentionally do NOT pin a
+        // Cache-Control here: a few routes (the public verification export,
+        // the healthz probe) set their own Cache-Control values and we
+        // don't want to fight them. Per-route Cache-Control is set inline
+        // on the auth + sign-in routes that carry Set-Cookie.
+        source: '/api/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
       },
     ];
   },

@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -29,6 +29,7 @@ from engine.db import (
     TraderProfileRow,
     get_session,
 )
+from engine.routes._rate_limit import rate_limit
 from engine.stress import (
     BehaviorPolicy,
     MarketState,
@@ -178,12 +179,17 @@ class RunResponse(BaseModel):
 
 
 @router.post("/run", response_model=RunResponse)
-def run_stress(body: RunRequest) -> RunResponse:
+def run_stress(request: Request, body: RunRequest) -> RunResponse:
     """Run a behavioral stress simulation.
 
     Single deterministic path; no Monte Carlo. The output includes the
     trader's actual recorded equity curve for overlay.
     """
+    # Stress run is the most CPU-intensive public endpoint (DNA derivation +
+    # simulator pass on a cold cache). Cache hits are cheap, but the cold
+    # path warrants a per-IP rate cap so a single client cannot pin the
+    # engine on novel (trader, regime) pairs.
+    rate_limit(request, bucket="stress:run", limit=30, window_s=60)
     path = get_path(body.regime_id)
     if path is None:
         raise HTTPException(status_code=400, detail=f"unknown regime: {body.regime_id}")
@@ -346,13 +352,16 @@ class InterviewResponse(BaseModel):
 
 
 @router.post("/interview", response_model=InterviewResponse)
-def interview_policy(body: InterviewRequest) -> InterviewResponse:
+def interview_policy(request: Request, body: InterviewRequest) -> InterviewResponse:
     """Ask the trader's behavioral policy a single hypothetical.
 
     Returns the deterministic decision the policy would make on a day
     where the supplied conditions hold. No LLM; the answer is reproducible
     from (trader_chain_root, today_return, realized_vol, drawdown_pct).
     """
+    # Each call rebuilds the trader's chain + DNA. Tight enough to block
+    # scrape-style enumeration of (trader, market-state) combinations.
+    rate_limit(request, bucket="stress:interview", limit=60, window_s=60)
     with get_session() as session:
         trader = session.scalar(
             select(TraderProfileRow).where(TraderProfileRow.public_slug == body.trader_slug)

@@ -26,12 +26,27 @@ import { prisma } from './db';
 import { authSecret } from './auth-secret';
 import type { User, UserRole } from '@tim/db';
 
-const COOKIE_NAME = 'tim_session';
+// In production we use the `__Host-` prefix. Browsers enforce extra rules for
+// `__Host-`-prefixed cookies: must be `Secure`, must use `Path=/`, and must
+// have no `Domain` attribute. That makes them un-overwritable by a sibling
+// subdomain or a downgraded-protocol page — closing a class of cookie-fixation
+// attacks at the browser layer.
+//
+// We keep the unprefixed name in dev / preview so http://localhost works
+// (the `Secure` requirement on `__Host-` would otherwise drop the cookie).
+const COOKIE_NAME =
+  process.env.NODE_ENV === 'production' ? '__Host-tim_session' : 'tim_session';
 const SESSION_VERSION = 'v2';
 // 30 days. The cookie's own maxAge enforces this in the browser; the
 // timestamp encoded into the payload enforces it server-side too, so a
 // cookie copied to another browser past expiry is still rejected.
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+// User ids are Prisma cuids: leading `c` plus 20-30 alphanumerics. We bound
+// what we'll even try to look up in Postgres so a forged-but-signed cookie
+// containing a giant or malformed id can't drive a wasteful query path. The
+// HMAC check already gates the cookie; this is defense in depth.
+const USER_ID_RE = /^c[a-z0-9]{20,30}$/;
 
 function sign(payload: string): string {
   return createHmac('sha256', authSecret()).update(payload).digest('base64url');
@@ -46,10 +61,16 @@ function pack(userId: string): string {
 }
 
 function unpack(value: string): string | null {
+  // Bound the input before doing crypto work. A valid cookie is well under
+  // 200 bytes; a 1MB cookie is an attacker burning our CPU on HMAC verify.
+  if (value.length > 512) return null;
   const parts = value.split('.');
   if (parts.length !== 4) return null;
   const [version, userId, issuedAt, sig] = parts;
   if (version !== SESSION_VERSION || !userId || !issuedAt || !sig) return null;
+  // Refuse to even check signatures over malformed user ids. The HMAC catches
+  // forgery; this catches "valid signature over garbage" before we hit Postgres.
+  if (!USER_ID_RE.test(userId)) return null;
   const expected = sign(`${version}.${userId}.${issuedAt}`);
   try {
     const a = Buffer.from(sig, 'base64url');
@@ -63,8 +84,11 @@ function unpack(value: string): string | null {
   // signature is valid. Defends against re-using stolen / leaked cookies
   // past the session lifetime.
   const issuedAtMs = parseInt(issuedAt, 36);
-  if (!Number.isFinite(issuedAtMs)) return null;
+  if (!Number.isFinite(issuedAtMs) || issuedAtMs <= 0) return null;
   if (Date.now() - issuedAtMs > SESSION_TTL_MS) return null;
+  // Reject future-issued cookies: a clock skew of a few seconds is fine, but
+  // a cookie claiming to be issued days in the future is forged or replayed.
+  if (issuedAtMs - Date.now() > 60_000) return null;
   return userId;
 }
 
@@ -101,6 +125,9 @@ export async function setSessionCookie(userId: string): Promise<void> {
   store.set(COOKIE_NAME, pack(userId), {
     httpOnly: true,
     sameSite: 'lax',
+    // `__Host-` prefixed cookies must be Secure; we force this in production.
+    // In dev (NODE_ENV !== 'production') the unprefixed name is used and
+    // Secure is left off so http://localhost still receives the cookie.
     secure: process.env.NODE_ENV === 'production',
     path: '/',
     maxAge: Math.floor(SESSION_TTL_MS / 1000),
@@ -109,7 +136,17 @@ export async function setSessionCookie(userId: string): Promise<void> {
 
 export async function clearSessionCookie(): Promise<void> {
   const store = await cookies();
-  store.delete(COOKIE_NAME);
+  // Match the attributes we used at set-time so the browser actually
+  // overwrites the existing cookie rather than dropping a sibling with
+  // different attributes. `Path=/` and the `__Host-` semantics MUST line up.
+  store.set(COOKIE_NAME, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+    expires: new Date(0),
+  });
 }
 
 /** Find-or-create a user by email + initial role. Idempotent; the email is

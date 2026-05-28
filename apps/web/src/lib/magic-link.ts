@@ -75,11 +75,20 @@ export function consumeMagicLinkToken(token: string): ConsumedMagicLink | null {
   // Single-use: if we've seen this signature already, reject.
   if (CONSUMED.has(sig)) return null;
 
-  // Lazy GC: when the consumed map fills, drop the oldest 25%.
+  // Lazy GC. First drop any entries that have expired anyway — once a token's
+  // TTL has elapsed it can't pass the validity check above, so its slot in
+  // the map is dead weight. Only if pruning the expired entries doesn't free
+  // enough room do we evict the oldest live ones to bound memory.
   if (CONSUMED.size >= MAX_CONSUMED_ENTRIES) {
-    const entries = [...CONSUMED.entries()].sort((a, b) => a[1] - b[1]);
-    for (const [k] of entries.slice(0, Math.floor(MAX_CONSUMED_ENTRIES / 4))) {
-      CONSUMED.delete(k);
+    const cutoff = Date.now() - TOKEN_TTL_MS;
+    for (const [k, ts] of CONSUMED) {
+      if (ts < cutoff) CONSUMED.delete(k);
+    }
+    if (CONSUMED.size >= MAX_CONSUMED_ENTRIES) {
+      const entries = [...CONSUMED.entries()].sort((a, b) => a[1] - b[1]);
+      for (const [k] of entries.slice(0, Math.floor(MAX_CONSUMED_ENTRIES / 4))) {
+        CONSUMED.delete(k);
+      }
     }
   }
   CONSUMED.set(sig, Date.now());
@@ -102,17 +111,28 @@ export function consumeMagicLinkToken(token: string): ConsumedMagicLink | null {
  *      Posts to Resend's REST API; no SDK install required.
  *   2. Generic webhook — `MAGIC_LINK_WEBHOOK_URL` set. Useful for
  *      Inngest / custom queues / staging environments.
- *   3. Console log (fallback) — always runs. Dev convenience and a
- *      belt-and-suspenders audit trail if Resend's dashboard is down.
+ *   3. Console log (development-only fallback). Dev convenience so the
+ *      local flow works without any email service. **Never** runs in
+ *      production: a live magic link in stdout would be a credential
+ *      sitting in every log aggregator and shell scrollback the operator
+ *      has access to.
  *
  * Failures are logged but never raised. The legitimate user can request
  * a new link; the attacker shouldn't get a delivery-failure signal that
- * confirms the email exists in our system.
+ * confirms the email exists in our system. In production we log a
+ * delivery-status line that contains the email's hash but never the
+ * link or the email itself — enough to debug delivery, never enough to
+ * sign in as the user.
  */
 export async function deliverMagicLink(email: string, link: string): Promise<void> {
-  // Always log to console so the dev flow works without any email service
-  // and so failures of the email path are still traceable.
-  console.info('[magic-link]', { email, link });
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  // Dev convenience: print the link to the console so a developer can
+  // sign in without configuring email at all. Production *never* logs the
+  // link or the email — see the doc-comment above for the reasoning.
+  if (!isProduction) {
+    console.info('[magic-link]', { email, link });
+  }
 
   const resendKey = process.env.RESEND_API_KEY;
   const mailFrom = process.env.MAIL_FROM;
@@ -150,6 +170,14 @@ export async function deliverMagicLink(email: string, link: string): Promise<voi
     } catch (err) {
       console.error('[magic-link] webhook delivery failed', err);
     }
+  } else if (isProduction) {
+    // Production with neither Resend nor a webhook configured: the user
+    // will never receive the link. Flag this loudly so an operator notices,
+    // but never include the link itself in the log.
+    console.error(
+      '[magic-link] production delivery not configured: set RESEND_API_KEY+MAIL_FROM ' +
+        'or MAGIC_LINK_WEBHOOK_URL. Link was NOT delivered.',
+    );
   }
 }
 

@@ -15,7 +15,17 @@ const Body = z.object({
   // input would silently truncate. The UI sends in 5K steps; this stops
   // direct-API callers from supplying 50000.7777.
   amountUsd: z.number().int().min(10_000).max(100_000_000),
-  notes: z.string().max(2000).optional(),
+  // Strip ASCII control characters before storing. The notes get appended
+  // into the LOI signature marker breadcrumb (`appendSignatureMarker` in
+  // intent/loi/route.ts), and control bytes there could either smuggle
+  // a forged "[LOI-SIGNED]" line or pollute terminal/log output the next
+  // time an operator greps the column. React text rendering is already
+  // safe from XSS; this is defense in depth on the storage path.
+  notes: z
+    .string()
+    .max(2000)
+    .transform((v) => v.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, ''))
+    .optional(),
 });
 
 const RL = { limit: 30, windowMs: 60_000 } as const;
