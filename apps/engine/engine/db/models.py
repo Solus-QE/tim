@@ -326,6 +326,27 @@ class RegimeRow(Base):
     )
 
 
+class AdminAuditRow(Base):
+    """Append-only admin action log. Mirror of `admin_audit` in schema.prisma.
+
+    No FK from `admin_user_id` to `users.id` — audit rows must outlive their
+    actor's account. The `admin_email` column is a snapshot at action time,
+    not a live join.
+    """
+
+    __tablename__ = "admin_audit"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    admin_user_id: Mapped[str] = mapped_column("adminUserId", String, nullable=False)
+    admin_email: Mapped[str] = mapped_column("adminEmail", String, nullable=False)
+    action: Mapped[str] = mapped_column(String, nullable=False)
+    target_id: Mapped[str | None] = mapped_column("targetId", String, nullable=True)
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt", DateTime(timezone=True), nullable=False
+    )
+
+
 class StressReportRow(Base):
     __tablename__ = "stress_reports"
     __table_args__ = (

@@ -215,6 +215,48 @@ export function StressChart({
     [layout, W],
   );
 
+  // Keyboard control: when the container has focus, arrow keys step through
+  // days (Shift = 10-day jumps), Home / End jump to ends, Escape clears the
+  // hover state. The same crosshair + tooltip render that mouse hover drives.
+  //
+  // This is the accessibility path for the chart — a sighted-only mouse
+  // interaction would lock keyboard and screen-reader users out of the
+  // day-by-day detail the tooltip surfaces.
+  //
+  // The setHoverDay calls use the functional form so OS-driven arrow-key
+  // auto-repeat (~30/sec on most desktops) always reads the latest state
+  // instead of a stale closure over hoverDay.
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (!layout) return;
+      const lastIdx = n - 1;
+      const step = e.shiftKey ? 10 : 1;
+      switch (e.key) {
+        case 'ArrowLeft':
+          e.preventDefault();
+          setHoverDay((prev) => Math.max(0, (prev ?? 0) - step));
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          setHoverDay((prev) => Math.min(lastIdx, (prev ?? 0) + step));
+          break;
+        case 'Home':
+          e.preventDefault();
+          setHoverDay(0);
+          break;
+        case 'End':
+          e.preventDefault();
+          setHoverDay(lastIdx);
+          break;
+        case 'Escape':
+          e.preventDefault();
+          setHoverDay(null);
+          break;
+      }
+    },
+    [layout, n],
+  );
+
   if (n === 0 || !layout) {
     return <p className="text-sm text-ink-muted py-12 text-center">No simulation data.</p>;
   }
@@ -229,10 +271,29 @@ export function StressChart({
       : null;
   const hoverDdY = hoverActive ? layout.yDd(drawdown[hoverDay!] ?? 0) : 0;
 
+  // ARIA-live announcement of the hovered day. Screen readers re-announce
+  // when the text inside an aria-live region changes; we keep it short so the
+  // announcement doesn't drown out the rest of the page.
+  const ariaSummary = hoverActive
+    ? `Day ${hoverDay}: simulated equity $${Math.round(simulated[hoverDay!]!).toLocaleString()}, drawdown ${(((drawdown[hoverDay!] ?? 0) * 100)).toFixed(1)} percent${
+        layout.eventsByDay.get(hoverDay!)?.length
+          ? `, events: ${(layout.eventsByDay.get(hoverDay!) ?? [])
+              .map(
+                (e) =>
+                  (EVENT_STYLES[e.kind]?.name ?? e.kind) + ' — ' + e.reason,
+              )
+              .join('; ')}`
+          : ''
+      }`
+    : '';
+
   return (
     <div
       ref={containerRef}
-      className="relative select-none"
+      className="relative select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-card rounded-sm"
+      tabIndex={0}
+      role="application"
+      aria-label="Stress simulation chart. Use arrow keys to step through days, Shift plus arrow for 10-day jumps, Home and End for endpoints, Escape to clear selection."
       onMouseMove={(e) => onMove(e.clientX)}
       onMouseLeave={() => setHoverDay(null)}
       onTouchMove={(e) => {
@@ -240,7 +301,16 @@ export function StressChart({
         if (t) onMove(t.clientX);
       }}
       onTouchEnd={() => setHoverDay(null)}
+      onKeyDown={onKeyDown}
     >
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {ariaSummary}
+      </div>
       <svg
         viewBox={`0 0 ${W} ${H + PAD.top + PAD.bottom}`}
         preserveAspectRatio="none"

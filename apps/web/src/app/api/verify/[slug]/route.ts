@@ -14,17 +14,9 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { verifyTrader } from '@/lib/engine';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { safeFilenameFromSlug } from '@/lib/route-guards';
 
 const RL = { limit: 60, windowMs: 60_000 } as const;
-
-// Trader slugs at create-time are constrained to /^[a-z0-9-]+$/; this is
-// belt-and-suspenders defence-in-depth so even a future schema change or a
-// malformed DB row can't inject CR/LF into the Content-Disposition header.
-// Anything outside the allow-list collapses to "trader".
-function safeFilenameFromSlug(slug: string): string {
-  const cleaned = slug.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80);
-  return cleaned || 'trader';
-}
 
 export async function GET(
   req: Request,

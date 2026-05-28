@@ -228,19 +228,37 @@ def run_stress(body: RunRequest) -> RunResponse:
             )
         )
         if existing is not None:
+            # Personas were stashed inside results_json["personas"] at write
+            # time. Older rows (pre-persona) won't have the key; we evaluate
+            # on the fly for those, and lazily upgrade the row so future
+            # reads serve from cache.
+            #
+            # The outer `with get_session()` context manager commits on exit,
+            # so we just mutate the row's JSON and let the commit fire when
+            # the response is returned. Calling session.commit() explicitly
+            # here would double-commit and produce a "Transaction is already
+            # closed" warning under SQLAlchemy 2.
+            cached_results = dict(existing.results_json)
+            if "personas" in cached_results and isinstance(cached_results["personas"], dict):
+                personas = cached_results["personas"]
+            else:
+                personas = evaluate_panel(cached_results).to_dict()
+                cached_results["personas"] = personas
+                existing.results_json = cached_results
+                session.flush()
             return RunResponse(
                 report_id=existing.id,
                 cached=True,
                 trader_slug=body.trader_slug,
                 chain_root=chain_root,
                 regime_id=body.regime_id,
-                days=int(existing.results_json.get("days", 0)),
-                results=existing.results_json,
+                days=int(cached_results.get("days", 0)),
+                results=cached_results,
                 trader_actual_curve=trader_actual,
                 trader_actual_total_return=trader_actual_return,
-                narrative=str(existing.results_json.get("narrative", "")),
+                narrative=str(cached_results.get("narrative", "")),
                 generated_at=_ensure_aware(existing.generated_at),
-                personas=evaluate_panel(existing.results_json).to_dict(),
+                personas=personas,
             )
 
         # No cache hit — derive DNA, run sim, persist.
@@ -267,20 +285,26 @@ def run_stress(body: RunRequest) -> RunResponse:
 
         result = simulate(dna, path)
 
+        # Compute the persona panel once and stash it in the report's
+        # results_json under "personas". Future cache hits serve the panel
+        # directly without re-running evaluate_panel, and the response in
+        # this cold path is also one consistent dict.
+        result_dict = result.to_dict()
+        result_dict["personas"] = evaluate_panel(result_dict).to_dict()
+
         report = StressReportRow(
             id=_cuid(),
             trader_id=trader.id,
             regime_id=body.regime_id,
             dna_id=dna_row.id,
             chain_root_at_run=chain_root,
-            results_json=result.to_dict(),
+            results_json=result_dict,
             path_count=1,  # always 1 in v2 — single deterministic path
             generated_at=now,
         )
         session.add(report)
         session.commit()
 
-        result_dict = result.to_dict()
         return RunResponse(
             report_id=report.id,
             cached=False,
@@ -293,7 +317,7 @@ def run_stress(body: RunRequest) -> RunResponse:
             trader_actual_total_return=trader_actual_return,
             narrative=result.narrative,
             generated_at=_ensure_aware(now),
-            personas=evaluate_panel(result_dict).to_dict(),
+            personas=result_dict["personas"],
         )
 
 

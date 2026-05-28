@@ -2,10 +2,21 @@ packages:
   - "apps/*"
   - "packages/*"
 
-# Allow native/build scripts for first-party deps we trust.
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
+  esbuild: true
   prisma: true
   sharp: true
   unrs-resolver: true
+
+# Allow native/build scripts for first-party deps we trust. Native binaries
+# under these names are permitted to run their post-install scripts; everything
+# else has its build skipped (pnpm 11+ default for safety).
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - esbuild
+  - prisma
+  - sharp
+  - unrs-resolver

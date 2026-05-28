@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { setSessionCookie, upsertUser } from '@/lib/auth';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
+import { directSignInAllowed } from '@/lib/route-guards';
 
 const Body = z.object({
   email: z
@@ -36,8 +37,10 @@ export async function POST(req: Request) {
   // for prod — the operator must explicitly set ALLOW_DIRECT_SIGNIN=1 to
   // override (use case: pre-launch internal demos on the production build).
   if (
-    process.env.NODE_ENV === 'production' &&
-    process.env.ALLOW_DIRECT_SIGNIN !== '1'
+    !directSignInAllowed({
+      nodeEnv: process.env.NODE_ENV,
+      allowDirectSignIn: process.env.ALLOW_DIRECT_SIGNIN,
+    })
   ) {
     return NextResponse.json(
       {

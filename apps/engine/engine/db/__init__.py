@@ -7,6 +7,7 @@ the only DB entrypoint for the rest of the engine.
 
 from .models import (
     AccreditedStatus,
+    AdminAuditRow,
     AllocationIntent,
     AllocationIntentStatus,
     Base,
@@ -31,6 +32,7 @@ from .session import engine, get_session
 
 __all__ = [
     "AccreditedStatus",
+    "AdminAuditRow",
     "AllocationIntent",
     "AllocationIntentStatus",
     "Base",

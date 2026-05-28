@@ -21,6 +21,44 @@ function resolveEngineSecret(): string {
 }
 const ENGINE_SECRET = resolveEngineSecret();
 
+// Per-call timeout budgets. Without these a hung engine (TWS deadlock, slow
+// IBKR call, runaway query) hangs the web request and ties up a Vercel
+// function slot. Budgets are generous — typical hot paths are sub-100ms.
+const TIMEOUTS_MS = {
+  verify: 5_000,
+  mirror: 5_000,
+  build: 15_000, // includes a network OTS call when anchoring is enabled
+  stressRun: 10_000, // first cold run derives DNA + simulator pass
+  stressMisc: 5_000,
+  ibkrImport: 20_000, // TWS round-trip + execution list pagination
+} as const;
+
+/**
+ * fetch() wrapper that aborts after `timeoutMs` and surfaces a clear error.
+ *
+ * Important: the AbortController is keyed off this single call. Don't share
+ * controllers across calls — a stale abort would silently kill an unrelated
+ * later request.
+ */
+async function fetchWithTimeout(
+  input: string,
+  init: RequestInit & { timeoutMs: number; label: string },
+): Promise<Response> {
+  const { timeoutMs, label, ...rest } = init;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...rest, signal: ctrl.signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error(`${label} timed out after ${timeoutMs}ms`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export type EngineVerifyResponse = {
   trader_slug: string;
   is_valid: boolean;
@@ -50,10 +88,12 @@ export type EngineVerifyResponse = {
  * Throws on non-2xx — the caller decides what to show.
  */
 export async function verifyTrader(slug: string): Promise<EngineVerifyResponse> {
-  const res = await fetch(`${ENGINE_URL}/verify/${encodeURIComponent(slug)}`, {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/verify/${encodeURIComponent(slug)}`, {
     // Marketplace + profile pages are public; revalidate every minute.
     next: { revalidate: 60 },
     headers: { Accept: 'application/json' },
+    timeoutMs: TIMEOUTS_MS.verify,
+    label: 'engine verify',
   });
   if (!res.ok) {
     throw new Error(`engine verify failed: ${res.status} ${await res.text()}`);
@@ -97,9 +137,11 @@ export async function getMirrorReplay(
   const url = `${ENGINE_URL}/mirror/${encodeURIComponent(slug)}?allocation_usd=${encodeURIComponent(
     String(allocationUsd),
   )}`;
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     next: { revalidate: 30 },
     headers: { Accept: 'application/json' },
+    timeoutMs: TIMEOUTS_MS.mirror,
+    label: 'engine mirror',
   });
   if (!res.ok) {
     throw new Error(`engine mirror failed: ${res.status} ${await res.text()}`);
@@ -146,7 +188,7 @@ export type ChainBuildResponse = {
  * Stateless — caller persists. Requires the engine shared secret.
  */
 export async function buildChain(trades: ChainInputTrade[]): Promise<ChainBuildResponse> {
-  const res = await fetch(`${ENGINE_URL}/chain/build`, {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/chain/build`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -154,6 +196,8 @@ export async function buildChain(trades: ChainInputTrade[]): Promise<ChainBuildR
       Authorization: `Bearer ${ENGINE_SECRET}`,
     },
     body: JSON.stringify({ trades }),
+    timeoutMs: TIMEOUTS_MS.build,
+    label: 'engine chain build',
   });
   if (!res.ok) {
     throw new Error(`engine build_chain failed: ${res.status} ${await res.text()}`);
@@ -262,9 +306,11 @@ export type StressInterviewResponse = {
 };
 
 export async function listStressRegimes(): Promise<StressRegime[]> {
-  const res = await fetch(`${ENGINE_URL}/stress/regimes`, {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/stress/regimes`, {
     next: { revalidate: 300 },
     headers: { Accept: 'application/json' },
+    timeoutMs: TIMEOUTS_MS.stressMisc,
+    label: 'engine stress regimes',
   });
   if (!res.ok) {
     throw new Error(`engine stress regimes failed: ${res.status} ${await res.text()}`);
@@ -276,7 +322,7 @@ export async function runStress(opts: {
   traderSlug: string;
   regimeId: string;
 }): Promise<StressRunResponse> {
-  const res = await fetch(`${ENGINE_URL}/stress/run`, {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/stress/run`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
@@ -284,6 +330,8 @@ export async function runStress(opts: {
       regime_id: opts.regimeId,
     }),
     cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.stressRun,
+    label: 'engine stress run',
   });
   if (!res.ok) {
     throw new Error(`engine stress run failed: ${res.status} ${await res.text()}`);
@@ -297,7 +345,7 @@ export async function interviewPolicy(opts: {
   realizedVol?: number;
   drawdownPct?: number;
 }): Promise<StressInterviewResponse> {
-  const res = await fetch(`${ENGINE_URL}/stress/interview`, {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/stress/interview`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
@@ -307,6 +355,8 @@ export async function interviewPolicy(opts: {
       drawdown_pct: opts.drawdownPct ?? 0,
     }),
     cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.stressMisc,
+    label: 'engine stress interview',
   });
   if (!res.ok) {
     throw new Error(`engine stress interview failed: ${res.status} ${await res.text()}`);
@@ -328,7 +378,7 @@ export async function importFromIBKR(opts: {
   days?: number;
   backend?: IBKRBackend;
 }): Promise<IBKRImportResponse> {
-  const res = await fetch(`${ENGINE_URL}/ibkr/import`, {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/ibkr/import`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -342,6 +392,8 @@ export async function importFromIBKR(opts: {
     }),
     // IBKR import isn't cacheable (account state changes constantly).
     cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.ibkrImport,
+    label: 'engine ibkr import',
   });
   if (!res.ok) {
     throw new Error(`engine ibkr import failed: ${res.status} ${await res.text()}`);

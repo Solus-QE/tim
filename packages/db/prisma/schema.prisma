@@ -379,3 +379,37 @@ model EmailSubscription {
   @@index([persona])
   @@map("email_subscriptions")
 }
+
+// -----------------------------------------------------------------------------
+// Admin audit trail
+// -----------------------------------------------------------------------------
+
+/// Append-only log of admin actions. Pre-license this is the thinnest possible
+/// audit table — admin id, what they did, what they did it to, when. Survives
+/// admin email churn (we keep adminEmail as a string snapshot at the time of
+/// the action, not a FK, so deleting a user doesn't erase the audit trail).
+///
+/// The day a regulator or counsel asks "who approved this trader, and when?"
+/// the answer is a single indexed SELECT on this table.
+model AdminAudit {
+  id              String   @id @default(cuid())
+  /// FK-less user reference. We don't cascade-delete audit rows when a user
+  /// is removed; that would defeat the purpose of an audit trail.
+  adminUserId     String
+  /// Email of the admin at the time of the action (snapshot, not live).
+  adminEmail      String
+  /// Verb of the action: e.g. "trader.approve", "trader.reject".
+  action          String
+  /// What the action targeted: usually `trader_profiles.id`, but we keep
+  /// this as a free String so a future "approve a withdrawal" action can
+  /// reference a different table.
+  targetId        String?
+  /// Free-form JSON of relevant context: prior_status, new_status, slug, etc.
+  details         Json
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([adminUserId, createdAt])
+  @@index([targetId])
+  @@index([action])
+  @@map("admin_audit")
+}
