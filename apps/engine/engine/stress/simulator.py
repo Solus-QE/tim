@@ -1,318 +1,478 @@
-"""Behavioral simulator: run a StrategyDNA over a regime's price paths.
+"""Single-path behavioral simulator.
 
-We project what the trader's *observable behavior* would do under a
-synthetic price path, not what their actual code would do. The DNA
-captures sizing, hold periods, win/loss skew, and trades-per-year — that's
-enough to construct a plausible per-day P&L stream by drawing from those
-distributions, scaled by the regime's daily return.
+Run a `BehaviorPolicy` over a `MarketPath` day-by-day. Output a single
+deterministic equity curve, a drawdown curve, a notional-exposure curve,
+and a list of `StressEvent`s — notable decisions and outcomes that the
+UI can pin to specific days as annotations.
 
-A "path" here means one full simulated equity curve. We run many paths
-per (DNA, regime) and report:
-  - median equity curve
-  - P10 / P90 bands
-  - worst single path: max drawdown, recovery time
-  - comparison to the trader's actual recorded total return
+This replaces the old Monte Carlo aggregator. The inversion is
+deliberate: one path, no P10/P90 bands. The point of a stress test is
+to see causality — "on day 174 the policy hit its stop and exited, then
+sat out the recovery for 12 days" — not to summarize a distribution.
 
-All deterministic per (DNA chain_root, regime_id, base_seed). The cache
-key in the database is exactly that tuple.
+Deterministic: same DNA + same MarketPath → same result. Same input is
+hashed by the engine route's cache; once a report is generated for a
+given (trader_chain_root, regime_id), every subsequent view is a cheap
+DB read.
 
-This is the *behavioral* backend in roadmap terms. The agentic backend
-(Phase 5b, LLM-driven) shares the same result schema and isn't built yet.
+A plain-English narrative is composed from the events. The narrative is
+the artifact the UI emphasizes — humans reason about specific decisions
+better than they reason about distributions.
 """
 
 from __future__ import annotations
 
-import math
-import random
 import statistics
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from engine.stress.dna import StrategyDNA
-from engine.stress.regimes import RegimeSpec
+from engine.stress.paths import MarketPath
+from engine.stress.policy import (
+    Action,
+    BehaviorPolicy,
+    MarketState,
+    decide_action,
+    derive_trailing_metrics,
+)
 
-# Starting equity for the simulation. The trader profile UI already uses
-# $100K as the "illustrative" starting equity throughout (see
-# performance-chart.tsx); we match that so the numbers compose visually.
 SIM_START_EQUITY = 100_000.0
+# Round-trip transaction cost (entries + exits) as a fraction of notional.
+# 10 bps per fill is generous-but-defensible for retail equities through IBKR;
+# in stress regimes spreads widen, so the simulator scales this up with vol.
+TRANSACTION_COST_BPS = 0.001
+# In stress regimes, the trader's calibrated edge (per_day_alpha) does not
+# transfer cleanly. Strategies are calibrated on the regime they trained in;
+# bear markets and vol spikes degrade or invert the edge. This is one of the
+# core insights of real stress testing — "your edge survives the regime" is
+# the strongest claim a trader can fail to make.
+ALPHA_DECAY_THRESHOLD_VOL = 0.018  # ~1.8% daily realized vol = stress
+ALPHA_DECAY_THRESHOLD_DOWN = -0.025  # 10-day trailing return below this = stress
+
+EventKind = Literal[
+    "entry",
+    "trim",
+    "exit",
+    "sit_out_start",
+    "sit_out_end",
+    "peak_equity",
+    "trough_equity",
+    "stop_loss_hit",
+    "vol_regime_change",
+    "annotation",  # surfaced from MarketPath.annotations
+]
 
 
 @dataclass(frozen=True, slots=True)
-class SimulationResult:
-    """Aggregate output of a multi-path simulation. JSON-serializable via to_dict()."""
+class StressEvent:
+    """One decision or outcome to annotate in the equity curve."""
+
+    day: int
+    kind: EventKind
+    reason: str
+    equity_after: float
+    notional_after: float
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "day": self.day,
+            "kind": self.kind,
+            "reason": self.reason,
+            "equity_after": self.equity_after,
+            "notional_after": self.notional_after,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class StressResult:
+    """The full simulation output. Compact enough to JSONB-store."""
 
     regime_id: str
-    path_count: int
     days: int
-    # Per-day distribution metrics. Each list has `days` entries.
-    median_equity: list[float]
-    p10_equity: list[float]
-    p90_equity: list[float]
-    # Summary metrics across paths.
-    median_total_return: float
-    p10_total_return: float
-    p90_total_return: float
-    median_max_drawdown: float
-    worst_max_drawdown: float  # across all paths
-    # Recovery: median number of days from peak-to-recovery in paths that did recover.
-    median_recovery_days: int | None
-    # Fraction of paths that ended above starting equity.
-    win_path_fraction: float
-    # A small sample of full paths for the fan chart (capped to ~50).
-    sample_paths: list[list[float]]
-    # A plain-English caption the UI shows above the chart. Cached so we
-    # never regenerate it from the LLM for the same input.
-    summary: str
+    equity_curve: list[float]  # length = days + 1 (includes day 0)
+    drawdown_curve: list[float]  # length = days + 1
+    notional_curve: list[float]  # length = days + 1
+    events: list[StressEvent]
+    total_return: float
+    max_drawdown: float
+    days_in_drawdown: int  # how many days spent below peak
+    recovery_days: int | None  # peak → recover; None if never recovers
+    sit_out_days: int
+    entry_count: int
+    exit_count: int
+    policy_summary: dict[str, float]
+    path_summary: dict[str, str]
+    narrative: str
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "regime_id": self.regime_id,
-            "path_count": self.path_count,
             "days": self.days,
-            "median_equity": self.median_equity,
-            "p10_equity": self.p10_equity,
-            "p90_equity": self.p90_equity,
-            "median_total_return": self.median_total_return,
-            "p10_total_return": self.p10_total_return,
-            "p90_total_return": self.p90_total_return,
-            "median_max_drawdown": self.median_max_drawdown,
-            "worst_max_drawdown": self.worst_max_drawdown,
-            "median_recovery_days": self.median_recovery_days,
-            "win_path_fraction": self.win_path_fraction,
-            "sample_paths": self.sample_paths,
-            "summary": self.summary,
+            "equity_curve": self.equity_curve,
+            "drawdown_curve": self.drawdown_curve,
+            "notional_curve": self.notional_curve,
+            "events": [e.to_dict() for e in self.events],
+            "total_return": self.total_return,
+            "max_drawdown": self.max_drawdown,
+            "days_in_drawdown": self.days_in_drawdown,
+            "recovery_days": self.recovery_days,
+            "sit_out_days": self.sit_out_days,
+            "entry_count": self.entry_count,
+            "exit_count": self.exit_count,
+            "policy_summary": self.policy_summary,
+            "path_summary": self.path_summary,
+            "narrative": self.narrative,
         }
 
 
-def _simulate_one_path(
-    dna: StrategyDNA,
-    regime_returns: list[float],
-    seed: int,
-) -> list[float]:
-    """Project a single equity curve from a DNA over one regime path.
+def _max_drawdown_and_recovery(curve: list[float]) -> tuple[float, int | None]:
+    """Compute peak-to-trough max DD and days to recover from worst trough.
 
-    The model:
-      1. Per day, decide whether the trader holds a position. We use
-         `trades_per_year / 252` as the prior; if held, the trader is exposed
-         to that day's market return scaled by their typical exposure.
-      2. Per trade (round-trip), apply the DNA's win/loss skew on top of the
-         market move: outcome = market_move * sign + idiosyncratic_skew.
-         This captures "trader's edge" as a calibrated overlay on regime.
-      3. Sizing model rescales the dollar impact:
-         - notional-fixed: typical_notional on every trade
-         - equal-risk:    typical_notional but scaled inversely to current
-                           realized vol (proxy: 5-day stdev of regime path)
-         - leverage-scaled: typical_notional * (equity / SIM_START_EQUITY)
+    Recovery is "days from the worst trough back to the prior peak."
+    Returns (max_dd_as_positive_fraction, recovery_days_or_None).
     """
-    rng = random.Random(seed)
-    days = len(regime_returns)
-    equity = SIM_START_EQUITY
-    curve = [equity]
-
-    # Day-rate that the trader is in a position. Capped at 0.95 to avoid
-    # always-in-market degeneracy for very active strategies.
-    activity_rate = min(0.95, dna.trades_per_year / 252.0)
-
-    # Win/loss skew — clamped to sensible bounds so a single-trade trader
-    # with avg_win=2.0 doesn't blow up the simulation.
-    win_rate = dna.win_rate if dna.win_rate is not None else 0.5
-    avg_win = max(0.001, min(0.20, dna.avg_win_pct or 0.02))
-    avg_loss = max(-0.20, min(-0.001, dna.avg_loss_pct or -0.015))
-
-    # Trailing-5-day stdev for equal-risk sizing.
-    recent_returns: list[float] = []
-
-    for day_idx in range(days):
-        regime_r = regime_returns[day_idx]
-        recent_returns.append(regime_r)
-        if len(recent_returns) > 5:
-            recent_returns.pop(0)
-
-        # Decide if we trade today.
-        if rng.random() > activity_rate:
-            curve.append(equity)
-            continue
-
-        # Sample an outcome from the DNA. The market return is the "base";
-        # the trader's edge is an overlay on top.
-        is_win = rng.random() < win_rate
-        edge_component = avg_win if is_win else avg_loss
-        # Trades blend market beta with their own skew. Beta ~ 1 for a
-        # long-only equity strategy; we approximate it from the DNA's
-        # observed win_rate (higher win_rate -> more beta).
-        beta = 0.5 + (win_rate - 0.5)  # in [0, 1] roughly
-        trade_return = beta * regime_r + edge_component
-
-        # Sizing.
-        notional = dna.typical_notional_usd or (SIM_START_EQUITY * 0.10)
-        if dna.sizing_model == "equal-risk" and len(recent_returns) >= 3:
-            recent_vol = max(1e-4, statistics.pstdev(recent_returns))
-            # Scale inversely to vol — bigger size in calm, smaller in chop.
-            notional = notional * min(2.0, 0.02 / recent_vol)
-        elif dna.sizing_model == "leverage-scaled":
-            notional = notional * max(0.25, equity / SIM_START_EQUITY)
-
-        # Clamp notional to avoid degenerate cases on tiny accounts.
-        notional = max(100.0, min(notional, equity * 2.0))
-        pnl = notional * trade_return
-        equity = max(0.0, equity + pnl)
-        curve.append(equity)
-
-    return curve
-
-
-def _max_drawdown(curve: list[float]) -> float:
-    """Max peak-to-trough drawdown as a positive fraction."""
     if not curve:
-        return 0.0
+        return 0.0, None
     peak = curve[0]
     max_dd = 0.0
-    for v in curve:
-        peak = max(peak, v)
-        if peak > 0:
-            max_dd = max(max_dd, (peak - v) / peak)
-    return max_dd
-
-
-def _recovery_days(curve: list[float]) -> int | None:
-    """Days from the worst trough back to the prior peak. None if never recovered."""
-    if not curve:
-        return None
-    peak = curve[0]
-    peak_idx = 0
-    worst_dd = 0.0
     worst_trough_idx = 0
     for i, v in enumerate(curve):
-        if v > peak:
-            peak = v
-            peak_idx = i
+        peak = max(peak, v)
         if peak > 0:
             dd = (peak - v) / peak
-            if dd > worst_dd:
-                worst_dd = dd
+            if dd > max_dd:
+                max_dd = dd
                 worst_trough_idx = i
-    if worst_dd == 0:
-        return 0
-    # Find the next day after the trough where equity hits the prior peak.
+
+    if max_dd == 0:
+        return 0.0, 0
+
+    # Recovery: find the prior peak going back from worst trough, then
+    # walk forward to where equity hits that level again.
     prior_peak = max(curve[: worst_trough_idx + 1])
     for j in range(worst_trough_idx, len(curve)):
         if curve[j] >= prior_peak:
-            return j - worst_trough_idx
-    return None
+            return max_dd, j - worst_trough_idx
+    return max_dd, None
 
 
-def _percentile_curve(paths: list[list[float]], q: float) -> list[float]:
-    """Element-wise quantile across paths. Used for P10/P90/median bands."""
-    if not paths:
-        return []
-    length = len(paths[0])
-    out = []
-    for i in range(length):
-        col = sorted(p[i] for p in paths)
-        idx = int(q * (len(col) - 1))
-        out.append(col[idx])
-    return out
-
-
-def _summarize(
+def _compose_narrative(
     dna: StrategyDNA,
-    regime: RegimeSpec,
-    median_total_return: float,
-    median_max_dd: float,
-    median_recovery_days: int | None,
-    win_path_fraction: float,
+    policy: BehaviorPolicy,
+    path: MarketPath,
+    result_data: dict[str, Any],
 ) -> str:
-    """Plain-English summary. Cached per (DNA chain_root, regime) so we
-    never re-generate it; cheap to recompute and deterministic.
+    """Plain-English summary built deterministically from the events.
 
-    Tone is conservative — this is a regulated-adjacent surface and we
-    never want to read as a prediction.
+    No LLM. The narrative is a templated summary of the statistical
+    outcome plus the most notable decision events. Cheap to recompute
+    on every cache hit (we still cache because composition is cheap but
+    not free).
     """
-    ret_str = f"{median_total_return * 100:+.1f}%"
-    dd_str = f"{median_max_dd * 100:.1f}%"
+    total_return = result_data["total_return"]
+    max_dd = result_data["max_drawdown"]
+    recovery = result_data["recovery_days"]
+    sit_out = result_data["sit_out_days"]
+    entries = result_data["entry_count"]
+    exits = result_data["exit_count"]
+
+    ret_str = f"{total_return * 100:+.1f}%"
+    dd_str = f"{max_dd * 100:.1f}%"
     rec_str = (
-        f"{median_recovery_days}-day median recovery"
-        if median_recovery_days is not None
-        else "no clean recovery in the simulated window"
+        f"{recovery} days to recover from the worst trough"
+        if recovery is not None and recovery > 0
+        else (
+            "the policy never returned to its prior peak in this window"
+            if recovery is None
+            else "no meaningful drawdown"
+        )
     )
-    win_str = f"{win_path_fraction * 100:.0f}% of paths"
-    return (
-        f"Under a simulated {regime.name.lower()} regime, this trader's behavior "
-        f"profile projects a {ret_str} median total return with a {dd_str} median "
-        f"max drawdown and {rec_str}. {win_str} ended above starting equity. "
-        f"This is a behavioral simulation, not a prediction; it captures observable "
-        f"behavior from the verified chain only."
+
+    flavor_descriptor = {
+        "historical-calibrated": "historical-calibrated",
+        "synthetic": "synthetic",
+        "shock": "tail-event",
+    }.get(path.flavor, path.flavor)
+
+    body = (
+        f"Run against the {path.name} ({flavor_descriptor} regime over {path.days} trading days). "
+        f"The behavior policy derived from this trader's chain produced a {ret_str} total return "
+        f"with a {dd_str} peak drawdown; {rec_str}. "
+        f"The policy entered {entries} times, exited {exits} times, "
+        f"and sat out {sit_out} days under drawdown / vol thresholds."
     )
+
+    policy_note = (
+        f" Policy thresholds: {policy.profit_target_pct * 100:.1f}% profit target, "
+        f"-{policy.stop_loss_pct * 100:.1f}% stop loss, "
+        f"{policy.base_notional_pct * 100:.0f}% of equity per position, "
+        f"active on ~{policy.activity_rate * 100:.0f}% of trading days."
+    )
+
+    disclaimer = (
+        " This is a single deterministic path — no Monte Carlo aggregation. "
+        "It shows what the policy would do in this specific scenario, not "
+        "a distribution. It is not investment advice."
+    )
+
+    return body + policy_note + disclaimer
 
 
 def simulate(
     dna: StrategyDNA,
-    regime: RegimeSpec,
-    path_count: int = 200,
-    days: int = 252,
-    base_seed: int = 0,
-) -> SimulationResult:
-    """Run `path_count` simulations of `dna` under `regime` for `days` days.
+    path: MarketPath,
+    policy: BehaviorPolicy | None = None,
+    start_equity: float = SIM_START_EQUITY,
+) -> StressResult:
+    """Run the policy over the path. Deterministic.
 
-    Returns a SimulationResult with distributional metrics + a sample of
-    paths for the fan chart. Deterministic per (dna.chain_root, regime.id,
-    base_seed).
+    `policy` may be supplied explicitly (for testing); by default it's
+    derived from the DNA. Either way the same (dna, path) yields the
+    same `StressResult`.
     """
-    # Seed the per-path generators from a single content-derived seed so the
-    # whole run is reproducible from (chain_root, regime_id, base_seed).
-    root_seed_int = (hash(dna.chain_root) ^ hash(regime.id) ^ base_seed) & 0xFFFFFFFF
+    if policy is None:
+        policy = BehaviorPolicy.from_dna(dna, sim_start_equity=start_equity)
 
-    paths: list[list[float]] = []
-    final_returns: list[float] = []
-    drawdowns: list[float] = []
-    recovery_days: list[int] = []
-    for i in range(path_count):
-        path_seed = (root_seed_int * 1_000_003 + i) & 0xFFFFFFFF
-        regime_returns = regime.generator(path_seed, days)
-        curve = _simulate_one_path(dna, regime_returns, path_seed ^ 0xA5A5)
-        paths.append(curve)
-        final_returns.append((curve[-1] - SIM_START_EQUITY) / SIM_START_EQUITY)
-        drawdowns.append(_max_drawdown(curve))
-        rec = _recovery_days(curve)
-        if rec is not None:
-            recovery_days.append(rec)
+    days = len(path.daily_returns)
+    equity_curve: list[float] = [start_equity]
+    drawdown_curve: list[float] = [0.0]
+    notional_curve: list[float] = [0.0]
+    events: list[StressEvent] = []
 
-    sorted_finals = sorted(final_returns)
-    sorted_dds = sorted(drawdowns)
-    median_total = statistics.median(sorted_finals) if sorted_finals else 0.0
-    p10_total = sorted_finals[int(0.10 * (len(sorted_finals) - 1))] if sorted_finals else 0.0
-    p90_total = sorted_finals[int(0.90 * (len(sorted_finals) - 1))] if sorted_finals else 0.0
-    median_dd = statistics.median(sorted_dds) if sorted_dds else 0.0
-    worst_dd = sorted_dds[-1] if sorted_dds else 0.0
-    median_recovery = int(statistics.median(recovery_days)) if recovery_days else None
-    win_path_fraction = sum(1 for r in final_returns if r > 0) / max(1, len(final_returns))
+    equity = start_equity
+    peak_equity = start_equity
+    open_notional = 0.0
+    days_since_entry = 0
+    days_in_dd = 0
+    sit_out_days = 0
+    entry_count = 0
+    exit_count = 0
+    currently_sitting = False
+    last_vol = 0.01
 
-    median_curve = _percentile_curve(paths, 0.5)
-    p10_curve = _percentile_curve(paths, 0.10)
-    p90_curve = _percentile_curve(paths, 0.90)
+    # Surface any annotations the path itself flagged (e.g., "Lehman bankruptcy").
+    annotation_by_day = {day: label for day, label in path.annotations}
 
-    # Sample paths for the fan chart — cap at 50 to keep the JSON small.
-    sample_step = max(1, len(paths) // 50)
-    sample_paths = paths[::sample_step][:50]
+    for day_idx in range(days):
+        today_return = path.daily_returns[day_idx]
+        realized_vol, trailing_return_10d = derive_trailing_metrics(
+            path.daily_returns, day_idx
+        )
 
-    summary = _summarize(
-        dna, regime, median_total, median_dd, median_recovery, win_path_fraction
-    )
+        # Vol regime shift annotation — surface the first day vol >1.5x baseline.
+        if realized_vol > last_vol * 1.5 and last_vol > 0 and day_idx > 10:
+            events.append(
+                StressEvent(
+                    day=day_idx,
+                    kind="vol_regime_change",
+                    reason=(
+                        f"Realized 10-day vol jumped from {last_vol * 100:.2f}% to "
+                        f"{realized_vol * 100:.2f}%."
+                    ),
+                    equity_after=equity,
+                    notional_after=open_notional,
+                )
+            )
+        last_vol = realized_vol
 
-    return SimulationResult(
-        regime_id=regime.id,
-        path_count=path_count,
+        # Regime-conditioned alpha. The trader's calibrated edge degrades
+        # under conditions they didn't train on. We taper alpha toward zero
+        # (and into negative territory in extreme stress) when realized vol
+        # is elevated OR the 10-day trailing return is sharply down. This
+        # captures the central truth of stress testing: edge is regime-bound.
+        effective_alpha = policy.per_day_alpha
+        if realized_vol > ALPHA_DECAY_THRESHOLD_VOL:
+            decay = min(1.0, (realized_vol - ALPHA_DECAY_THRESHOLD_VOL) / 0.02)
+            effective_alpha = effective_alpha * (1 - decay) - 0.0005 * decay
+        if trailing_return_10d < ALPHA_DECAY_THRESHOLD_DOWN:
+            decay = min(1.0, abs(trailing_return_10d - ALPHA_DECAY_THRESHOLD_DOWN) / 0.05)
+            effective_alpha = effective_alpha * (1 - decay) - 0.0008 * decay
+
+        # Apply today's market move to the existing open position (mark-to-market).
+        pnl_today = open_notional * (
+            policy.beta * today_return + (effective_alpha if open_notional > 0 else 0)
+        )
+        equity = max(0.0, equity + pnl_today)
+        peak_equity = max(peak_equity, equity)
+
+        # Build the state the policy gets to see and ask for a decision.
+        state = MarketState(
+            day=day_idx,
+            today_return=today_return,
+            realized_vol=realized_vol,
+            trailing_return_10d=trailing_return_10d,
+            equity=equity,
+            peak_equity=peak_equity,
+            open_notional=open_notional,
+            days_since_entry=days_since_entry if open_notional > 0 else 0,
+        )
+        action = decide_action(policy, state)
+
+        # Slippage cost on any non-trivial fill — scales with current vol.
+        # Real spreads widen in stress; this puts a small but real cost on
+        # every entry/exit/trim, which is enough to invalidate strategies
+        # that depend on tight execution to be profitable.
+        if action.notional_delta != 0:
+            stress_multiplier = 1.0 + max(0.0, (realized_vol - 0.01) / 0.01)
+            slippage = abs(action.notional_delta) * TRANSACTION_COST_BPS * stress_multiplier
+            equity = max(0.0, equity - slippage)
+
+        # Apply the action.
+        if action.kind == "enter":
+            open_notional += action.notional_delta
+            days_since_entry = 0
+            entry_count += 1
+            events.append(
+                StressEvent(
+                    day=day_idx,
+                    kind="entry",
+                    reason=action.reason,
+                    equity_after=equity,
+                    notional_after=open_notional,
+                )
+            )
+            if currently_sitting:
+                currently_sitting = False
+                events.append(
+                    StressEvent(
+                        day=day_idx,
+                        kind="sit_out_end",
+                        reason="Re-engaged after sitting out.",
+                        equity_after=equity,
+                        notional_after=open_notional,
+                    )
+                )
+        elif action.kind == "trim":
+            open_notional = max(0.0, open_notional + action.notional_delta)
+            events.append(
+                StressEvent(
+                    day=day_idx,
+                    kind="trim",
+                    reason=action.reason,
+                    equity_after=equity,
+                    notional_after=open_notional,
+                )
+            )
+        elif action.kind == "exit":
+            open_notional = 0.0
+            exit_count += 1
+            kind: EventKind = (
+                "stop_loss_hit"
+                if "stop loss" in action.reason.lower()
+                else "exit"
+            )
+            events.append(
+                StressEvent(
+                    day=day_idx,
+                    kind=kind,
+                    reason=action.reason,
+                    equity_after=equity,
+                    notional_after=open_notional,
+                )
+            )
+            days_since_entry = 0
+        elif action.kind == "sit_out":
+            sit_out_days += 1
+            if not currently_sitting:
+                currently_sitting = True
+                events.append(
+                    StressEvent(
+                        day=day_idx,
+                        kind="sit_out_start",
+                        reason=action.reason,
+                        equity_after=equity,
+                        notional_after=open_notional,
+                    )
+                )
+        else:
+            # hold — just count the position-day.
+            if open_notional > 0:
+                days_since_entry += 1
+
+        # Cap notional at 2× equity to prevent runaway leverage in edge cases.
+        open_notional = min(open_notional, equity * 2.0)
+
+        # Surface path-level annotations now (Lehman day, etc.).
+        if day_idx in annotation_by_day:
+            events.append(
+                StressEvent(
+                    day=day_idx,
+                    kind="annotation",
+                    reason=annotation_by_day[day_idx],
+                    equity_after=equity,
+                    notional_after=open_notional,
+                )
+            )
+
+        dd = 0.0 if peak_equity == 0 else max(0.0, (peak_equity - equity) / peak_equity)
+        if dd > 0.005:
+            days_in_dd += 1
+
+        equity_curve.append(equity)
+        drawdown_curve.append(dd)
+        notional_curve.append(open_notional)
+
+    # Pin peak / trough events at their day indices.
+    if equity_curve:
+        max_idx = max(range(len(equity_curve)), key=lambda i: equity_curve[i])
+        min_idx = min(range(len(equity_curve)), key=lambda i: equity_curve[i])
+        if max_idx > 0:
+            events.append(
+                StressEvent(
+                    day=max_idx,
+                    kind="peak_equity",
+                    reason=f"Equity peak: ${equity_curve[max_idx]:,.0f}.",
+                    equity_after=equity_curve[max_idx],
+                    notional_after=notional_curve[max_idx],
+                )
+            )
+        if min_idx > 0:
+            events.append(
+                StressEvent(
+                    day=min_idx,
+                    kind="trough_equity",
+                    reason=f"Equity trough: ${equity_curve[min_idx]:,.0f}.",
+                    equity_after=equity_curve[min_idx],
+                    notional_after=notional_curve[min_idx],
+                )
+            )
+
+    events.sort(key=lambda e: (e.day, e.kind))
+
+    max_dd, recovery = _max_drawdown_and_recovery(equity_curve)
+    total_return = (equity_curve[-1] - start_equity) / start_equity
+
+    result_data = {
+        "total_return": total_return,
+        "max_drawdown": max_dd,
+        "recovery_days": recovery,
+        "sit_out_days": sit_out_days,
+        "entry_count": entry_count,
+        "exit_count": exit_count,
+    }
+
+    narrative = _compose_narrative(dna, policy, path, result_data)
+
+    return StressResult(
+        regime_id=path.regime_id,
         days=days,
-        median_equity=median_curve,
-        p10_equity=p10_curve,
-        p90_equity=p90_curve,
-        median_total_return=median_total,
-        p10_total_return=p10_total,
-        p90_total_return=p90_total,
-        median_max_drawdown=median_dd,
-        worst_max_drawdown=worst_dd,
-        median_recovery_days=median_recovery,
-        win_path_fraction=win_path_fraction,
-        sample_paths=sample_paths,
-        summary=summary,
+        equity_curve=equity_curve,
+        drawdown_curve=drawdown_curve,
+        notional_curve=notional_curve,
+        events=events,
+        total_return=total_return,
+        max_drawdown=max_dd,
+        days_in_drawdown=days_in_dd,
+        recovery_days=recovery,
+        sit_out_days=sit_out_days,
+        entry_count=entry_count,
+        exit_count=exit_count,
+        policy_summary=policy.to_dict(),
+        path_summary={
+            "regime_id": path.regime_id,
+            "name": path.name,
+            "description": path.description,
+            "flavor": path.flavor,
+        },
+        narrative=narrative,
     )

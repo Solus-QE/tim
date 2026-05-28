@@ -1,13 +1,14 @@
-"""Stress Lab HTTP surface.
+"""Stress Lab v2 HTTP surface.
 
-GET  /stress/regimes              — list available regime ids
-POST /stress/run                  — run a simulation for (trader, regime),
-                                    cached by (trader, regime, chain_root)
+  GET  /stress/regimes              — list available regime paths
+  POST /stress/run                  — run a behavioral simulation, cached
+                                       by (trader, regime, chain_root)
+  POST /stress/interview            — ask the policy how it would react
+                                       to a hypothetical market move
 
-All endpoints are public reads: the chain itself is public, so the
-behavioral simulation derived from it is too. The expensive part is the
-sim itself, which is rate-limit-budgeted by the cache (re-asks for the
-same input are cheap DB reads).
+Public reads. The chain itself is public, so the behavioral simulation
+derived from it is too. The expensive part is the simulation; the cache
+on `stress_reports` makes re-views cheap.
 """
 
 from __future__ import annotations
@@ -18,7 +19,6 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-
 from sqlalchemy.orm import Session
 
 from engine.db import (
@@ -29,8 +29,16 @@ from engine.db import (
     TraderProfileRow,
     get_session,
 )
-from engine.stress import derive_dna, simulate
-from engine.stress.regimes import REGIMES, get_regime, list_regimes
+from engine.stress import (
+    BehaviorPolicy,
+    MarketState,
+    decide_action,
+    derive_dna,
+    derive_trailing_metrics,
+    get_path,
+    list_paths,
+    simulate,
+)
 from engine.verification import GENESIS_HASH, Trade, TradeSide, build_chain
 
 router = APIRouter(prefix="/stress", tags=["stress"])
@@ -41,28 +49,27 @@ def _ensure_aware(dt: datetime) -> datetime:
 
 
 def _ensure_regimes_seeded(session: Session) -> None:
-    """Idempotently mirror the in-code REGIMES registry into the regimes
-    table. The Python registry is the source of truth; the DB row exists
-    so stress_reports can FK to it cleanly and so an admin can audit the
-    regime catalog without grep-ing the codebase.
+    """Idempotently mirror the in-code path registry into the regimes table.
 
-    Called lazily at the start of /stress/run rather than at engine boot
-    because boot-time DB writes complicate test isolation and don't have
-    the operator's eyeballs on them.
+    The Python registry is the source of truth; the DB row exists so
+    stress_reports can FK to it cleanly and admins can audit the catalog
+    without grep-ing source.
     """
-    # session.scalars(select(RegimeRow.id)) yields plain id strings,
-    # not RegimeRow instances — collect them directly.
     existing_ids: set[str] = set(session.scalars(select(RegimeRow.id)).all())
     now = datetime.now(UTC)
-    for spec in REGIMES.values():
-        if spec.id in existing_ids:
+    for path in list_paths():
+        if path.regime_id in existing_ids:
             continue
         session.add(
             RegimeRow(
-                id=spec.id,
-                name=spec.name,
-                description=spec.description,
-                params_json={"flavor": spec.flavor},
+                id=path.regime_id,
+                name=path.name,
+                description=path.description,
+                params_json={
+                    "flavor": path.flavor,
+                    "days": path.days,
+                    "annotation_count": len(path.annotations),
+                },
                 curated=True,
                 created_at=now,
             )
@@ -82,7 +89,40 @@ def _trade_row_to_domain(row: TradeRow) -> Trade:
     )
 
 
-# ---- /stress/regimes ------------------------------------------------------
+def _trader_actual_curve(trades: list[Trade], start_equity: float = 100_000.0) -> list[float]:
+    """Compute the trader's realized equity curve from their verified trades.
+
+    FIFO P&L per instrument; same math the public profile page uses to draw
+    the recorded equity curve. Returned as a parallel array so the UI can
+    overlay it on the simulated curve.
+    """
+    open_lots: dict[str, list[tuple[float, float]]] = {}
+    cumulative_pnl = 0.0
+    points: list[float] = [start_equity]
+    for t in trades:
+        qty = float(t.qty)
+        price = float(t.price)
+        lots = open_lots.setdefault(t.instrument, [])
+        if t.side == TradeSide.BUY:
+            lots.append((qty, price))
+        else:
+            remaining = qty
+            while remaining > 0 and lots:
+                lot_qty, lot_price = lots[0]
+                close = min(remaining, lot_qty)
+                cumulative_pnl += close * (price - lot_price)
+                remaining -= close
+                if close == lot_qty:
+                    lots.pop(0)
+                else:
+                    lots[0] = (lot_qty - close, lot_price)
+            if not lots:
+                open_lots.pop(t.instrument, None)
+        points.append(start_equity + cumulative_pnl)
+    return points
+
+
+# ---- GET /stress/regimes --------------------------------------------------
 
 
 class RegimeOut(BaseModel):
@@ -90,59 +130,60 @@ class RegimeOut(BaseModel):
     name: str
     description: str
     flavor: str
+    days: int
 
 
 @router.get("/regimes", response_model=list[RegimeOut])
 def list_regimes_endpoint() -> list[RegimeOut]:
     return [
         RegimeOut(
-            id=spec.id,
-            name=spec.name,
-            description=spec.description,
-            flavor=spec.flavor,
+            id=p.regime_id,
+            name=p.name,
+            description=p.description,
+            flavor=p.flavor,
+            days=p.days,
         )
-        for spec in list_regimes()
+        for p in list_paths()
     ]
 
 
-# ---- /stress/run -----------------------------------------------------------
+# ---- POST /stress/run -----------------------------------------------------
 
 
 class RunRequest(BaseModel):
     trader_slug: str = Field(min_length=1, max_length=80)
     regime_id: str = Field(min_length=1, max_length=64)
-    path_count: int = Field(default=200, ge=10, le=1000)
-    days: int = Field(default=252, ge=21, le=1260)
-    base_seed: int = Field(default=0, ge=0, le=2**31 - 1)
 
 
 class RunResponse(BaseModel):
     report_id: str
     cached: bool
     trader_slug: str
-    regime_id: str
     chain_root: str
-    path_count: int
+    regime_id: str
     days: int
     results: dict[str, Any]
-    summary: str
+    # The trader's own recorded equity curve, parallel to the simulated one.
+    # Lets the UI overlay "what actually happened" against "what the policy
+    # would do" — the comparison is the whole pitch.
+    trader_actual_curve: list[float]
+    trader_actual_total_return: float
+    narrative: str
     generated_at: datetime
 
 
 @router.post("/run", response_model=RunResponse)
 def run_stress(body: RunRequest) -> RunResponse:
-    """Run a behavioral stress simulation. Cached by (trader, regime, chain_root).
+    """Run a behavioral stress simulation.
 
-    The simulation itself takes a few seconds for 200 paths × 252 days; the
-    cache is what makes this cheap on every subsequent profile-view.
+    Single deterministic path; no Monte Carlo. The output includes the
+    trader's actual recorded equity curve for overlay.
     """
-    regime = get_regime(body.regime_id)
-    if regime is None:
+    path = get_path(body.regime_id)
+    if path is None:
         raise HTTPException(status_code=400, detail=f"unknown regime: {body.regime_id}")
 
     with get_session() as session:
-        # Lazily ensure the regimes catalog mirrors what's in code, so the
-        # stress_reports FK on regimeId is satisfiable on the first run.
         _ensure_regimes_seeded(session)
 
         trader = session.scalar(
@@ -169,7 +210,11 @@ def run_stress(body: RunRequest) -> RunResponse:
         chain = build_chain(trades, prev_root=GENESIS_HASH)
         chain_root = chain.root
 
-        # Cache lookup. Same (trader, regime, chain_root) => same report row.
+        # The trader's own recorded curve — small, useful, computed cheaply.
+        trader_actual = _trader_actual_curve(trades)
+        trader_actual_return = (trader_actual[-1] - trader_actual[0]) / trader_actual[0] if trader_actual else 0.0
+
+        # Cache lookup.
         existing = session.scalar(
             select(StressReportRow).where(
                 (StressReportRow.trader_id == trader.id)
@@ -182,18 +227,17 @@ def run_stress(body: RunRequest) -> RunResponse:
                 report_id=existing.id,
                 cached=True,
                 trader_slug=body.trader_slug,
-                regime_id=body.regime_id,
                 chain_root=chain_root,
-                path_count=existing.path_count,
-                days=int(existing.results_json.get("days", body.days)),
+                regime_id=body.regime_id,
+                days=int(existing.results_json.get("days", 0)),
                 results=existing.results_json,
-                summary=str(existing.results_json.get("summary", "")),
+                trader_actual_curve=trader_actual,
+                trader_actual_total_return=trader_actual_return,
+                narrative=str(existing.results_json.get("narrative", "")),
                 generated_at=_ensure_aware(existing.generated_at),
             )
 
-        # No cache hit — derive DNA, run sim, persist. We also persist the
-        # DNA row so the report can FK to it (and so the web app can show
-        # the DNA blob on the profile).
+        # No cache hit — derive DNA, run sim, persist.
         dna = derive_dna(trades, body.trader_slug, chain_root)
         dna_row = session.scalar(
             select(StrategyDNARow).where(StrategyDNARow.trader_id == trader.id)
@@ -210,19 +254,12 @@ def run_stress(body: RunRequest) -> RunResponse:
             session.add(dna_row)
             session.flush()
         elif dna_row.chain_root_at_gen != chain_root:
-            # Chain extended since the DNA was generated — regenerate.
             dna_row.chain_root_at_gen = chain_root
             dna_row.dna_json = dna.to_dict()
             dna_row.generated_at = now
             session.flush()
 
-        result = simulate(
-            dna,
-            regime,
-            path_count=body.path_count,
-            days=body.days,
-            base_seed=body.base_seed,
-        )
+        result = simulate(dna, path)
 
         report = StressReportRow(
             id=_cuid(),
@@ -231,7 +268,7 @@ def run_stress(body: RunRequest) -> RunResponse:
             dna_id=dna_row.id,
             chain_root_at_run=chain_root,
             results_json=result.to_dict(),
-            path_count=body.path_count,
+            path_count=1,  # always 1 in v2 — single deterministic path
             generated_at=now,
         )
         session.add(report)
@@ -241,23 +278,110 @@ def run_stress(body: RunRequest) -> RunResponse:
             report_id=report.id,
             cached=False,
             trader_slug=body.trader_slug,
-            regime_id=body.regime_id,
             chain_root=chain_root,
-            path_count=body.path_count,
-            days=body.days,
+            regime_id=body.regime_id,
+            days=result.days,
             results=result.to_dict(),
-            summary=result.summary,
+            trader_actual_curve=trader_actual,
+            trader_actual_total_return=trader_actual_return,
+            narrative=result.narrative,
             generated_at=_ensure_aware(now),
         )
 
 
+# ---- POST /stress/interview -----------------------------------------------
+# MiroFish-inspired: ask the agent how it would react to a hypothetical.
+# Deterministic answer derived from the policy + supplied market state.
+
+
+class InterviewRequest(BaseModel):
+    trader_slug: str = Field(min_length=1, max_length=80)
+    # Hypothetical: "what if today the market dropped 5%?" The supplied
+    # `today_return` is the answer (e.g. -0.05); the policy decides.
+    today_return: float = Field(ge=-0.30, le=0.30)
+    # Optional: simulate the policy already being in a drawdown / vol regime.
+    realized_vol: float = Field(default=0.012, ge=0.0, le=0.50)
+    drawdown_pct: float = Field(default=0.0, ge=0.0, le=0.80)
+
+
+class InterviewResponse(BaseModel):
+    trader_slug: str
+    regime_state: dict[str, float]
+    action_kind: str
+    notional_delta: float
+    reason: str
+    policy_summary: dict[str, float]
+
+
+@router.post("/interview", response_model=InterviewResponse)
+def interview_policy(body: InterviewRequest) -> InterviewResponse:
+    """Ask the trader's behavioral policy a single hypothetical.
+
+    Returns the deterministic decision the policy would make on a day
+    where the supplied conditions hold. No LLM; the answer is reproducible
+    from (trader_chain_root, today_return, realized_vol, drawdown_pct).
+    """
+    with get_session() as session:
+        trader = session.scalar(
+            select(TraderProfileRow).where(TraderProfileRow.public_slug == body.trader_slug)
+        )
+        if trader is None:
+            raise HTTPException(status_code=404, detail="trader not found")
+
+        rows = (
+            session.scalars(
+                select(TradeRow)
+                .where(TradeRow.trader_id == trader.id)
+                .order_by(TradeRow.chain_index.asc())
+            )
+            .all()
+        )
+        if not rows:
+            raise HTTPException(status_code=409, detail="trader has no trades")
+
+        trades = [_trade_row_to_domain(r) for r in rows]
+        chain = build_chain(trades, prev_root=GENESIS_HASH)
+        dna = derive_dna(trades, body.trader_slug, chain.root)
+        policy = BehaviorPolicy.from_dna(dna)
+
+        # Construct a synthetic "today" matching the supplied state. Equity
+        # follows directly from drawdown_pct relative to a $100K peak.
+        peak_equity = 100_000.0
+        equity = peak_equity * (1 - body.drawdown_pct)
+        # Assume mid-cycle for the interview: not just-opened, not stale.
+        days_since_entry = int(policy.target_hold_days * 0.5)
+        open_notional = equity * policy.base_notional_pct * 0.5  # half-deployed
+        state = MarketState(
+            day=50,  # mid-window so day-of-year heuristics behave normally
+            today_return=body.today_return,
+            realized_vol=body.realized_vol,
+            trailing_return_10d=body.today_return * 3,  # rough proxy
+            equity=equity,
+            peak_equity=peak_equity,
+            open_notional=open_notional,
+            days_since_entry=days_since_entry,
+        )
+        action = decide_action(policy, state)
+
+    return InterviewResponse(
+        trader_slug=body.trader_slug,
+        regime_state={
+            "today_return": body.today_return,
+            "realized_vol": body.realized_vol,
+            "drawdown_pct": body.drawdown_pct,
+        },
+        action_kind=action.kind,
+        notional_delta=action.notional_delta,
+        reason=action.reason,
+        policy_summary=policy.to_dict(),
+    )
+
+
 # ---- helpers ---------------------------------------------------------------
 
-# Tiny cuid-ish: 24-char lowercase base36 hex slice of a 128-bit random.
-# We can't reuse Prisma's cuid generator without importing JS; this is
-# close-enough for primary keys and matches the column type/length.
 import secrets
 
 
 def _cuid() -> str:
+    """Tiny cuid-ish key; close enough for primary keys without importing JS."""
     return "c" + secrets.token_hex(12)

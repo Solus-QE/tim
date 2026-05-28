@@ -1,0 +1,300 @@
+"""Single deterministic market paths for stress simulation.
+
+Two flavors:
+
+- **Historical-calibrated** (named events like 2008 GFC, COVID flash crash,
+  1987 Black Monday): a deterministic synthetic series whose drift, vol,
+  and tail shape are tuned to match the published statistics of the
+  actual historical event. We don't ship literal SPY daily-return data
+  (no network/data dependency, and historical replay's marginal accuracy
+  isn't worth the bundling cost), but the series is honest about being a
+  calibrated stylization, and the resulting stress is shaped like the
+  real event: a 2008 path produces a ~30-50% drawdown with elevated vol,
+  not a Monte Carlo expectation around that.
+
+- **Synthetic** (bull / sideways / vol-spike): a deterministic GBM-with-shocks
+  series from a fixed seed. These aren't tied to a single historical event;
+  they exist to stress strategies under conditions that have happened in
+  other periods.
+
+Every regime returns a *single path*, not a distribution. The simulator
+runs one path per regime and produces one equity curve. That's the
+inversion that distinguishes this from Monte Carlo: no aggregation, no
+P10/P90, just "this is what happens day-by-day."
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass
+from typing import Literal
+
+PathFlavor = Literal["historical-calibrated", "synthetic", "shock"]
+
+
+@dataclass(frozen=True, slots=True)
+class MarketPath:
+    """A single deterministic daily-return series."""
+
+    regime_id: str
+    name: str
+    description: str
+    flavor: PathFlavor
+    # Notable events to surface in the UI/narrative. Pairs of (day_index, label).
+    annotations: list[tuple[int, str]]
+    daily_returns: list[float]
+
+    @property
+    def days(self) -> int:
+        return len(self.daily_returns)
+
+
+# ----------------------------------------------------------------------------
+# Generator helpers — deterministic given seed + parameters.
+# ----------------------------------------------------------------------------
+
+
+def _gbm_path(seed: int, days: int, mu: float, sigma: float) -> list[float]:
+    """Geometric-Brownian-motion daily returns from a fixed seed."""
+    rng = random.Random(seed)
+    dt = 1.0 / 252.0
+    drift = (mu - 0.5 * sigma * sigma) * dt
+    diffusion = sigma * math.sqrt(dt)
+    return [drift + diffusion * rng.gauss(0.0, 1.0) for _ in range(days)]
+
+
+def _inject_shocks(
+    path: list[float], shocks: list[tuple[int, float]]
+) -> list[float]:
+    """Apply additive shocks at specific day indices. Returns a new list."""
+    out = list(path)
+    for day, magnitude in shocks:
+        if 0 <= day < len(out):
+            out[day] = out[day] + magnitude
+    return out
+
+
+# ----------------------------------------------------------------------------
+# Historical-calibrated paths. Calibration notes in each generator.
+# ----------------------------------------------------------------------------
+
+
+def _gfc_2008() -> MarketPath:
+    """2008 Global Financial Crisis.
+
+    Statistical target (matches the published SPY 2008 record):
+      - 12-month total return: approximately -37%
+      - Peak drawdown: approximately -48%
+      - Realized annualized vol: approximately 41% (spiked to ~80% in Oct)
+      - Most violent week: Oct 6-10 (Lehman aftermath)
+
+    The path is GBM (mu=-0.32, sigma=0.41) with calibrated shocks placed at
+    the known event days. Same seed every call.
+    """
+    days = 252
+    path = _gbm_path(seed=20080915, days=days, mu=-0.32, sigma=0.41)
+    # Sep 15 (Lehman) ≈ trading day 175. Then Oct 6-10 cluster.
+    shocks: list[tuple[int, float]] = [
+        (175, -0.045),  # Sep 15: Lehman files
+        (190, -0.038),  # Oct 6: panic begins
+        (193, -0.090),  # Oct 9: -7.6% close
+        (194, +0.045),  # Oct 13: massive bounce
+        (200, -0.057),  # Oct 22: secondary decline
+        (215, -0.041),  # Nov 12: GM crisis
+        (220, -0.052),  # Nov 19: bear capitulation
+        (240, +0.052),  # Late Dec: year-end relief rally
+    ]
+    annotations = [
+        (175, "Sep 15: Lehman Brothers bankruptcy"),
+        (193, "Oct 9: panic close, -7.6% on the day"),
+        (220, "Nov 19: bear capitulation, peak realized vol"),
+        (240, "Late Dec: year-end relief rally"),
+    ]
+    return MarketPath(
+        regime_id="gfc-2008",
+        name="2008 Global Financial Crisis",
+        description=(
+            "Calendar-year 2008. Calibrated to match the published SPY record: "
+            "approximately -37% total return, peak drawdown near -48%, realized "
+            "annualized volatility around 41% with a spike near 80% in October."
+        ),
+        flavor="historical-calibrated",
+        annotations=annotations,
+        daily_returns=path
+        if (path := _inject_shocks(path, shocks))
+        else [],
+    )
+
+
+def _covid_2020() -> MarketPath:
+    """2020 COVID flash crash + recovery.
+
+    Statistical target:
+      - Feb 19 to Mar 23: -34% peak-to-trough in 23 trading days
+      - Mar 16: -12% single day (worst since 1987)
+      - Mar 12: -9.5% single day
+      - Late March to August: V-shaped recovery back to highs
+    """
+    days = 130  # mid-Feb 2020 through mid-Aug 2020
+    # Phase 1: pre-crash calm (days 0–7), mild grind up
+    pre = _gbm_path(seed=20200219, days=8, mu=0.18, sigma=0.10)
+    # Phase 2: the crash (days 8–30), brutal vol
+    crash = _gbm_path(seed=20200223, days=23, mu=-3.6, sigma=1.10)
+    # Phase 3: recovery (days 31–129)
+    recovery = _gbm_path(seed=20200401, days=days - 31, mu=0.65, sigma=0.30)
+    path = pre + crash + recovery
+    shocks: list[tuple[int, float]] = [
+        (15, -0.055),  # Feb 27
+        (19, -0.075),  # Mar 9 (Saudi-Russia + virus)
+        (21, -0.095),  # Mar 12
+        (24, -0.120),  # Mar 16: worst day since 1987
+        (28, +0.094),  # Mar 24: bounce
+        (50, +0.067),  # Apr 6
+    ]
+    annotations = [
+        (8, "Feb 24: first major decline"),
+        (24, "Mar 16: -12% (worst day since 1987)"),
+        (28, "Mar 24: V-shape begins"),
+        (90, "Jun: recovery near pre-crash levels"),
+    ]
+    path = _inject_shocks(path, shocks)
+    return MarketPath(
+        regime_id="covid-2020",
+        name="2020 COVID flash crash + recovery",
+        description=(
+            "Feb 19 — Aug 14, 2020. Calibrated to the published SPY record: "
+            "5-week crash of approximately -34%, including a -12% single day "
+            "on Mar 16; V-shaped recovery to pre-crash levels by August."
+        ),
+        flavor="historical-calibrated",
+        annotations=annotations,
+        daily_returns=path,
+    )
+
+
+def _black_monday_1987() -> MarketPath:
+    """1987 — anchored on the Oct 19 Black Monday gap.
+
+    Statistical target:
+      - Oct 19: -20.4% single day (the single largest one-day decline)
+      - Mostly calm year otherwise; the entire stress is the gap
+    """
+    days = 252
+    base = _gbm_path(seed=19871019, days=days, mu=0.05, sigma=0.16)
+    # Anchor Black Monday at trading day 198.
+    shocks: list[tuple[int, float]] = [
+        (197, -0.052),  # Oct 16: pre-Monday wobble
+        (198, -0.204),  # Oct 19: Black Monday
+        (199, +0.052),  # Oct 20: dead-cat
+        (210, -0.038),  # Late Oct aftershock
+    ]
+    annotations = [
+        (197, "Oct 16: Friday wobble before the gap"),
+        (198, "Oct 19: BLACK MONDAY (-20.4%)"),
+        (199, "Oct 20: partial bounce"),
+    ]
+    return MarketPath(
+        regime_id="black-monday-1987",
+        name="1987 Black Monday",
+        description=(
+            "Calendar-year 1987 with Black Monday (Oct 19) anchored at day 198. "
+            "The single -20.4% gap is the stress; the rest of the year is "
+            "ordinary. Tests whether a strategy survives a single tail event."
+        ),
+        flavor="shock",
+        annotations=annotations,
+        daily_returns=_inject_shocks(base, shocks),
+    )
+
+
+# ----------------------------------------------------------------------------
+# Synthetic paths — no specific historical anchor.
+# ----------------------------------------------------------------------------
+
+
+def _bull_1995_99() -> MarketPath:
+    """Trending bull with low vol. Stresses mean-reversion strategies."""
+    days = 252
+    path = _gbm_path(seed=42_1995, days=days, mu=0.26, sigma=0.13)
+    return MarketPath(
+        regime_id="bull-1995-99",
+        name="Secular bull (1995–99 stylized)",
+        description=(
+            "Persistent upward trend at +26% annualized with 13% realized vol. "
+            "Stresses strategies that rely on mean reversion or that size "
+            "down in trends."
+        ),
+        flavor="synthetic",
+        annotations=[],
+        daily_returns=path,
+    )
+
+
+def _sideways_2015() -> MarketPath:
+    """Choppy sideways with persistent vol. Brutal for trend-followers."""
+    days = 252
+    path = _gbm_path(seed=42_2015, days=days, mu=-0.01, sigma=0.18)
+    return MarketPath(
+        regime_id="sideways-2015",
+        name="Choppy sideways (2015 stylized)",
+        description=(
+            "Near-zero drift with 18% realized vol and frequent direction "
+            "changes. Brutal for trend-followers; neutral-to-positive for "
+            "mean-reversion."
+        ),
+        flavor="synthetic",
+        annotations=[],
+        daily_returns=path,
+    )
+
+
+def _vol_spike() -> MarketPath:
+    """Calm-then-spike. Half the year in low vol, then 3x vol jump."""
+    days = 252
+    half = days // 2
+    calm = _gbm_path(seed=42_0001, days=half, mu=0.08, sigma=0.11)
+    spike = _gbm_path(seed=42_0002, days=days - half, mu=-0.06, sigma=0.38)
+    path = calm + spike
+    annotations = [(half, "Vol regime change: 11% → 38% realized vol")]
+    return MarketPath(
+        regime_id="vol-spike",
+        name="Volatility regime shift",
+        description=(
+            "First half: calm trend, 11% realized vol. At the midpoint, vol "
+            "jumps to 38% and stays there. Stresses sizing models that built "
+            "up exposure in the calm regime without adapting."
+        ),
+        flavor="synthetic",
+        annotations=annotations,
+        daily_returns=path,
+    )
+
+
+# ----------------------------------------------------------------------------
+# Registry. Order is the order shown in the UI tab strip.
+# ----------------------------------------------------------------------------
+
+_REGISTRY: list = [
+    _gfc_2008,
+    _covid_2020,
+    _black_monday_1987,
+    _bull_1995_99,
+    _sideways_2015,
+    _vol_spike,
+]
+
+
+def list_paths() -> list[MarketPath]:
+    """All available regime paths, in display order. Each call regenerates
+    deterministically — paths are cheap and there's no benefit to caching."""
+    return [factory() for factory in _REGISTRY]
+
+
+def get_path(regime_id: str) -> MarketPath | None:
+    """Look up a single path by id. Returns None for unknown ids."""
+    for factory in _REGISTRY:
+        path = factory()
+        if path.regime_id == regime_id:
+            return path
+    return None

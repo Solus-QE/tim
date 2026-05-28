@@ -1,19 +1,46 @@
-"""Stress Lab (Phase 5a) — behavioral simulation of verified strategies.
+"""Stress Lab v2 — behavioral agent simulation.
 
-This module is read-only with respect to the hash chain. It reads a
-trader's verified trades, distills them into a behavior fingerprint
-(StrategyDNA), and projects what that strategy would do under regimes
-the trader hasn't traded through. The chain is sacrosanct; the lab
-never writes to it.
+Inverted from the v1 Monte Carlo: each regime is a single deterministic
+market path, and the trader is modeled as a rules-based decision agent
+(`BehaviorPolicy`) derived from their verified chain. Output is one
+equity curve per scenario, annotated with the specific days the policy
+made notable decisions.
 
-The user surface is a tab on every trader profile: pick a regime
-(2008 GFC, COVID flash crash, 1995-99 bull, etc.), see a distributional
-fan chart of simulated outcomes, plus a plain-English summary.
+Design borrowed from MiroFish's agent-as-decision-maker frame (the
+simulation entity is an agent with a policy, not a probability density),
+but implemented deterministically and without LLM dependencies so the
+chain-keyed cache is sound and re-views are free.
 
-Specced in detail at docs/roadmap.md "Phase 5 - Stress Lab".
+The chain is sacrosanct. Stress reads it; it never writes.
 """
 
 from engine.stress.dna import StrategyDNA, derive_dna
-from engine.stress.simulator import SimulationResult, simulate
+from engine.stress.paths import MarketPath, get_path, list_paths
+from engine.stress.policy import (
+    Action,
+    BehaviorPolicy,
+    MarketState,
+    decide_action,
+    derive_trailing_metrics,
+)
+from engine.stress.simulator import (
+    StressEvent,
+    StressResult,
+    simulate,
+)
 
-__all__ = ["StrategyDNA", "derive_dna", "SimulationResult", "simulate"]
+__all__ = [
+    "Action",
+    "BehaviorPolicy",
+    "MarketPath",
+    "MarketState",
+    "StrategyDNA",
+    "StressEvent",
+    "StressResult",
+    "decide_action",
+    "derive_dna",
+    "derive_trailing_metrics",
+    "get_path",
+    "list_paths",
+    "simulate",
+]

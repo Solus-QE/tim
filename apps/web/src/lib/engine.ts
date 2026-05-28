@@ -167,45 +167,66 @@ export type IBKRImportResponse = {
   trades: IBKRImportedTrade[];
 };
 
-// ----- Stress Lab (Phase 5a) ----------------------------------------------
+// ----- Stress Lab v2 -------------------------------------------------------
+
+export type StressFlavor = 'historical-calibrated' | 'synthetic' | 'shock';
 
 export type StressRegime = {
   id: string;
   name: string;
   description: string;
-  flavor: 'crash' | 'bull' | 'sideways' | 'vol-spike';
+  flavor: StressFlavor;
+  days: number;
+};
+
+export type StressEvent = {
+  day: number;
+  kind: string;
+  reason: string;
+  equity_after: number;
+  notional_after: number;
 };
 
 export type StressRunResponse = {
   report_id: string;
   cached: boolean;
   trader_slug: string;
-  regime_id: string;
   chain_root: string;
-  path_count: number;
+  regime_id: string;
   days: number;
   results: {
     regime_id: string;
-    path_count: number;
     days: number;
-    median_equity: number[];
-    p10_equity: number[];
-    p90_equity: number[];
-    median_total_return: number;
-    p10_total_return: number;
-    p90_total_return: number;
-    median_max_drawdown: number;
-    worst_max_drawdown: number;
-    median_recovery_days: number | null;
-    win_path_fraction: number;
-    sample_paths: number[][];
-    summary: string;
+    equity_curve: number[];
+    drawdown_curve: number[];
+    notional_curve: number[];
+    events: StressEvent[];
+    total_return: number;
+    max_drawdown: number;
+    days_in_drawdown: number;
+    recovery_days: number | null;
+    sit_out_days: number;
+    entry_count: number;
+    exit_count: number;
+    policy_summary: Record<string, number>;
+    path_summary: { regime_id: string; name: string; description: string; flavor: StressFlavor };
+    narrative: string;
   };
-  summary: string;
+  trader_actual_curve: number[];
+  trader_actual_total_return: number;
+  narrative: string;
   generated_at: string;
 };
 
-/** List the curated regime library. Public; rebuilt on every engine boot. */
+export type StressInterviewResponse = {
+  trader_slug: string;
+  regime_state: { today_return: number; realized_vol: number; drawdown_pct: number };
+  action_kind: string;
+  notional_delta: number;
+  reason: string;
+  policy_summary: Record<string, number>;
+};
+
 export async function listStressRegimes(): Promise<StressRegime[]> {
   const res = await fetch(`${ENGINE_URL}/stress/regimes`, {
     next: { revalidate: 300 },
@@ -217,34 +238,46 @@ export async function listStressRegimes(): Promise<StressRegime[]> {
   return (await res.json()) as StressRegime[];
 }
 
-/** Run a stress simulation. Cached server-side by (trader, regime, chain_root). */
 export async function runStress(opts: {
   traderSlug: string;
   regimeId: string;
-  pathCount?: number;
-  days?: number;
-  baseSeed?: number;
 }): Promise<StressRunResponse> {
   const res = await fetch(`${ENGINE_URL}/stress/run`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
       trader_slug: opts.traderSlug,
       regime_id: opts.regimeId,
-      path_count: opts.pathCount ?? 200,
-      days: opts.days ?? 252,
-      base_seed: opts.baseSeed ?? 0,
     }),
-    // Don't cache at the fetch layer — the engine already caches by content.
     cache: 'no-store',
   });
   if (!res.ok) {
     throw new Error(`engine stress run failed: ${res.status} ${await res.text()}`);
   }
   return (await res.json()) as StressRunResponse;
+}
+
+export async function interviewPolicy(opts: {
+  traderSlug: string;
+  todayReturn: number;
+  realizedVol?: number;
+  drawdownPct?: number;
+}): Promise<StressInterviewResponse> {
+  const res = await fetch(`${ENGINE_URL}/stress/interview`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      trader_slug: opts.traderSlug,
+      today_return: opts.todayReturn,
+      realized_vol: opts.realizedVol ?? 0.012,
+      drawdown_pct: opts.drawdownPct ?? 0,
+    }),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    throw new Error(`engine stress interview failed: ${res.status} ${await res.text()}`);
+  }
+  return (await res.json()) as StressInterviewResponse;
 }
 
 /**
