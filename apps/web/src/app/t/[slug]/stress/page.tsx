@@ -2,7 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
-import { listStressRegimes, runStress, type StressRegime } from '@/lib/engine';
+import {
+  listStressRegimes,
+  runStress,
+  type PersonaVerdict,
+  type StressRegime,
+} from '@/lib/engine';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { StressChart } from '@/components/stress-chart';
@@ -127,26 +132,29 @@ export default async function StressPage({
           </Panel>
         ) : (
           <section className="border-b border-line">
-            <div className="container-wide py-6">
-              <div className="flex items-center gap-1 flex-wrap text-sm">
-                <span className="text-ink-subtle italic mr-3">Regime</span>
+            <div className="container-wide py-7">
+              <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium mb-3">
+                Regime
+              </p>
+              <div className="flex flex-wrap gap-1.5">
                 {regimes.map((r) => {
                   const flavor = FLAVOR_BADGES[r.flavor] ?? FLAVOR_BADGES.synthetic!;
+                  const active = activeRegime?.id === r.id;
                   return (
                     <Link
                       key={r.id}
                       href={`/t/${slug}/stress?regime=${r.id}` as `/t/${string}/stress`}
                       prefetch={false}
                       className={
-                        'inline-flex items-center gap-2 px-3 py-1.5 transition-colors border-b ' +
-                        (activeRegime?.id === r.id
-                          ? 'border-ink text-ink font-medium'
-                          : 'border-transparent text-ink-muted hover:text-ink')
+                        'group inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-sm transition-all ' +
+                        (active
+                          ? 'border-ink/40 bg-ink/5 text-ink font-medium shadow-sm'
+                          : 'border-line bg-canvas-card text-ink-muted hover:border-ink/20 hover:text-ink hover:bg-canvas')
                       }
                     >
                       <span>{r.name}</span>
                       <span
-                        className={`inline-block text-[9px] uppercase tracking-wider px-1 py-0.5 border rounded ${flavor.cls}`}
+                        className={`inline-block text-[9px] uppercase tracking-wider px-1.5 py-0.5 border rounded ${flavor.cls}`}
                       >
                         {flavor.label}
                       </span>
@@ -155,7 +163,7 @@ export default async function StressPage({
                 })}
               </div>
               {activeRegime && (
-                <p className="mt-3 text-sm text-ink-muted max-w-3xl leading-relaxed">
+                <p className="mt-4 text-sm text-ink-muted max-w-3xl leading-relaxed">
                   {activeRegime.description}
                 </p>
               )}
@@ -172,7 +180,7 @@ export default async function StressPage({
                 <div className="grid gap-10 lg:grid-cols-[1.7fr_1fr]">
                   {/* Chart panel */}
                   <div>
-                    <div className="flex items-baseline justify-between gap-3 pb-4 flex-wrap">
+                    <div className="flex items-baseline justify-between gap-3 pb-5 flex-wrap">
                       <div>
                         <h2 className="text-lg font-medium tracking-tight text-ink">
                           Policy under {activeRegime?.name}
@@ -193,13 +201,22 @@ export default async function StressPage({
                           )}
                         </p>
                       </div>
-                      <p className="text-xs text-ink-subtle text-right">
-                        Solid line: simulated policy
-                        <br />
-                        Dashed: trader&apos;s actual record (rescaled)
-                      </p>
+                      <div className="text-xs text-ink-subtle space-y-1 text-right">
+                        <p className="flex items-center justify-end gap-2">
+                          <span aria-hidden className="inline-block w-6 h-px bg-ink" />
+                          <span>Simulated policy</span>
+                        </p>
+                        <p className="flex items-center justify-end gap-2">
+                          <span
+                            aria-hidden
+                            className="inline-block w-6 h-px border-t border-dashed border-ink/40"
+                          />
+                          <span>Trader&apos;s actual record</span>
+                        </p>
+                        <p className="italic pt-1 opacity-70">Hover for day-by-day detail</p>
+                      </div>
                     </div>
-                    <div className="text-ink">
+                    <div className="text-ink rounded-md border border-line bg-canvas-card p-3 md:p-4">
                       <StressChart
                         simulated={runResult.results.equity_curve}
                         actual={runResult.trader_actual_curve}
@@ -210,7 +227,7 @@ export default async function StressPage({
                         flavor={runResult.results.path_summary.flavor}
                       />
                     </div>
-                    <div className="mt-3 text-xs text-ink-subtle flex items-center gap-x-5 gap-y-2 flex-wrap">
+                    <div className="mt-4 text-xs text-ink-subtle flex items-center gap-x-4 gap-y-2 flex-wrap">
                       <EventLegend kind="entry" label="Entry" />
                       <EventLegend kind="stop_loss_hit" label="Stop hit" />
                       <EventLegend kind="sit_out_start" label="Sit out" />
@@ -325,6 +342,52 @@ export default async function StressPage({
                 </div>
               </div>
             </section>
+
+            {/* Investor Persona Lens — multi-archetype reading of the result */}
+            {runResult.personas && runResult.personas.verdicts.length > 0 && (
+              <section className="border-b border-line">
+                <div className="container-wide py-12">
+                  <div className="grid gap-12 md:grid-cols-12">
+                    <div className="md:col-span-4">
+                      <h2 className="text-lg font-medium tracking-tight text-ink">
+                        Investor lens
+                      </h2>
+                      <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
+                        The same result, read through four investor archetypes.
+                        Each weights drawdown, return, recovery, and survival
+                        differently. The spread itself is the signal — when the
+                        panel disagrees, your own tolerance is the tiebreaker.
+                      </p>
+                      <p className="mt-3 text-xs text-ink-subtle italic leading-relaxed">
+                        Deterministic verdicts. Not allocation advice — a
+                        disclosure of how different profiles would read these
+                        numbers.
+                      </p>
+                    </div>
+                    <div className="md:col-span-8">
+                      <p className="text-ink leading-relaxed text-[15px]">
+                        {runResult.personas.consensus}
+                      </p>
+                      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-px bg-line border border-line">
+                        {runResult.personas.verdicts.map((v) => (
+                          <PersonaCard key={v.persona_id} verdict={v} />
+                        ))}
+                      </div>
+                      <div className="mt-4 flex items-center gap-3 text-xs text-ink-subtle">
+                        <span>Spread:</span>
+                        <div className="flex-1 h-1 bg-line rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-ink"
+                            style={{ width: `${runResult.personas.diversity}%` }}
+                          />
+                        </div>
+                        <span className="nums">{runResult.personas.diversity}/100</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* Policy thresholds — for the curious */}
             <section className="border-b border-line">
@@ -472,8 +535,8 @@ function EventLegend({ kind, label }: { kind: string; label: string }) {
   };
   const cls = styles[kind] ?? 'bg-ink/40';
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className={`inline-block h-2 w-2 rounded-full ${cls}`} />
+    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-line/60 bg-canvas-card">
+      <span aria-hidden className={`inline-block h-1.5 w-1.5 rounded-full ${cls}`} />
       {label}
     </span>
   );
@@ -495,5 +558,50 @@ function ErrorPanel({ title, detail }: { title: string; detail: string }) {
         <p className="mt-1 text-ink-muted">{detail}</p>
       </div>
     </Panel>
+  );
+}
+
+const VERDICT_STYLES: Record<
+  PersonaVerdict['verdict'],
+  { label: string; cls: string }
+> = {
+  invest: { label: 'Invest', cls: 'text-success border-success/30 bg-success/5' },
+  consider: { label: 'Consider', cls: 'text-success/85 border-success/20 bg-success/5' },
+  hold: { label: 'Hold', cls: 'text-ink-muted border-line bg-canvas-card' },
+  caution: { label: 'Caution', cls: 'text-warn border-warn/30 bg-warn/5' },
+  fade: { label: 'Fade', cls: 'text-danger border-danger/30 bg-danger/5' },
+};
+
+function PersonaCard({ verdict }: { verdict: PersonaVerdict }) {
+  const style = VERDICT_STYLES[verdict.verdict];
+  return (
+    <div className="group bg-canvas px-5 py-5 transition-colors duration-150 hover:bg-canvas-card">
+      <div className="flex items-baseline justify-between gap-3 mb-3">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+            {verdict.short_label}
+          </p>
+          <h3 className="mt-1 text-base font-medium tracking-tight text-ink">
+            {verdict.persona_name}
+          </h3>
+        </div>
+        <span
+          className={`shrink-0 inline-flex items-center px-2 py-0.5 text-[11px] uppercase tracking-wider border rounded transition-colors ${style.cls}`}
+        >
+          {style.label}
+        </span>
+      </div>
+      <p className="text-sm text-ink-muted leading-relaxed">{verdict.reason}</p>
+      <div className="mt-4 flex items-center gap-2 text-[11px] text-ink-subtle">
+        <span>Conviction</span>
+        <div className="flex-1 h-1 bg-line rounded-full overflow-hidden">
+          <div
+            className="h-full bg-ink/70 transition-all duration-300 group-hover:bg-ink"
+            style={{ width: `${verdict.score}%` }}
+          />
+        </div>
+        <span className="nums tabular-nums">{verdict.score}</span>
+      </div>
+    </div>
   );
 }

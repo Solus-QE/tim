@@ -16,6 +16,11 @@ The chain is sacrosanct. Stress reads it; it never writes.
 
 from engine.stress.dna import StrategyDNA, derive_dna
 from engine.stress.paths import MarketPath, get_path, list_paths
+from engine.stress.personas import (
+    PersonaPanel,
+    PersonaVerdict,
+    evaluate_panel,
+)
 from engine.stress.policy import (
     Action,
     BehaviorPolicy,
@@ -34,12 +39,15 @@ __all__ = [
     "BehaviorPolicy",
     "MarketPath",
     "MarketState",
+    "PersonaPanel",
+    "PersonaVerdict",
     "StrategyDNA",
     "StressEvent",
     "StressResult",
     "decide_action",
     "derive_dna",
     "derive_trailing_metrics",
+    "evaluate_panel",
     "get_path",
     "list_paths",
     "simulate",

@@ -23,6 +23,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
+import { authSecret } from './auth-secret';
 import type { User, UserRole } from '@tim/db';
 
 const COOKIE_NAME = 'tim_session';
@@ -31,24 +32,6 @@ const SESSION_VERSION = 'v2';
 // timestamp encoded into the payload enforces it server-side too, so a
 // cookie copied to another browser past expiry is still rejected.
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-// Minimum HMAC secret length. 32 chars of hex = 128 bits of entropy, which
-// is the floor for a session-signing key in 2026.
-const MIN_AUTH_SECRET_LEN = 32;
-
-function authSecret(): Buffer {
-  const s = process.env.AUTH_SECRET;
-  if (!s || s.length < MIN_AUTH_SECRET_LEN) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error(
-        `AUTH_SECRET must be set in production (>= ${MIN_AUTH_SECRET_LEN} hex chars, ` +
-          `generated with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))").`,
-      );
-    }
-    // Dev fallback. Loud about why this is unsafe in prod.
-    return Buffer.from('dev_only_unsafe_secret_change_me_in_production_xxxxxxxx');
-  }
-  return Buffer.from(s, 'utf8');
-}
 
 function sign(payload: string): string {
   return createHmac('sha256', authSecret()).update(payload).digest('base64url');

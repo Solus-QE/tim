@@ -5,7 +5,10 @@ import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-li
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
-  email: z.string().email().max(254),
+  email: z
+    .string()
+    .transform((v) => v.trim().toLowerCase())
+    .pipe(z.string().email().max(254)),
   role: z.enum(['trader', 'investor']),
 });
 
@@ -26,6 +29,25 @@ const RL = { limit: 10, windowMs: 60_000 } as const;
  */
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return originRejectedResponse();
+
+  // Hard-disable the direct (no-link-verification) sign-in path in production.
+  // The magic-link path proves the caller controls the inbox; the direct
+  // path trusts the email field verbatim. Acceptable for dev/preview, not
+  // for prod — the operator must explicitly set ALLOW_DIRECT_SIGNIN=1 to
+  // override (use case: pre-launch internal demos on the production build).
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.ALLOW_DIRECT_SIGNIN !== '1'
+  ) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          'Direct sign-in is disabled in production. Use the magic-link option.',
+      },
+      { status: 403 },
+    );
+  }
 
   const rl = rateLimit({
     bucket: 'auth:sign-in',

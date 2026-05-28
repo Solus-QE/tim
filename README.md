@@ -125,6 +125,15 @@ uv run pyright
 - Trade-mirroring simulation: engine `/mirror/{slug}` replay, web
   `/dashboard/mirror` side-by-side dashboard, subscribe action.
 - Admin queue at `/admin/traders` for approving new traders.
+- Stress Lab v2: StrategyDNA + curated market regimes + deterministic
+  single-path behavioral simulator at `/t/[slug]/stress`. Reports are
+  cached by `(trader, regime, chain_root)`. Includes the **Investor
+  Persona Lens** — four deterministic investor archetypes (Capital
+  Preserver, Growth Seeker, Risk-Parity Allocator, Regime Skeptic) each
+  read the same StressResult and emit a verdict. The panel's *spread*
+  is shown as the headline signal; a split is never presented as a
+  recommendation. MiroFish-adjacent multi-agent reading; no LLM, fully
+  reproducible.
 
 ## What is not built yet
 

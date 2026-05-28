@@ -6,7 +6,11 @@ import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-li
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
-  traderSlug: z.string().min(1).max(80),
+  traderSlug: z
+    .string()
+    .min(1)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, 'Invalid trader slug'),
   // Whole dollars only — the Prisma column is Decimal(20,2) so fractional
   // input would silently truncate. The UI sends in 5K steps; this stops
   // direct-API callers from supplying 50000.7777.

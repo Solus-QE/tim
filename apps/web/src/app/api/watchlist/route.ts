@@ -14,7 +14,14 @@ import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-li
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
-  traderSlug: z.string().min(1).max(80),
+  // Same shape constraint as trader onboarding's publicSlug regex. Belt-and
+  // -suspenders since the unbounded DELETE query-string is also fed through
+  // this schema.
+  traderSlug: z
+    .string()
+    .min(1)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, 'Invalid trader slug'),
 });
 
 const RL = { limit: 60, windowMs: 60_000 } as const;

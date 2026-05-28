@@ -15,6 +15,7 @@
  */
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { authSecret } from './auth-secret';
 
 const TOKEN_VERSION = 'v1';
 const TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -23,17 +24,6 @@ const TOKEN_TTL_MS = 15 * 60 * 1000;
 // shape can't re-use it. Evicted lazily.
 const CONSUMED = new Map<string, number>();
 const MAX_CONSUMED_ENTRIES = 10_000;
-
-function authSecret(): Buffer {
-  const s = process.env.AUTH_SECRET;
-  if (!s || s.length < 32) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error('AUTH_SECRET must be set in production (>= 32 hex chars).');
-    }
-    return Buffer.from('dev_only_unsafe_secret_change_me_in_production_xxxxxxxx');
-  }
-  return Buffer.from(s, 'utf8');
-}
 
 function sign(payload: string): string {
   return createHmac('sha256', authSecret()).update(payload).digest('base64url');

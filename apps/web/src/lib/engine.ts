@@ -4,7 +4,22 @@
 // re-derivation; everything we render about verification flows through it.
 
 const ENGINE_URL = process.env.ENGINE_URL ?? 'http://localhost:8000';
-const ENGINE_SECRET = process.env.ENGINE_SHARED_SECRET ?? 'dev_only_replace_me';
+
+// Fail fast on a missing engine secret in production. Without this, an
+// unset env would silently fall back to a public default value and any
+// caller knowing that value could mint chain builds / IBKR imports.
+function resolveEngineSecret(): string {
+  const s = process.env.ENGINE_SHARED_SECRET;
+  if (s && s.length > 0) return s;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'ENGINE_SHARED_SECRET must be set in production. Generate with: ' +
+        'node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))".',
+    );
+  }
+  return 'dev_only_replace_me';
+}
+const ENGINE_SECRET = resolveEngineSecret();
 
 export type EngineVerifyResponse = {
   trader_slug: string;
@@ -187,6 +202,23 @@ export type StressEvent = {
   notional_after: number;
 };
 
+export type PersonaVerdictKind = 'invest' | 'consider' | 'hold' | 'caution' | 'fade';
+
+export type PersonaVerdict = {
+  persona_id: string;
+  persona_name: string;
+  short_label: string;
+  verdict: PersonaVerdictKind;
+  score: number;
+  reason: string;
+};
+
+export type PersonaPanel = {
+  verdicts: PersonaVerdict[];
+  consensus: string;
+  diversity: number;
+};
+
 export type StressRunResponse = {
   report_id: string;
   cached: boolean;
@@ -216,6 +248,8 @@ export type StressRunResponse = {
   trader_actual_total_return: number;
   narrative: string;
   generated_at: string;
+  /** Investor Persona Lens — multi-archetype verdict on this run. */
+  personas: PersonaPanel;
 };
 
 export type StressInterviewResponse = {

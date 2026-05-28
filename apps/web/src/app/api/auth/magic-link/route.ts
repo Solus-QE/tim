@@ -16,7 +16,10 @@ import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 import { deliverMagicLink, issueMagicLinkToken, type MagicLinkRole } from '@/lib/magic-link';
 
 const Body = z.object({
-  email: z.string().email().max(254),
+  email: z
+    .string()
+    .transform((v) => v.trim().toLowerCase())
+    .pipe(z.string().email().max(254)),
   role: z.enum(['trader', 'investor']),
 });
 
@@ -49,7 +52,14 @@ export async function POST(req: Request) {
   const { email, role } = parsed.data;
 
   const token = issueMagicLinkToken(email, role as MagicLinkRole);
-  const origin = req.headers.get('origin') || `http://${req.headers.get('host') ?? 'localhost:3000'}`;
+  // Prefer the deployment-configured public URL so the email link is always
+  // anchored to the canonical host, not whatever Host header the requesting
+  // browser sent. Falls back to the request origin / host in dev.
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '');
+  const origin =
+    configured ||
+    req.headers.get('origin') ||
+    `http://${req.headers.get('host') ?? 'localhost:3000'}`;
   const link = `${origin}/sign-in/verify?token=${encodeURIComponent(token)}`;
 
   try {

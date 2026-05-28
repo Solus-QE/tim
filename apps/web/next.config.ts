@@ -24,6 +24,12 @@ const SECURITY_HEADERS: { key: string; value: string }[] = [
       "default-src 'self'",
       "base-uri 'self'",
       "frame-ancestors 'none'",
+      // Pair with frame-ancestors: also block this page from embedding any
+      // iframes itself. Defense-in-depth against a future markdown/HTML path
+      // that accidentally renders user content.
+      "frame-src 'none'",
+      // Block any plugin-driven embedding (Flash, PDF viewers etc.).
+      "child-src 'none'",
       "form-action 'self'",
       "object-src 'none'",
       "img-src 'self' data: blob:",
@@ -38,6 +44,7 @@ const SECURITY_HEADERS: { key: string; value: string }[] = [
   },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-DNS-Prefetch-Control', value: 'off' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   {
     key: 'Permissions-Policy',

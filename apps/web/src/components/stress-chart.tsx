@@ -1,17 +1,22 @@
+'use client';
+
 /**
  * Single-path stress chart. Two stacked panels:
  *   - Equity panel: simulated policy curve + trader's actual recorded curve
  *     overlaid on the same time axis. Event markers pinned at notable days.
  *   - Drawdown panel: simulated policy's drawdown from peak, in red below zero.
  *
- * Server-rendered SVG. No client JS. The hover affordance is browser-native
- * via <title> elements on event markers — we don't ship a tooltip framework
- * for what's essentially a static financial chart.
+ * Interactive hover: a crosshair spans both panels and snaps to the nearest
+ * day-index; a floating HTML tooltip shows simulated equity, actual equity,
+ * drawdown, notional, and any events that fired that day. Same hover idiom
+ * as PerformanceChart so the two charts feel like one tool.
  *
- * This replaces the v1 fan chart. The pitch is no longer "here's a
- * distribution of outcomes," it's "here's exactly what would have happened
- * day-by-day, and here's what actually happened next to it."
+ * Renders client-side so we can wire up pointer events; the curve paths and
+ * gridlines are memoized and the overlay layer is the only thing that
+ * re-renders per pointer move.
  */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type Event = {
   day: number;
@@ -26,7 +31,7 @@ type Props = {
   actual: number[] | null;
   /** Per-day drawdown as positive fraction (0 = at peak). */
   drawdown: number[];
-  /** Notional exposure each day (USD). Reserved for a future exposure ribbon. */
+  /** Notional exposure each day (USD). */
   notional?: number[];
   events: Event[];
   startingEquity: number;
@@ -34,15 +39,13 @@ type Props = {
   flavor?: 'historical-calibrated' | 'synthetic' | 'shock' | string;
 };
 
-const W = 760;
 const H_EQUITY = 240;
 const H_DD = 80;
 const H_GAP = 12;
 const H = H_EQUITY + H_GAP + H_DD;
 const PAD = { top: 14, right: 16, bottom: 26, left: 60 };
+const W_DEFAULT = 760;
 
-// Which event kinds we render visually. The rest are recorded but not shown
-// as markers (would clutter; the narrative still references them).
 const VISIBLE_KINDS = new Set([
   'entry',
   'exit',
@@ -55,239 +58,564 @@ const VISIBLE_KINDS = new Set([
   'trough_equity',
 ]);
 
-const EVENT_STYLES: Record<string, { color: string; label: string }> = {
-  entry: { color: 'rgb(34 197 94 / 0.7)', label: '↑' },
-  exit: { color: 'rgb(100 116 139 / 0.7)', label: '·' },
-  stop_loss_hit: { color: 'rgb(239 68 68 / 0.85)', label: '×' },
-  sit_out_start: { color: 'rgb(249 115 22 / 0.7)', label: '○' },
-  sit_out_end: { color: 'rgb(34 197 94 / 0.5)', label: '○' },
-  vol_regime_change: { color: 'rgb(168 85 247 / 0.6)', label: '~' },
-  annotation: { color: 'rgb(59 130 246 / 0.85)', label: '◆' },
-  peak_equity: { color: 'rgb(34 197 94 / 0.9)', label: '▲' },
-  trough_equity: { color: 'rgb(239 68 68 / 0.9)', label: '▼' },
+const EVENT_STYLES: Record<string, { color: string; label: string; name: string }> = {
+  entry: { color: 'rgb(34 197 94 / 0.7)', label: '↑', name: 'Entry' },
+  exit: { color: 'rgb(100 116 139 / 0.7)', label: '·', name: 'Exit' },
+  stop_loss_hit: { color: 'rgb(239 68 68 / 0.85)', label: '×', name: 'Stop hit' },
+  sit_out_start: { color: 'rgb(249 115 22 / 0.7)', label: '○', name: 'Sit out' },
+  sit_out_end: { color: 'rgb(34 197 94 / 0.5)', label: '○', name: 'Re-engaged' },
+  vol_regime_change: { color: 'rgb(168 85 247 / 0.6)', label: '~', name: 'Vol shift' },
+  annotation: { color: 'rgb(59 130 246 / 0.85)', label: '◆', name: 'Path event' },
+  peak_equity: { color: 'rgb(34 197 94 / 0.9)', label: '▲', name: 'Peak' },
+  trough_equity: { color: 'rgb(239 68 68 / 0.9)', label: '▼', name: 'Trough' },
 };
 
 export function StressChart({
   simulated,
   actual,
   drawdown,
-  notional: _notional,
+  notional,
   events,
   startingEquity,
   flavor: _flavor,
 }: Props) {
-  if (simulated.length === 0) {
-    return <p className="text-sm text-ink-muted py-12 text-center">No simulation data.</p>;
-  }
-  const n = simulated.length;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(W_DEFAULT);
+  const [hoverDay, setHoverDay] = useState<number | null>(null);
+
+  // Responsive: track parent width so the SVG scales 1:1 to its container.
+  // Avoids the blurry-at-large-widths problem from a fixed viewBox.
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const el = containerRef.current;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w && Math.abs(w - width) > 0.5) setWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width]);
+
+  const W = Math.max(width, 320);
   const innerW = W - PAD.left - PAD.right;
+  const n = simulated.length;
 
-  // Rescale actual curve to the simulation timeline. If actual has more
-  // points than simulated, we downsample linearly; if fewer, we stretch.
-  const actualResampled: number[] | null = (() => {
-    if (!actual || actual.length === 0) return null;
-    if (actual.length === n) return actual;
-    const out = new Array(n);
-    for (let i = 0; i < n; i++) {
-      const srcIdx = (i / (n - 1 || 1)) * (actual.length - 1);
-      const a = Math.floor(srcIdx);
-      const b = Math.min(a + 1, actual.length - 1);
-      const t = srcIdx - a;
-      out[i] = actual[a]! * (1 - t) + actual[b]! * t;
+  // Heavy compute: paths, scales, ticks, event positions. Re-derives only
+  // when the underlying data or container width changes. Pointer hover
+  // doesn't invalidate any of this.
+  const layout = useMemo(() => {
+    if (n === 0) return null;
+
+    // Rescale actual curve to the simulation timeline.
+    let actualResampled: number[] | null = null;
+    if (actual && actual.length > 0) {
+      if (actual.length === n) {
+        actualResampled = actual;
+      } else {
+        const out = new Array<number>(n);
+        for (let i = 0; i < n; i++) {
+          const srcIdx = (i / (n - 1 || 1)) * (actual.length - 1);
+          const a = Math.floor(srcIdx);
+          const b = Math.min(a + 1, actual.length - 1);
+          const t = srcIdx - a;
+          out[i] = actual[a]! * (1 - t) + actual[b]! * t;
+        }
+        actualResampled = out;
+      }
     }
-    return out;
-  })();
 
-  // Equity panel domain — include the trader's actual curve so both are visible.
-  const equityValues = [
-    ...simulated,
-    ...(actualResampled ?? []),
-    startingEquity,
-  ];
-  const eqMin = Math.min(...equityValues);
-  const eqMax = Math.max(...equityValues);
-  const eqPad = (eqMax - eqMin) * 0.08 || startingEquity * 0.02;
-  const eqLo = eqMin - eqPad;
-  const eqHi = eqMax + eqPad;
-  const eqRange = eqHi - eqLo || 1;
+    const equityValues = [
+      ...simulated,
+      ...(actualResampled ?? []),
+      startingEquity,
+    ];
+    const eqMin = Math.min(...equityValues);
+    const eqMax = Math.max(...equityValues);
+    const eqPad = (eqMax - eqMin) * 0.08 || startingEquity * 0.02;
+    const eqLo = eqMin - eqPad;
+    const eqHi = eqMax + eqPad;
+    const eqRange = eqHi - eqLo || 1;
 
-  // Drawdown panel domain — fixed [0, max(0.30, observed max)] for legibility.
-  const ddMax = Math.max(0.30, ...drawdown);
+    const ddMax = Math.max(0.30, ...drawdown);
 
-  const x = (i: number) => PAD.left + (i / (n - 1 || 1)) * innerW;
-  const yEq = (v: number) =>
-    PAD.top + H_EQUITY - ((v - eqLo) / eqRange) * H_EQUITY;
-  const yDd = (v: number) =>
-    PAD.top + H_EQUITY + H_GAP + (v / ddMax) * H_DD;
+    const x = (i: number) => PAD.left + (i / (n - 1 || 1)) * innerW;
+    const yEq = (v: number) =>
+      PAD.top + H_EQUITY - ((v - eqLo) / eqRange) * H_EQUITY;
+    const yDd = (v: number) => PAD.top + H_EQUITY + H_GAP + (v / ddMax) * H_DD;
 
-  const path = (vals: number[]) =>
-    vals
-      .map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${yEq(v).toFixed(1)}`)
+    const buildPath = (vals: number[]) =>
+      vals
+        .map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${yEq(v).toFixed(1)}`)
+        .join(' ');
+
+    const simPath = buildPath(simulated);
+    const actualPath = actualResampled ? buildPath(actualResampled) : null;
+    const ddPath = drawdown
+      .map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${yDd(v).toFixed(1)}`)
       .join(' ');
 
-  const ddPath = drawdown
-    .map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${yDd(v).toFixed(1)}`)
-    .join(' ');
+    const tickCount = 4;
+    const eqTicks = Array.from({ length: tickCount + 1 }, (_, i) => {
+      const v = eqLo + (i / tickCount) * eqRange;
+      return { v, y: yEq(v) };
+    });
+    const baselineY = yEq(startingEquity);
 
-  // Equity panel ticks: 5 evenly-spaced labels.
-  const tickCount = 4;
-  const eqTicks = Array.from({ length: tickCount + 1 }, (_, i) => {
-    const v = eqLo + (i / tickCount) * eqRange;
-    return { v, y: yEq(v) };
-  });
-  const baselineY = yEq(startingEquity);
+    // Index event markers by their day so the hover layer can find what
+    // fired on the hovered day in O(1).
+    const visibleEvents = events.filter(
+      (e) => VISIBLE_KINDS.has(e.kind) && e.day > 0 && e.day < n,
+    );
+    const eventsByDay = new Map<number, Event[]>();
+    for (const e of visibleEvents) {
+      const list = eventsByDay.get(e.day) ?? [];
+      list.push(e);
+      eventsByDay.set(e.day, list);
+    }
 
-  const visibleEvents = events.filter((e) => VISIBLE_KINDS.has(e.kind) && e.day > 0 && e.day < n);
+    // Precompute x positions for binary search on hover.
+    const xs = simulated.map((_, i) => x(i));
+
+    return {
+      actualResampled,
+      simPath,
+      actualPath,
+      ddPath,
+      eqTicks,
+      baselineY,
+      ddMax,
+      x,
+      yEq,
+      yDd,
+      xs,
+      visibleEvents,
+      eventsByDay,
+    };
+  }, [actual, drawdown, events, n, simulated, startingEquity, innerW]);
+
+  // Pointer → nearest day-index. Binary search; cheap.
+  const onMove = useCallback(
+    (clientX: number) => {
+      if (!containerRef.current || !layout) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const userX = (px / rect.width) * W;
+      const xs = layout.xs;
+      if (xs.length === 0) return;
+      let lo = 0;
+      let hi = xs.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (xs[mid]! < userX) lo = mid;
+        else hi = mid;
+      }
+      const idx = userX - xs[lo]! < xs[hi]! - userX ? lo : hi;
+      setHoverDay(idx);
+    },
+    [layout, W],
+  );
+
+  if (n === 0 || !layout) {
+    return <p className="text-sm text-ink-muted py-12 text-center">No simulation data.</p>;
+  }
+
+  const lastDay = n - 1;
+  const hoverActive = hoverDay !== null && hoverDay >= 0 && hoverDay < n;
+  const hoverX = hoverActive ? layout.xs[hoverDay!]! : 0;
+  const hoverSimY = hoverActive ? layout.yEq(simulated[hoverDay!]!) : 0;
+  const hoverActualY =
+    hoverActive && layout.actualResampled
+      ? layout.yEq(layout.actualResampled[hoverDay!]!)
+      : null;
+  const hoverDdY = hoverActive ? layout.yDd(drawdown[hoverDay!] ?? 0) : 0;
 
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H + PAD.top + PAD.bottom}`}
-      className="w-full h-auto block"
-      role="img"
-      aria-label="Stress simulation chart with policy equity, drawdown, and event markers."
+    <div
+      ref={containerRef}
+      className="relative select-none"
+      onMouseMove={(e) => onMove(e.clientX)}
+      onMouseLeave={() => setHoverDay(null)}
+      onTouchMove={(e) => {
+        const t = e.touches[0];
+        if (t) onMove(t.clientX);
+      }}
+      onTouchEnd={() => setHoverDay(null)}
     >
-      {/* Equity panel — grid */}
-      {eqTicks.map((t, i) => (
-        <g key={`eq-tick-${i}`}>
-          <line
-            x1={PAD.left}
-            x2={W - PAD.right}
-            y1={t.y}
-            y2={t.y}
-            stroke="currentColor"
-            strokeOpacity="0.08"
-          />
-          <text
-            x={PAD.left - 8}
-            y={t.y + 4}
-            textAnchor="end"
-            fontSize="10"
-            className="fill-current"
-            opacity="0.45"
-          >
-            ${Math.round(t.v / 1000).toLocaleString()}K
-          </text>
-        </g>
-      ))}
+      <svg
+        viewBox={`0 0 ${W} ${H + PAD.top + PAD.bottom}`}
+        preserveAspectRatio="none"
+        className="w-full h-auto block"
+        role="img"
+        aria-label="Stress simulation chart with policy equity, drawdown, and event markers."
+      >
+        {/* Equity panel — grid */}
+        {layout.eqTicks.map((t, i) => (
+          <g key={`eq-tick-${i}`}>
+            <line
+              x1={PAD.left}
+              x2={W - PAD.right}
+              y1={t.y}
+              y2={t.y}
+              stroke="currentColor"
+              strokeOpacity="0.08"
+              vectorEffect="non-scaling-stroke"
+            />
+            <text
+              x={PAD.left - 8}
+              y={t.y + 4}
+              textAnchor="end"
+              fontSize="10"
+              className="fill-current"
+              opacity="0.45"
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              ${Math.round(t.v / 1000).toLocaleString()}K
+            </text>
+          </g>
+        ))}
 
-      {/* Starting-equity baseline */}
-      <line
-        x1={PAD.left}
-        x2={W - PAD.right}
-        y1={baselineY}
-        y2={baselineY}
-        stroke="currentColor"
-        strokeOpacity="0.25"
-        strokeDasharray="3 3"
-      />
+        {/* Starting-equity baseline */}
+        <line
+          x1={PAD.left}
+          x2={W - PAD.right}
+          y1={layout.baselineY}
+          y2={layout.baselineY}
+          stroke="currentColor"
+          strokeOpacity="0.25"
+          strokeDasharray="3 3"
+          vectorEffect="non-scaling-stroke"
+        />
 
-      {/* Trader's actual equity (overlay, behind simulated) */}
-      {actualResampled && (
-        <>
+        {/* Trader's actual equity (overlay, behind simulated) */}
+        {layout.actualPath && (
           <path
-            d={path(actualResampled)}
+            d={layout.actualPath}
             fill="none"
             stroke="currentColor"
             strokeOpacity="0.3"
             strokeWidth="1.5"
             strokeDasharray="4 3"
+            vectorEffect="non-scaling-stroke"
           />
-          <title>Actual recorded performance (resampled to scenario window)</title>
-        </>
-      )}
+        )}
 
-      {/* Simulated policy equity */}
-      <path
-        d={path(simulated)}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
+        {/* Simulated policy equity */}
+        <path
+          d={layout.simPath}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
 
-      {/* Event markers on the simulated line */}
-      {visibleEvents.map((e, i) => {
-        const style = EVENT_STYLES[e.kind] ?? { color: 'currentColor', label: '·' };
-        const cx = x(e.day);
-        const cy = yEq(simulated[e.day] ?? startingEquity);
-        return (
-          <g key={`evt-${i}`}>
-            <circle cx={cx} cy={cy} r="3" fill={style.color}>
-              <title>{`Day ${e.day} · ${e.kind}\n${e.reason}`}</title>
-            </circle>
+        {/* Event markers — slightly larger + halo when the crosshair lands on
+            an event day, so the user sees the marker the tooltip refers to. */}
+        {layout.visibleEvents.map((e, i) => {
+          const style = EVENT_STYLES[e.kind] ?? { color: 'currentColor', label: '·', name: e.kind };
+          const cx = layout.x(e.day);
+          const cy = layout.yEq(simulated[e.day] ?? startingEquity);
+          const highlighted = hoverActive && e.day === hoverDay;
+          return (
+            <g key={`evt-${i}`}>
+              {highlighted && (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={6.5}
+                  fill={style.color}
+                  opacity="0.18"
+                />
+              )}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={highlighted ? 4 : 3}
+                fill={style.color}
+              />
+            </g>
+          );
+        })}
+
+        {/* Axis bottom labels for the equity panel */}
+        <text
+          x={PAD.left}
+          y={H_EQUITY + PAD.top + 14}
+          fontSize="10"
+          className="fill-current"
+          opacity="0.45"
+          style={{ fontFamily: 'var(--font-mono)' }}
+        >
+          day 0
+        </text>
+        <text
+          x={W - PAD.right}
+          y={H_EQUITY + PAD.top + 14}
+          fontSize="10"
+          textAnchor="end"
+          className="fill-current"
+          opacity="0.45"
+          style={{ fontFamily: 'var(--font-mono)' }}
+        >
+          day {lastDay}
+        </text>
+
+        {/* Drawdown panel separator */}
+        <line
+          x1={PAD.left}
+          x2={W - PAD.right}
+          y1={PAD.top + H_EQUITY + H_GAP / 2}
+          y2={PAD.top + H_EQUITY + H_GAP / 2}
+          stroke="currentColor"
+          strokeOpacity="0.15"
+          vectorEffect="non-scaling-stroke"
+        />
+
+        {/* Drawdown panel axis */}
+        <text
+          x={PAD.left - 8}
+          y={PAD.top + H_EQUITY + H_GAP + 4}
+          textAnchor="end"
+          fontSize="9"
+          className="fill-current"
+          opacity="0.45"
+          style={{ fontFamily: 'var(--font-mono)' }}
+        >
+          0%
+        </text>
+        <text
+          x={PAD.left - 8}
+          y={PAD.top + H_EQUITY + H_GAP + H_DD + 4}
+          textAnchor="end"
+          fontSize="9"
+          className="fill-current"
+          opacity="0.45"
+          style={{ fontFamily: 'var(--font-mono)' }}
+        >
+          -{Math.round(layout.ddMax * 100)}%
+        </text>
+
+        {/* Drawdown fill + line */}
+        <path
+          d={`${layout.ddPath} L${layout.x(lastDay).toFixed(1)},${PAD.top + H_EQUITY + H_GAP} L${PAD.left},${PAD.top + H_EQUITY + H_GAP} Z`}
+          fill="rgb(239 68 68 / 0.18)"
+        />
+        <path
+          d={layout.ddPath}
+          fill="none"
+          stroke="rgb(239 68 68)"
+          strokeOpacity="0.8"
+          strokeWidth="1.2"
+          vectorEffect="non-scaling-stroke"
+        />
+
+        {/* Panel labels */}
+        <text
+          x={PAD.left}
+          y={PAD.top - 2}
+          fontSize="10"
+          className="fill-current"
+          opacity="0.55"
+          fontWeight="500"
+        >
+          EQUITY · simulated policy {layout.actualResampled ? '· vs actual (dashed)' : ''}
+        </text>
+        <text
+          x={PAD.left}
+          y={PAD.top + H_EQUITY + H_GAP - 2}
+          fontSize="10"
+          className="fill-current"
+          opacity="0.55"
+          fontWeight="500"
+        >
+          DRAWDOWN
+        </text>
+
+        {/* Hover crosshair — spans both panels so the user can read both at once. */}
+        {hoverActive && (
+          <g>
+            <line
+              x1={hoverX}
+              x2={hoverX}
+              y1={PAD.top}
+              y2={PAD.top + H_EQUITY + H_GAP + H_DD}
+              stroke="currentColor"
+              strokeOpacity="0.4"
+              strokeDasharray="3 3"
+              vectorEffect="non-scaling-stroke"
+            />
+            {/* Simulated curve dot */}
+            <circle
+              cx={hoverX}
+              cy={hoverSimY}
+              r={4}
+              fill="currentColor"
+              stroke="rgba(0,0,0,0.4)"
+              strokeWidth={1.5}
+              vectorEffect="non-scaling-stroke"
+            />
+            {/* Actual curve dot, if present */}
+            {hoverActualY !== null && (
+              <circle
+                cx={hoverX}
+                cy={hoverActualY}
+                r={3.5}
+                fill="currentColor"
+                fillOpacity={0.45}
+                stroke="rgba(0,0,0,0.4)"
+                strokeWidth={1.2}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            {/* Drawdown panel dot */}
+            <circle
+              cx={hoverX}
+              cy={hoverDdY}
+              r={3.5}
+              fill="rgb(239 68 68)"
+              stroke="rgba(0,0,0,0.4)"
+              strokeWidth={1.2}
+              vectorEffect="non-scaling-stroke"
+            />
           </g>
-        );
-      })}
+        )}
+      </svg>
 
-      {/* Equity panel axis labels */}
-      <text x={PAD.left} y={H_EQUITY + PAD.top + 14} fontSize="10" className="fill-current" opacity="0.45">
-        day 0
-      </text>
-      <text
-        x={W - PAD.right}
-        y={H_EQUITY + PAD.top + 14}
-        fontSize="10"
-        textAnchor="end"
-        className="fill-current"
-        opacity="0.45"
-      >
-        day {n - 1}
-      </text>
+      {/* HTML tooltip layer — positioned in container pixel space so it
+          doesn't get squashed by the SVG's preserveAspectRatio="none". */}
+      {hoverActive && (
+        <StressTooltip
+          containerWidth={width || W}
+          ratio={hoverX / W}
+          day={hoverDay!}
+          simEquity={simulated[hoverDay!]!}
+          actualEquity={layout.actualResampled ? layout.actualResampled[hoverDay!]! : null}
+          startingEquity={startingEquity}
+          drawdownPct={drawdown[hoverDay!] ?? 0}
+          notional={notional ? notional[hoverDay!] ?? 0 : null}
+          events={layout.eventsByDay.get(hoverDay!) ?? []}
+        />
+      )}
+    </div>
+  );
+}
 
-      {/* Drawdown panel separator */}
-      <line
-        x1={PAD.left}
-        x2={W - PAD.right}
-        y1={PAD.top + H_EQUITY + H_GAP / 2}
-        y2={PAD.top + H_EQUITY + H_GAP / 2}
-        stroke="currentColor"
-        strokeOpacity="0.15"
-      />
+function StressTooltip({
+  containerWidth,
+  ratio,
+  day,
+  simEquity,
+  actualEquity,
+  startingEquity,
+  drawdownPct,
+  notional,
+  events,
+}: {
+  containerWidth: number;
+  ratio: number;
+  day: number;
+  simEquity: number;
+  actualEquity: number | null;
+  startingEquity: number;
+  drawdownPct: number;
+  notional: number | null;
+  events: Event[];
+}) {
+  const x = ratio * containerWidth;
+  const TOOLTIP_W = 220;
+  const flip = x > containerWidth - TOOLTIP_W - 16;
+  const left = flip
+    ? Math.max(8, x - TOOLTIP_W - 12)
+    : Math.min(containerWidth - TOOLTIP_W - 8, x + 12);
 
-      {/* Drawdown panel — axis */}
-      <text
-        x={PAD.left - 8}
-        y={PAD.top + H_EQUITY + H_GAP + 4}
-        textAnchor="end"
-        fontSize="9"
-        className="fill-current"
-        opacity="0.45"
-      >
-        0%
-      </text>
-      <text
-        x={PAD.left - 8}
-        y={PAD.top + H_EQUITY + H_GAP + H_DD + 4}
-        textAnchor="end"
-        fontSize="9"
-        className="fill-current"
-        opacity="0.45"
-      >
-        -{Math.round(ddMax * 100)}%
-      </text>
+  const simReturn = (simEquity - startingEquity) / startingEquity;
+  const simPositive = simReturn >= 0;
 
-      {/* Drawdown fill */}
-      <path
-        d={`${ddPath} L${x(n - 1).toFixed(1)},${PAD.top + H_EQUITY + H_GAP} L${PAD.left},${PAD.top + H_EQUITY + H_GAP} Z`}
-        fill="rgb(239 68 68 / 0.18)"
-      />
-      <path d={ddPath} fill="none" stroke="rgb(239 68 68)" strokeOpacity="0.8" strokeWidth="1.2" />
-
-      {/* Panel labels */}
-      <text x={PAD.left} y={PAD.top - 2} fontSize="10" className="fill-current" opacity="0.55" fontWeight="500">
-        EQUITY · simulated policy {actualResampled ? '· vs actual (dashed)' : ''}
-      </text>
-      <text
-        x={PAD.left}
-        y={PAD.top + H_EQUITY + H_GAP - 2}
-        fontSize="10"
-        className="fill-current"
-        opacity="0.55"
-        fontWeight="500"
-      >
-        DRAWDOWN
-      </text>
-    </svg>
+  return (
+    <div
+      className="pointer-events-none absolute top-3 z-10 rounded-md border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-sm"
+      style={{ left, width: TOOLTIP_W }}
+    >
+      <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">
+        Day {day}
+      </p>
+      <div className="mt-1.5 space-y-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-ink-subtle text-[11px]">Policy</span>
+          <span className="nums font-semibold text-ink text-sm">
+            ${Math.round(simEquity).toLocaleString()}
+          </span>
+        </div>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-ink-subtle text-[11px]">vs start</span>
+          <span
+            className={
+              'nums text-[11px] ' +
+              (simPositive ? 'text-success' : 'text-danger')
+            }
+          >
+            {simPositive ? '+' : ''}
+            {(simReturn * 100).toFixed(2)}%
+          </span>
+        </div>
+        {actualEquity !== null && (
+          <div className="flex items-baseline justify-between gap-2 pt-1 border-t border-line">
+            <span className="text-ink-subtle text-[11px]">Actual</span>
+            <span className="nums text-ink-muted text-[12px]">
+              ${Math.round(actualEquity).toLocaleString()}
+            </span>
+          </div>
+        )}
+        <div className="flex items-baseline justify-between gap-2 pt-1 border-t border-line">
+          <span className="text-ink-subtle text-[11px]">Drawdown</span>
+          <span
+            className={
+              'nums text-[11px] ' +
+              (drawdownPct > 0.001 ? 'text-danger' : 'text-ink-muted')
+            }
+          >
+            {drawdownPct > 0.001 ? '-' : ''}
+            {(drawdownPct * 100).toFixed(2)}%
+          </span>
+        </div>
+        {notional !== null && notional > 0 && (
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-ink-subtle text-[11px]">Open notional</span>
+            <span className="nums text-ink-muted text-[11px]">
+              ${Math.round(notional).toLocaleString()}
+            </span>
+          </div>
+        )}
+      </div>
+      {events.length > 0 && (
+        <div className="mt-2 pt-2 border-t border-line space-y-1.5">
+          {events.map((e, i) => {
+            const style = EVENT_STYLES[e.kind] ?? {
+              color: 'currentColor',
+              label: '·',
+              name: e.kind,
+            };
+            return (
+              <div key={i} className="flex items-start gap-1.5">
+                <span
+                  aria-hidden
+                  className="inline-block w-1.5 h-1.5 rounded-full mt-1 shrink-0"
+                  style={{ background: style.color }}
+                />
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider text-ink-subtle font-medium">
+                    {style.name}
+                  </p>
+                  <p className="text-[11px] text-ink-muted leading-snug mt-0.5">
+                    {e.reason}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

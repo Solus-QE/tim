@@ -6,7 +6,10 @@ import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-li
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
-  displayName: z.string().min(1).max(120),
+  displayName: z
+    .string()
+    .transform((v) => v.trim())
+    .pipe(z.string().min(1, 'Display name is required').max(120)),
   accreditedSelfDeclared: z.boolean(),
 });
 

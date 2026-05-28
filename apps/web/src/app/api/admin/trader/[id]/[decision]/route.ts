@@ -5,6 +5,9 @@ import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-li
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const VALID_DECISIONS = new Set(['approve', 'reject']);
+// Prisma cuids are `c` + 24 alphanumerics. Tighten to that shape so a
+// malformed id can't reach the DB layer even via an unconstrained route param.
+const CUID_RE = /^c[a-z0-9]{20,30}$/;
 
 const RL = { limit: 60, windowMs: 60_000 } as const;
 
@@ -27,6 +30,9 @@ export async function POST(
 
   if (!VALID_DECISIONS.has(decision)) {
     return NextResponse.json({ ok: false, error: 'Invalid decision.' }, { status: 400 });
+  }
+  if (!CUID_RE.test(id)) {
+    return NextResponse.json({ ok: false, error: 'Invalid trader id.' }, { status: 400 });
   }
 
   const trader = await prisma.traderProfile.findUnique({ where: { id } });

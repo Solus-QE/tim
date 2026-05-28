@@ -35,6 +35,7 @@ from engine.stress import (
     decide_action,
     derive_dna,
     derive_trailing_metrics,
+    evaluate_panel,
     get_path,
     list_paths,
     simulate,
@@ -170,6 +171,10 @@ class RunResponse(BaseModel):
     trader_actual_total_return: float
     narrative: str
     generated_at: datetime
+    # Investor Persona Lens: multi-archetype verdict on the same result.
+    # MiroFish-inspired multi-agent reading of the simulation. Deterministic,
+    # cached implicitly because the underlying StressResult is cached.
+    personas: dict[str, Any]
 
 
 @router.post("/run", response_model=RunResponse)
@@ -235,6 +240,7 @@ def run_stress(body: RunRequest) -> RunResponse:
                 trader_actual_total_return=trader_actual_return,
                 narrative=str(existing.results_json.get("narrative", "")),
                 generated_at=_ensure_aware(existing.generated_at),
+                personas=evaluate_panel(existing.results_json).to_dict(),
             )
 
         # No cache hit — derive DNA, run sim, persist.
@@ -274,6 +280,7 @@ def run_stress(body: RunRequest) -> RunResponse:
         session.add(report)
         session.commit()
 
+        result_dict = result.to_dict()
         return RunResponse(
             report_id=report.id,
             cached=False,
@@ -281,11 +288,12 @@ def run_stress(body: RunRequest) -> RunResponse:
             chain_root=chain_root,
             regime_id=body.regime_id,
             days=result.days,
-            results=result.to_dict(),
+            results=result_dict,
             trader_actual_curve=trader_actual,
             trader_actual_total_return=trader_actual_return,
             narrative=result.narrative,
             generated_at=_ensure_aware(now),
+            personas=evaluate_panel(result_dict).to_dict(),
         )
 
 

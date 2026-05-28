@@ -63,6 +63,15 @@ Then if you're touching code:
 - Phase 3: trade mirroring simulation (engine `/mirror/{slug}` + web
   `/dashboard/mirror`), Subscribe action, admin role + queue at
   `/admin/traders`, default new traders to `pending_verification`.
+- Phase 5a (partial): Stress Lab — StrategyDNA + curated regimes +
+  deterministic behavioral simulator + cached `stress_reports`. Plus
+  **Investor Persona Lens**: four deterministic archetypes (Capital
+  Preserver, Growth Seeker, Risk-Parity Allocator, Regime Skeptic)
+  render verdicts on the same cached `StressResult`. Surfaced as a
+  panel on `/t/[slug]/stress`. The spread itself is the headline; a
+  split is never presented as a recommendation. MiroFish-adjacent —
+  multi-agent *reading* of a shared world state, all deterministic,
+  no LLM. Lives in `apps/engine/engine/stress/personas.py`.
 
 ## Conventions to follow
 

@@ -426,7 +426,7 @@ Storage: each report is <100 KB. 1000 traders × 10 regimes = 1 GB. Trivial.
 
 ## Phasing
 
-**5a — behavioral only (the YC-pitch version).** DNA extraction + 5 curated regimes + behavioral simulator + per-trader stress page + cached report storage. 2–3 weeks of focused work after Phase 4 ships.
+**5a — behavioral only (the YC-pitch version).** DNA extraction + 5 curated regimes + behavioral simulator + per-trader stress page + cached report storage. **Shipped.** Plus: Investor Persona Lens — four deterministic investor archetypes (Capital Preserver, Growth Seeker, Risk-Parity Allocator, Regime Skeptic) read the same cached report and emit a verdict each. The panel's *spread* is rendered as the headline signal; we never present a split as a recommendation. MiroFish-adjacent (multi-agent reading of one world state) but deterministic and financial.
 
 **5b — agentic backend, adversarial agents, custom regime builder.** Once we have real users running 5a, decide whether 5b is worth the LLM spend. Likely yes for premium tier, no for everyone.
 

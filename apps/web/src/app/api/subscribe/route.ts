@@ -5,9 +5,21 @@ import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-li
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 
 const Body = z.object({
-  email: z.string().email().max(254),
+  // Trim + lowercase before validation so we never write two rows that differ
+  // only in surrounding whitespace, and so the unique-index does its job.
+  email: z
+    .string()
+    .transform((v) => v.trim().toLowerCase())
+    .pipe(z.string().email().max(254)),
   persona: z.enum(['trader', 'investor', 'both']),
-  source: z.string().max(64).optional(),
+  // Constrain source to a small safe alphabet so a malicious caller can't
+  // smuggle CSV-formula characters into the admin CSV export. The
+  // export route also defangs them, but defending at both ends is cheap.
+  source: z
+    .string()
+    .max(64)
+    .regex(/^[a-zA-Z0-9._\-: ]*$/, 'source contains disallowed characters')
+    .optional(),
 });
 
 // 5 subscribes / minute / IP — much more than a real signer needs.
@@ -41,11 +53,12 @@ export async function POST(req: Request) {
 
   // Upsert: if they're already subscribed, update their persona/source so
   // the latest declared interest wins. We do not error on duplicates.
+  // (zod already normalized the email to trimmed-lowercase.)
   try {
     await prisma.emailSubscription.upsert({
-      where: { email: email.toLowerCase() },
+      where: { email },
       create: {
-        email: email.toLowerCase(),
+        email,
         persona,
         source: source ?? null,
       },

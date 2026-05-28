@@ -69,6 +69,33 @@ class Settings(BaseSettings):
     )
 
 
+_DEV_FALLBACK_SECRET = "dev_only_replace_me"
+
+
+def _is_production() -> bool:
+    """True when the engine is running in a production deployment.
+
+    We accept either PYTHON_ENV=production or APP_ENV=production so the
+    same setting works whether the operator templates it from FastAPI
+    convention or Next-style convention.
+    """
+    import os
+
+    for var in ("PYTHON_ENV", "APP_ENV", "ENVIRONMENT"):
+        if os.environ.get(var, "").lower() == "production":
+            return True
+    return False
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]
+    s = Settings()  # type: ignore[call-arg]
+    # Fail fast in production if the shared secret was never customised.
+    # Without this guard, any caller who knew the public default value
+    # could call /chain/build and /ibkr/import.
+    if s.engine_shared_secret == _DEV_FALLBACK_SECRET and _is_production():
+        raise RuntimeError(
+            "ENGINE_SHARED_SECRET must be set in production. "
+            'Generate one with: python -c "import secrets; print(secrets.token_hex(32))"'
+        )
+    return s
