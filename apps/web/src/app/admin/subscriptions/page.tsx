@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { AdminNav } from '@/components/admin-nav';
 import { Button } from '@/components/ui/button';
 
 export const metadata: Metadata = {
@@ -54,6 +55,7 @@ export default async function AdminSubscriptionsPage({
   return (
     <>
       <SiteHeader />
+      <AdminNav active="subscriptions" />
       <main className="flex-1">
         <header className="border-b border-ink/10">
           <div className="container-wide py-8">

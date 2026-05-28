@@ -29,6 +29,12 @@ export async function SiteHeader() {
                     Traders
                   </Link>
                   <Link
+                    href="/admin/investors"
+                    className="text-ink-muted hover:text-ink transition-colors"
+                  >
+                    Investors
+                  </Link>
+                  <Link
                     href="/admin/subscriptions"
                     className="text-ink-muted hover:text-ink transition-colors"
                   >

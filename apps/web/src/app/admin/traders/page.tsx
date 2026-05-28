@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { AdminNav } from '@/components/admin-nav';
 import { AdminTraderRow } from '@/components/admin-trader-row';
 import { fmtPct, fmtPctUnsigned, fmtRatio } from '@/lib/utils';
 
@@ -32,6 +33,7 @@ export default async function AdminTradersPage() {
   return (
     <>
       <SiteHeader />
+      <AdminNav active="traders" />
       <main className="flex-1">
         <header className="border-b border-ink/10">
           <div className="container-wide py-8">
@@ -65,6 +67,7 @@ export default async function AdminTradersPage() {
                       <th className="text-right p-3">Max DD</th>
                       <th className="text-right p-3">Trades</th>
                       <th className="text-left p-3">Root hash</th>
+                      <th className="text-left p-3">Detail</th>
                       <th className="text-right p-3">Actions</th>
                     </tr>
                   </thead>
@@ -118,6 +121,7 @@ export default async function AdminTradersPage() {
                       <th className="text-right p-3">Sharpe</th>
                       <th className="text-right p-3">Max DD</th>
                       <th className="text-right p-3">Trades</th>
+                      <th className="text-right p-3">Detail</th>
                       <th className="text-right p-3">Profile</th>
                     </tr>
                   </thead>
@@ -153,10 +157,18 @@ export default async function AdminTradersPage() {
                         </td>
                         <td className="p-3 text-right">
                           <Link
+                            href={`/admin/traders/${t.id}` as `/admin/traders/${string}`}
+                            className="text-xs text-accent hover:underline"
+                          >
+                            View →
+                          </Link>
+                        </td>
+                        <td className="p-3 text-right">
+                          <Link
                             href={`/t/${t.publicSlug}`}
                             className="text-accent hover:underline"
                           >
-                            View →
+                            Profile →
                           </Link>
                         </td>
                       </tr>

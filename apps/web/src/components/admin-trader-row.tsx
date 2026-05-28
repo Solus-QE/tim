@@ -78,6 +78,14 @@ export function AdminTraderRow({
       <td className="p-3 nums text-xs text-ink-subtle">
         {rootHash ? shortHash(rootHash, 8, 6) : '—'}
       </td>
+      <td className="p-3">
+        <Link
+          href={`/admin/traders/${id}` as `/admin/traders/${string}`}
+          className="text-xs text-accent hover:underline"
+        >
+          View →
+        </Link>
+      </td>
       <td className="p-3 text-right">
         <div className="flex justify-end gap-2">
           <Button
