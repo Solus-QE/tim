@@ -6,6 +6,9 @@ export type MirrorEquityPoint = {
   at: string;
   trader_equity: number;
   investor_equity: number;
+  /** Investor equity after the high-watermark performance fee. Optional so
+   *  callers that don't compute fees can omit it (the line is hidden). */
+  investor_equity_net?: number;
 };
 
 type Props = {
@@ -18,11 +21,12 @@ type Props = {
 const PAD = { top: 16, right: 16, bottom: 32, left: 56 };
 
 /**
- * Side-by-side equity overlay (trader vs investor mirror).
+ * Side-by-side equity overlay (trader vs investor mirror, gross and net-of-fee).
  *
- * Both series plot in return % so a $50K investor account and a $100K trader
- * account overlay perfectly. Crosshair shows both series' values at the
- * hovered date. Identical interaction model to PerformanceChart.
+ * All series plot in return % so a $50K investor account and a $100K trader
+ * account overlay perfectly. When the points carry `investor_equity_net`, a
+ * third dimmed/dotted line shows the investor return after the high-watermark
+ * performance fee. Crosshair shows each series' value at the hovered date.
  */
 export function MirrorEquityChart({
   points,
@@ -50,74 +54,100 @@ export function MirrorEquityChart({
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
 
-  const { traderPath, investorPath, xs, traderYs, investorYs, ticks, dateTicks, zeroY, traderReturns, investorReturns } =
-    useMemo(() => {
-      if (points.length === 0) {
-        return {
-          traderPath: '',
-          investorPath: '',
-          xs: [],
-          traderYs: [],
-          investorYs: [],
-          ticks: [],
-          dateTicks: [],
-          zeroY: PAD.top + innerH / 2,
-          traderReturns: [],
-          investorReturns: [],
-        };
-      }
-
-      const traderReturns = points.map(
-        (p) => (p.trader_equity - traderStartingEquity) / traderStartingEquity,
-      );
-      const investorReturns = points.map(
-        (p) => (p.investor_equity - investorAllocation) / investorAllocation,
-      );
-      const all = [0, ...traderReturns, ...investorReturns];
-      const lo = Math.min(...all);
-      const hi = Math.max(...all);
-      const pad = Math.max((hi - lo) * 0.08, 0.001);
-      const yLo = lo - pad;
-      const yHi = hi + pad;
-      const range = yHi - yLo || 1;
-
-      const xs = points.map((_, i) =>
-        PAD.left + (i / Math.max(points.length - 1, 1)) * innerW,
-      );
-      const y = (v: number) => PAD.top + innerH - ((v - yLo) / range) * innerH;
-      const traderYs = traderReturns.map(y);
-      const investorYs = investorReturns.map(y);
-
-      const toPath = (ys: number[]) =>
-        ys.map((yi, i) => `${i === 0 ? 'M' : 'L'}${xs[i]!.toFixed(2)} ${yi.toFixed(2)}`).join(' ');
-
-      const tickCount = 4;
-      const ticks = Array.from({ length: tickCount + 1 }, (_, i) => {
-        const v = yLo + (i / tickCount) * range;
-        return { value: v, y: y(v) };
-      });
-
-      const dateIdxs = [0, Math.floor((points.length - 1) / 2), points.length - 1].filter(
-        (v, i, a) => a.indexOf(v) === i,
-      );
-      const dateTicks = dateIdxs.map((i) => ({
-        label: formatDateShort(points[i]!.at),
-        x: xs[i]!,
-      }));
-
+  const {
+    traderPath,
+    investorPath,
+    netPath,
+    hasNet,
+    xs,
+    traderYs,
+    investorYs,
+    netYs,
+    ticks,
+    dateTicks,
+    zeroY,
+    traderReturns,
+    investorReturns,
+    netReturns,
+  } = useMemo(() => {
+    if (points.length === 0) {
       return {
-        traderPath: toPath(traderYs),
-        investorPath: toPath(investorYs),
-        xs,
-        traderYs,
-        investorYs,
-        ticks,
-        dateTicks,
-        zeroY: y(0),
-        traderReturns,
-        investorReturns,
+        traderPath: '',
+        investorPath: '',
+        netPath: '',
+        hasNet: false,
+        xs: [],
+        traderYs: [],
+        investorYs: [],
+        netYs: [],
+        ticks: [],
+        dateTicks: [],
+        zeroY: PAD.top + innerH / 2,
+        traderReturns: [],
+        investorReturns: [],
+        netReturns: [],
       };
-    }, [points, traderStartingEquity, investorAllocation, innerW, innerH]);
+    }
+
+    const traderReturns = points.map(
+      (p) => (p.trader_equity - traderStartingEquity) / traderStartingEquity,
+    );
+    const investorReturns = points.map(
+      (p) => (p.investor_equity - investorAllocation) / investorAllocation,
+    );
+    const hasNet = points.every((p) => typeof p.investor_equity_net === 'number');
+    const netReturns = hasNet
+      ? points.map((p) => (p.investor_equity_net! - investorAllocation) / investorAllocation)
+      : [];
+
+    const all = [0, ...traderReturns, ...investorReturns, ...netReturns];
+    const lo = Math.min(...all);
+    const hi = Math.max(...all);
+    const pad = Math.max((hi - lo) * 0.08, 0.001);
+    const yLo = lo - pad;
+    const yHi = hi + pad;
+    const range = yHi - yLo || 1;
+
+    const xs = points.map((_, i) => PAD.left + (i / Math.max(points.length - 1, 1)) * innerW);
+    const y = (v: number) => PAD.top + innerH - ((v - yLo) / range) * innerH;
+    const traderYs = traderReturns.map(y);
+    const investorYs = investorReturns.map(y);
+    const netYs = netReturns.map(y);
+
+    const toPath = (ys: number[]) =>
+      ys.map((yi, i) => `${i === 0 ? 'M' : 'L'}${xs[i]!.toFixed(2)} ${yi.toFixed(2)}`).join(' ');
+
+    const tickCount = 4;
+    const ticks = Array.from({ length: tickCount + 1 }, (_, i) => {
+      const v = yLo + (i / tickCount) * range;
+      return { value: v, y: y(v) };
+    });
+
+    const dateIdxs = [0, Math.floor((points.length - 1) / 2), points.length - 1].filter(
+      (v, i, a) => a.indexOf(v) === i,
+    );
+    const dateTicks = dateIdxs.map((i) => ({
+      label: formatDateShort(points[i]!.at),
+      x: xs[i]!,
+    }));
+
+    return {
+      traderPath: toPath(traderYs),
+      investorPath: toPath(investorYs),
+      netPath: hasNet ? toPath(netYs) : '',
+      hasNet,
+      xs,
+      traderYs,
+      investorYs,
+      netYs,
+      ticks,
+      dateTicks,
+      zeroY: y(0),
+      traderReturns,
+      investorReturns,
+      netReturns,
+    };
+  }, [points, traderStartingEquity, investorAllocation, innerW, innerH]);
 
   const onMove = useCallback(
     (clientX: number) => {
@@ -144,6 +174,7 @@ export function MirrorEquityChart({
           date: formatDateLong(points[hoverIdx]!.at),
           trader: traderReturns[hoverIdx]!,
           investor: investorReturns[hoverIdx]!,
+          net: hasNet ? netReturns[hoverIdx]! : null,
         }
       : null;
 
@@ -165,7 +196,7 @@ export function MirrorEquityChart({
         preserveAspectRatio="none"
         className="w-full h-full block"
         role="img"
-        aria-label="Trader vs investor equity"
+        aria-label="Trader vs investor equity, gross and net of performance fee"
       >
         {/* Gridlines + y-axis labels (return %) */}
         {ticks.map((t, i) => (
@@ -212,7 +243,7 @@ export function MirrorEquityChart({
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
-        {/* Investor (sage, dashed) */}
+        {/* Investor gross (sage, dashed) */}
         <path
           d={investorPath}
           fill="none"
@@ -223,6 +254,20 @@ export function MirrorEquityChart({
           strokeDasharray="3 3"
           vectorEffect="non-scaling-stroke"
         />
+        {/* Investor net of performance fee (sage, dimmed + finely dotted) */}
+        {hasNet && (
+          <path
+            d={netPath}
+            fill="none"
+            stroke="#A8B89A"
+            strokeWidth={1.5}
+            strokeOpacity={0.5}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            strokeDasharray="1 4"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
 
         {/* X-axis date labels */}
         {dateTicks.map((t, i) => (
@@ -268,6 +313,18 @@ export function MirrorEquityChart({
               strokeWidth={2}
               vectorEffect="non-scaling-stroke"
             />
+            {hasNet && netYs[hoverIdx] !== undefined && (
+              <circle
+                cx={xs[hoverIdx]!}
+                cy={netYs[hoverIdx]!}
+                r={3}
+                fill="#A8B89A"
+                fillOpacity={0.5}
+                stroke="#0E0D0B"
+                strokeWidth={2}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
           </g>
         )}
       </svg>
@@ -282,12 +339,22 @@ export function MirrorEquityChart({
           <span
             className="inline-block h-[2px] w-5"
             style={{
-              background:
-                'repeating-linear-gradient(90deg, #A8B89A 0 3px, transparent 3px 6px)',
+              background: 'repeating-linear-gradient(90deg, #A8B89A 0 3px, transparent 3px 6px)',
             }}
           />
           Your mirror
         </span>
+        {hasNet && (
+          <span className="inline-flex items-center gap-2">
+            <span
+              className="inline-block h-[2px] w-5 opacity-50"
+              style={{
+                background: 'repeating-linear-gradient(90deg, #A8B89A 0 1px, transparent 1px 5px)',
+              }}
+            />
+            After fee
+          </span>
+        )}
       </div>
 
       {/* Tooltip */}
@@ -298,6 +365,7 @@ export function MirrorEquityChart({
           date={tooltip.date}
           trader={tooltip.trader}
           investor={tooltip.investor}
+          net={tooltip.net}
         />
       )}
     </div>
@@ -310,12 +378,14 @@ function MirrorTooltip({
   date,
   trader,
   investor,
+  net,
 }: {
   containerWidth: number;
   ratio: number;
   date: string;
   trader: number;
   investor: number;
+  net: number | null;
 }) {
   const x = ratio * containerWidth;
   const W = 180;
@@ -326,9 +396,7 @@ function MirrorTooltip({
       className="pointer-events-none absolute top-3 z-10 rounded-md border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2 text-xs"
       style={{ left, width: W }}
     >
-      <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">
-        {date}
-      </p>
+      <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">{date}</p>
       <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5">
         <span className="text-ink-subtle text-[11px]">Trader</span>
         <span
@@ -350,6 +418,20 @@ function MirrorTooltip({
           {investor >= 0 ? '+' : ''}
           {(investor * 100).toFixed(2)}%
         </span>
+        {net !== null && (
+          <>
+            <span className="text-ink-subtle text-[11px]">After fee</span>
+            <span
+              className={
+                'nums text-right text-[12px] font-medium ' +
+                (net >= 0 ? 'text-success/80' : 'text-danger/80')
+              }
+            >
+              {net >= 0 ? '+' : ''}
+              {(net * 100).toFixed(2)}%
+            </span>
+          </>
+        )}
       </div>
     </div>
   );

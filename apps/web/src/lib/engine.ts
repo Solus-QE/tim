@@ -111,6 +111,12 @@ export type MirrorReplayResponse = {
   total_return: string;
   total_pnl_investor: string;
   trader_total_return: string;
+  // High-watermark performance fee (simulated, display-only).
+  performance_fee_share: string;
+  total_performance_fee: string;
+  net_ending_equity: string;
+  net_total_return: string;
+  effective_fee_rate: string;
   trades: Array<{
     chain_index: number;
     instrument: string;
@@ -126,6 +132,8 @@ export type MirrorReplayResponse = {
     trader_equity: string;
     investor_equity: string;
     cumulative_pnl_investor: string;
+    investor_equity_net: string;
+    high_watermark: string;
   }>;
 };
 

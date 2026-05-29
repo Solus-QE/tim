@@ -92,13 +92,19 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
         at: p.at,
         trader_equity: Number(p.trader_equity),
         investor_equity: Number(p.investor_equity),
+        investor_equity_net: Number(p.investor_equity_net),
       }))
     : [];
 
   const investorReturn = replay ? Number(replay.total_return) : 0;
-  const investorPnl = replay ? Number(replay.total_pnl_investor) : 0;
   const endingEquity = replay ? Number(replay.ending_investor_equity) : allocation;
   const mirrorRatio = replay ? Number(replay.mirror_ratio) : 0;
+  // High-watermark performance fee (simulated, display-only).
+  const feeShare = replay ? Number(replay.performance_fee_share) : 0;
+  const totalFee = replay ? Number(replay.total_performance_fee) : 0;
+  const netEndingEquity = replay ? Number(replay.net_ending_equity) : allocation;
+  const netReturn = replay ? Number(replay.net_total_return) : 0;
+  const effectiveFeeRate = replay ? Number(replay.effective_fee_rate) : 0;
 
   return (
     <>
@@ -152,10 +158,47 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
           <>
             <section>
               <div className="container-wide py-8 grid gap-6 md:grid-cols-4">
-                <Stat label="Total return" value={fmtPct(investorReturn)} positive={investorReturn >= 0} large />
-                <Stat label="PnL" value={fmtUsd(investorPnl)} positive={investorPnl >= 0} large />
-                <Stat label="Ending equity" value={fmtUsd(endingEquity)} large />
+                <Stat label="Gross return" value={fmtPct(investorReturn)} positive={investorReturn >= 0} large />
+                <Stat label="Net return (after fee)" value={fmtPct(netReturn)} positive={netReturn >= 0} large />
+                <Stat label="Performance fee" value={fmtUsd(totalFee)} large />
                 <Stat label="Trades mirrored" value={replay.trades.length.toLocaleString()} large />
+              </div>
+            </section>
+
+            <section className="border-t border-ink/10">
+              <div className="container-wide py-8">
+                <h2 className="text-xl font-semibold tracking-tight">After the performance fee</h2>
+                <p className="text-sm text-ink-muted mt-1 mb-4 max-w-2xl">
+                  Simulated high-watermark performance fee at the trader&apos;s{' '}
+                  {(feeShare * 100).toFixed(0)}% rate. The fee applies only to profit above your
+                  account&apos;s prior high &mdash; on a high-watermark basis you never pay twice
+                  for the same gain, and you pay nothing on losses or while recovering toward a
+                  prior peak. Display only; no money moves pre-license.
+                </p>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <FeeStat
+                    label="Gross (before fee)"
+                    primary={fmtUsd(endingEquity)}
+                    secondary={`${fmtPct(investorReturn)} return`}
+                    tone={investorReturn >= 0 ? 'pos' : 'neg'}
+                  />
+                  <FeeStat
+                    label="Performance fee"
+                    primary={`−${fmtUsd(totalFee)}`}
+                    secondary={
+                      effectiveFeeRate > 0
+                        ? `${(effectiveFeeRate * 100).toFixed(1)}% of gross profit`
+                        : 'no profit to charge'
+                    }
+                    tone="fee"
+                  />
+                  <FeeStat
+                    label="Net to you (after fee)"
+                    primary={fmtUsd(netEndingEquity)}
+                    secondary={`${fmtPct(netReturn)} return`}
+                    tone={netReturn >= 0 ? 'pos' : 'neg'}
+                  />
+                </div>
               </div>
             </section>
 
@@ -165,8 +208,9 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
                   <CardHeader>
                     <CardTitle>Side-by-side equity curve</CardTitle>
                     <p className="text-sm text-ink-muted">
-                      Both lines plot in return % so they overlay exactly. Trader&apos;s
-                      curve in deep blue, your mirrored account in green-dashed.
+                      All series plot in return %, so they overlay exactly: the trader in brass,
+                      your mirrored account dashed, and your return after the performance fee in
+                      the dotted line.
                     </p>
                   </CardHeader>
                   <CardContent>
@@ -287,6 +331,27 @@ function Stat({
       <p className={`mt-1 ${large ? 'text-2xl' : 'text-lg'} font-semibold nums ${valueCls}`}>
         {value}
       </p>
+    </div>
+  );
+}
+
+function FeeStat({
+  label,
+  primary,
+  secondary,
+  tone,
+}: {
+  label: string;
+  primary: string;
+  secondary: string;
+  tone: 'pos' | 'neg' | 'fee';
+}) {
+  const cls = tone === 'pos' ? 'text-success' : tone === 'neg' ? 'text-danger' : 'text-ink';
+  return (
+    <div className="rounded-lg border border-ink/10 bg-canvas p-4">
+      <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
+      <p className={`mt-1 text-2xl font-semibold nums ${cls}`}>{primary}</p>
+      <p className="mt-0.5 text-xs text-ink-subtle nums">{secondary}</p>
     </div>
   );
 }

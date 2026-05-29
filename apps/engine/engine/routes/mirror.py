@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from engine.db import TradeRow, TraderProfileRow, get_session
-from engine.mirror import replay_for_investor
+from engine.mirror import high_watermark_fee, replay_for_investor
 from engine.routes._rate_limit import rate_limit
 from engine.verification.hash_chain import Trade, TradeSide
 
@@ -64,6 +64,10 @@ class MirrorPointOut(BaseModel):
     trader_equity: Decimal
     investor_equity: Decimal
     cumulative_pnl_investor: Decimal
+    # Investor equity after the high-watermark performance fee, and the
+    # running high-watermark the fee is assessed against.
+    investor_equity_net: Decimal
+    high_watermark: Decimal
 
 
 class MirrorReplayResponse(BaseModel):
@@ -75,6 +79,12 @@ class MirrorReplayResponse(BaseModel):
     total_return: Decimal
     total_pnl_investor: Decimal
     trader_total_return: Decimal
+    # High-watermark performance fee (simulated, display-only — no money moves).
+    performance_fee_share: Decimal
+    total_performance_fee: Decimal
+    net_ending_equity: Decimal
+    net_total_return: Decimal
+    effective_fee_rate: Decimal
     trades: list[MirrorTradeOut]
     curve: list[MirrorPointOut]
 
@@ -129,8 +139,18 @@ def mirror_replay(
             .all()
         )
         trades = [_trade_row_to_domain(r) for r in rows]
+        # Capture the fee rate inside the session — ORM attributes expire on
+        # commit, so reading it after the `with` block would raise.
+        fee_share = trader.performance_fee_share
 
     replay = replay_for_investor(trades, Decimal(str(allocation_usd)))
+    # Project the high-watermark performance fee over the investor's gross
+    # equity curve. Display only; the chain and the mirror are unchanged.
+    fee = high_watermark_fee(
+        [p.investor_equity for p in replay.curve],
+        fee_share=fee_share,
+        starting_equity=replay.allocation_usd,
+    )
 
     return MirrorReplayResponse(
         trader_slug=trader_slug,
@@ -141,6 +161,11 @@ def mirror_replay(
         total_return=replay.total_return,
         total_pnl_investor=replay.total_pnl_investor,
         trader_total_return=replay.trader_total_return,
+        performance_fee_share=fee.fee_share,
+        total_performance_fee=fee.total_fee,
+        net_ending_equity=fee.net_ending_equity,
+        net_total_return=fee.net_return,
+        effective_fee_rate=fee.effective_fee_rate,
         trades=[
             MirrorTradeOut(
                 chain_index=t.chain_index,
@@ -160,7 +185,9 @@ def mirror_replay(
                 trader_equity=p.trader_equity,
                 investor_equity=p.investor_equity,
                 cumulative_pnl_investor=p.cumulative_pnl_investor,
+                investor_equity_net=fp.net_equity,
+                high_watermark=fp.high_watermark,
             )
-            for p in replay.curve
+            for p, fp in zip(replay.curve, fee.points, strict=True)
         ],
     )

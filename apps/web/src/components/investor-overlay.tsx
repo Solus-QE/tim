@@ -11,19 +11,26 @@
  * and the honest framing is "this is your dollars on the same simulated path,"
  * not a separate simulation.
  *
- * Surfaces the numbers an allocator actually weighs: projected ending balance,
- * the worst dollar drawdown from peak, and the lowest the account would have
- * sat — all in their own money.
+ * We also project the trader's high-watermark performance fee over the scaled
+ * curve (display only) so the allocator sees gross vs after-fee. The fee math
+ * mirrors the engine's authoritative version — see lib/performance-fee.ts.
+ *
+ * Surfaces the numbers an allocator actually weighs: projected ending balance
+ * (gross and after-fee), the performance fee, the worst dollar drawdown from
+ * peak, and the lowest the account would have sat — all in their own money.
  */
 
 import { useMemo, useState } from 'react';
 import { fmtPct, fmtPctUnsigned, fmtUsd } from '@/lib/utils';
+import { highWatermarkFee } from '@/lib/performance-fee';
 
 type Props = {
   /** Simulated policy equity curve (USD, on the sim's starting equity). */
   equityCurve: number[];
   /** The sim's starting equity (USD) the curve is denominated in. */
   startingEquity: number;
+  /** Trader's performance-fee share (e.g. 0.20). Applied high-watermark. */
+  feeShare: number;
   regimeName: string;
 };
 
@@ -31,7 +38,7 @@ const PRESETS = [25_000, 50_000, 100_000, 250_000];
 const MIN_ALLOC = 1_000;
 const MAX_ALLOC = 100_000_000;
 
-export function InvestorOverlay({ equityCurve, startingEquity, regimeName }: Props) {
+export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeName }: Props) {
   const [allocation, setAllocation] = useState(50_000);
 
   const scaled = useMemo(() => {
@@ -53,10 +60,13 @@ export function InvestorOverlay({ equityCurve, startingEquity, regimeName }: Pro
     if (curve.length > 0) ending = curve[curve.length - 1]!;
 
     const totalReturn = allocation > 0 ? ending / allocation - 1 : 0;
-    return { curve, ending, lowest, maxDrawdownUsd, maxDrawdownPct, totalReturn };
-  }, [allocation, equityCurve, startingEquity]);
+    // High-watermark performance fee over the scaled curve (display only).
+    const fee = highWatermarkFee(curve, feeShare, allocation);
+    return { curve, ending, lowest, maxDrawdownUsd, maxDrawdownPct, totalReturn, fee };
+  }, [allocation, equityCurve, startingEquity, feeShare]);
 
   const profit = scaled.ending - allocation;
+  const netProfit = scaled.fee.netEnding - allocation;
 
   return (
     <div>
@@ -100,14 +110,29 @@ export function InvestorOverlay({ equityCurve, startingEquity, regimeName }: Pro
         </label>
       </div>
 
-      {/* Scaled metrics */}
-      <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-px bg-line border border-line">
+      {/* Scaled metrics: gross → fee → net, plus path risk. */}
+      <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-px bg-line border border-line">
         <OverlayMetric label="Allocation" value={fmtUsd(allocation)} />
         <OverlayMetric
-          label="Projected ending balance"
+          label="Ending (before fee)"
           value={fmtUsd(scaled.ending)}
           sub={`${profit >= 0 ? '+' : ''}${fmtUsd(profit)} · ${fmtPct(scaled.totalReturn)}`}
           tone={profit >= 0 ? 'positive' : 'negative'}
+        />
+        <OverlayMetric
+          label="Performance fee"
+          value={`−${fmtUsd(scaled.fee.totalFee)}`}
+          sub={
+            scaled.fee.effectiveFeeRate > 0
+              ? `${(scaled.fee.effectiveFeeRate * 100).toFixed(1)}% of profit`
+              : `${(feeShare * 100).toFixed(0)}% rate · no profit`
+          }
+        />
+        <OverlayMetric
+          label="Net to you (after fee)"
+          value={fmtUsd(scaled.fee.netEnding)}
+          sub={`${netProfit >= 0 ? '+' : ''}${fmtUsd(netProfit)} · ${fmtPct(scaled.fee.netReturn)}`}
+          tone={netProfit >= 0 ? 'positive' : 'negative'}
         />
         <OverlayMetric
           label="Max drawdown"
@@ -123,16 +148,19 @@ export function InvestorOverlay({ equityCurve, startingEquity, regimeName }: Pro
         />
       </div>
 
-      {/* Scaled sparkline */}
+      {/* Scaled sparkline: gross path + dimmed after-fee path. */}
       <div className="mt-4 rounded-md border border-line bg-canvas-card p-3">
-        <Sparkline curve={scaled.curve} allocation={allocation} />
+        <Sparkline curve={scaled.curve} netCurve={scaled.fee.netCurve} allocation={allocation} />
       </div>
 
       <p className="mt-3 text-xs text-ink-subtle italic leading-relaxed">
         Your dollars on the same simulated {regimeName} path — a linear scaling of
         the policy curve, not a separate simulation. Mirroring is exactly
         proportional, so the percentage path is identical at every allocation;
-        only the dollar figures change. Behavioral simulation, not investment advice.
+        only the dollar figures change. After-fee figures apply this trader&apos;s{' '}
+        {(feeShare * 100).toFixed(0)}% performance fee on a high-watermark basis
+        (you never pay twice for the same gain). Display only; behavioral
+        simulation, not investment advice.
       </p>
     </div>
   );
@@ -164,25 +192,36 @@ function OverlayMetric({
   );
 }
 
-/** Minimal sparkline of the scaled equity curve with an allocation baseline. */
-function Sparkline({ curve, allocation }: { curve: number[]; allocation: number }) {
+/** Sparkline of the scaled equity curve (gross + dimmed after-fee) with an
+ *  allocation baseline. */
+function Sparkline({
+  curve,
+  netCurve,
+  allocation,
+}: {
+  curve: number[];
+  netCurve: number[];
+  allocation: number;
+}) {
   const W = 600;
   const H = 56;
   const pad = 4;
   if (curve.length < 2) {
     return <div className="h-14" aria-hidden />;
   }
-  const lo = Math.min(...curve, allocation);
-  const hi = Math.max(...curve, allocation);
+  const lo = Math.min(...curve, ...netCurve, allocation);
+  const hi = Math.max(...curve, ...netCurve, allocation);
   const range = hi - lo || 1;
   const x = (i: number) => pad + (i / (curve.length - 1)) * (W - 2 * pad);
   const y = (v: number) => pad + (H - 2 * pad) - ((v - lo) / range) * (H - 2 * pad);
-  const d = curve
-    .map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
-    .join(' ');
+  const toPath = (c: number[]) =>
+    c.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const d = toPath(curve);
+  const dNet = toPath(netCurve);
   const baselineY = y(allocation);
   const ending = curve[curve.length - 1]!;
   const up = ending >= allocation;
+  const stroke = up ? 'rgb(22 163 74)' : 'rgb(220 38 38)';
 
   return (
     <svg
@@ -190,7 +229,7 @@ function Sparkline({ curve, allocation }: { curve: number[]; allocation: number 
       preserveAspectRatio="none"
       className="w-full h-14 block"
       role="img"
-      aria-label="Scaled equity sparkline with the starting-allocation baseline."
+      aria-label="Scaled equity sparkline (gross and after-fee) with the starting-allocation baseline."
     >
       <line
         x1={pad}
@@ -202,10 +241,23 @@ function Sparkline({ curve, allocation }: { curve: number[]; allocation: number 
         strokeDasharray="3 3"
         vectorEffect="non-scaling-stroke"
       />
+      {/* After-fee path (dimmed, finely dotted) */}
+      <path
+        d={dNet}
+        fill="none"
+        stroke={stroke}
+        strokeOpacity="0.45"
+        strokeWidth="1.5"
+        strokeDasharray="1 3"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+      {/* Gross path */}
       <path
         d={d}
         fill="none"
-        stroke={up ? 'rgb(22 163 74)' : 'rgb(220 38 38)'}
+        stroke={stroke}
         strokeOpacity="0.9"
         strokeWidth="1.5"
         strokeLinejoin="round"

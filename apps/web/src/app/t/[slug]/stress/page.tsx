@@ -371,6 +371,7 @@ export default async function StressPage({
                     <InvestorOverlay
                       equityCurve={runResult.results.equity_curve}
                       startingEquity={100_000}
+                      feeShare={Number(trader.performanceFeeShare)}
                       regimeName={activeRegime?.name ?? 'this'}
                     />
                   </div>

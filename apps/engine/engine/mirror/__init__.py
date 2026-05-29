@@ -11,6 +11,7 @@ difference being that live execution submits real orders instead of
 projecting hypothetical ones.
 """
 
+from .fees import FeePoint, PerformanceFeeResult, high_watermark_fee
 from .replay import (
     MirrorPoint,
     MirrorReplay,
@@ -18,4 +19,12 @@ from .replay import (
     replay_for_investor,
 )
 
-__all__ = ["MirrorPoint", "MirrorReplay", "MirrorTrade", "replay_for_investor"]
+__all__ = [
+    "FeePoint",
+    "MirrorPoint",
+    "MirrorReplay",
+    "MirrorTrade",
+    "PerformanceFeeResult",
+    "high_watermark_fee",
+    "replay_for_investor",
+]
