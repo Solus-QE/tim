@@ -1,0 +1,151 @@
+# tim — Codebase map
+
+Last updated: 2026-05-29.
+
+> **Purpose:** the file-level "where does X live" map. When you come back to
+> this repo cold, read this instead of re-scanning the tree. `architecture.md`
+> is the *shape and why*; this is the *where*. Keep it current when you add or
+> move a feature.
+
+## Top level
+
+| Path | What |
+|---|---|
+| `apps/web/` | Next.js 15 app (App Router, TS). User-facing surfaces + all DB writes. |
+| `apps/engine/` | Python 3.12 FastAPI engine. Hash chain, mirror, IBKR, Stress Lab. |
+| `packages/db/` | Prisma schema (source of truth) + Prisma client singleton. |
+| `infra/` | `docker-compose.yml` — local Postgres 16. |
+| `scripts/` | `setup.mjs` (the `pnpm setup` one-shot). |
+| `docs/` | This map, architecture, security, stress-lab, regulatory, competitive, yc-pitch, ibkr-setup. |
+| `.claude/skills/` | Workflow skills (add-api-route, change-db-schema, add-stress-regime, verify-engine-page). |
+| `.env` (untracked) | Shared by web + engine. `.env.example` documents every var. |
+
+## packages/db
+
+| Path | What |
+|---|---|
+| `prisma/schema.prisma` | **Source of truth** for the schema + migrations. 13 models (see architecture.md data model). |
+| `src/client.ts` | Prisma client singleton via `globalThis` (avoids dev hot-reload connection storms). |
+| `src/index.ts` | Re-exports the client + generated types as `@tim/db`. |
+
+## apps/engine (Python)
+
+| Path | What |
+|---|---|
+| `engine/main.py` | FastAPI app factory: body-size cap middleware, CORS allow-list, router includes. `run()` binds :8000. |
+| `engine/config.py` | `get_settings()` (pydantic-settings); reads root `.env`; prod fail-fast on dev engine secret; IBKR backend config. |
+| `engine/verification/hash_chain.py` | **Load-bearing.** `canonical_repr`, `hash_trade`, `build_chain`, `verify_chain`, `merkle_root`. Version tag `tim/v1`. |
+| `engine/verification/anchor.py` | OpenTimestamps wrapper (anchor a chain root to Bitcoin; flag-gated by `OTS_ANCHORING_ENABLED`). |
+| `engine/mirror/replay.py` | `replay_for_investor(trades, allocation_usd, …)`. FIFO; investor PnL = trader PnL × ratio (exactly linear). |
+| `engine/analytics/performance.py` | Equity curve + Sharpe/Sortino/max-DD/win-rate metrics over a chain. |
+| `engine/stress/dna.py` | `derive_dna(trades, slug, chain_root)` → `StrategyDNA` (behavior fingerprint, JSONB-stored). |
+| `engine/stress/paths.py` | The 6 regime factories + `_REGISTRY`; `list_paths()`, `get_path()`. Add regimes here. |
+| `engine/stress/policy.py` | `BehaviorPolicy.from_dna()`, `decide_action()` (6-step decision tree), `derive_trailing_metrics()`. |
+| `engine/stress/simulator.py` | `simulate(dna, path)` → `StressResult`. Calibration constants (alpha decay, slippage, SIM_START_EQUITY). |
+| `engine/stress/personas.py` | Investor Persona Lens — 4 deterministic archetypes reading a `StressResult`. |
+| `engine/ibkr/client.py` | `MockIBKRClient` (default, no creds) + `SandboxIBKRClient` (lazy `ib_async`, readonly TWS/Gateway). |
+| `engine/db/models.py` | **SQLAlchemy mirror** of `schema.prisma`. Hand-kept in sync. |
+| `engine/db/session.py` | `get_session()` context manager (the single committer). |
+| `engine/tools/seed_mock_trader.py` | `pnpm seed:trader` — seeds demo traders + chain + anchor. |
+
+### Engine routes (`engine/routes/`) → HTTP surface
+
+| File | Endpoint(s) | Auth |
+|---|---|---|
+| `health.py` | `GET /health` | public |
+| `verification.py` | `GET /verify/{slug}` | public, read-only |
+| `chain.py` | `POST /chain/build` | shared secret |
+| `mirror.py` | `GET /mirror/{slug}` | public, read-only |
+| `ibkr.py` | `POST /ibkr/import` | shared secret |
+| `stress.py` | `GET /stress/regimes`, `POST /stress/{run,compare,interview}` | public, rate-limited |
+| `_auth.py` | `require_engine_secret()` — constant-time `Bearer` check | (helper) |
+| `_rate_limit.py` | `rate_limit(request, bucket=, limit=, window_s=)` | (helper) |
+
+`stress.py` also holds the shared cache/persist helpers `_resolve_dna_row` and
+`_get_or_run_report` (used by both `/run` and `/compare`) and
+`_ensure_regimes_seeded`.
+
+### Engine tests (`apps/engine/tests/`, run by `pnpm test`)
+
+`test_hash_chain.py` (the chain invariants — must always pass),
+`test_anchor.py`, `test_performance.py`, `test_mirror.py`,
+`test_ibkr_client.py`, `test_chain_route.py`, `test_personas.py`,
+`test_stress_compare.py`, `test_config_guards.py` (prod secret fail-fast),
+`test_route_security.py`. The engine CI job runs **without Postgres**, so the
+DB-touching route paths are only exercised by running the app live.
+
+## apps/web (Next.js)
+
+### Pages (`src/app/`)
+
+| Route | File | What |
+|---|---|---|
+| `/` | `(marketing)/page.tsx` | Landing + waitlist capture. |
+| `/how-it-works` | `(marketing)/how-it-works/page.tsx` | SMA / sub-advisor / fee explainer. |
+| `/marketplace` | `marketplace/page.tsx` | Trader directory. |
+| `/leaderboard` | `leaderboard/page.tsx` | Ranked traders. |
+| `/t/[slug]` | `t/[slug]/page.tsx` | **Public trader profile** (verification + metrics + equity curve). |
+| `/t/[slug]/stress` | `t/[slug]/stress/page.tsx` | Single-regime Stress Lab + persona lens + investor-$ overlay. |
+| `/t/[slug]/stress/compare` | `t/[slug]/stress/compare/page.tsx` | Multi-regime overlay + ranked matrix. |
+| `/verify/[slug]` | `verify/[slug]/page.tsx` | Independent chain re-verification view. |
+| `/dashboard` | `dashboard/page.tsx` | Signed-in home. |
+| `/dashboard/mirror[/...]` | `dashboard/mirror/…` | Mirror simulation dashboards. |
+| `/dashboard/{trader,investor}/onboarding` | `dashboard/*/onboarding/page.tsx` | Onboarding flows. |
+| `/admin/…` | `admin/{traders,investors,subscriptions}/…` | Admin queue + management (guarded by `requireAdmin`). |
+| `/sign-in`, `/sign-in/verify` | `sign-in/…` | Magic-link sign-in. |
+| `/loi/[id]` | `loi/[id]/page.tsx` | Letter-of-intent view/sign. |
+| `/about`, `/press`, `/legal/regulatory`, `/legal/security` | static pages | — |
+| infra | `layout.tsx`, `error.tsx` (hides stack traces), `not-found.tsx`, `sitemap.ts`, `robots.ts`, `opengraph-image.tsx` | — |
+
+### API routes (`src/app/api/`) — see the **add-api-route** skill
+
+| Path | Purpose |
+|---|---|
+| `auth/sign-in`, `auth/sign-out`, `auth/magic-link`, `auth/magic-link/redeem` | Auth flows. |
+| `trader/onboard`, `trader/ibkr-preview` | Trader onboarding (IBKR-only; server re-fetch). |
+| `investor` | Investor profile upsert. |
+| `intent`, `intent/activate`, `intent/withdraw`, `intent/loi` | Allocation intents + LOI lifecycle. |
+| `watchlist` | Investor watchlist toggle. |
+| `subscribe` | Waitlist email capture. |
+| `verify/[slug]` | Web proxy to engine verify. |
+| `admin/trader/[id]/[decision]`, `admin/investor/[id]/[decision]` | Approve/reject (writes `admin_audit`). |
+| `admin/users/[id]`, `admin/subscriptions/export` | Admin user delete; CSV export (formula-defanged). |
+| `healthz` | Web liveness. |
+
+### lib (`src/lib/`)
+
+| File | What |
+|---|---|
+| `auth.ts` | Session cookies: `getSession`, `requireSession`, `requireAdmin`, `setSessionCookie`, `upsertUser`. |
+| `magic-link.ts` | `issueMagicLinkToken`, `consumeMagicLinkToken` (single-use), `deliverMagicLink` (Resend→webhook→console). |
+| `auth-secret.ts` | Central `AUTH_SECRET` resolver (≥32 chars in prod). |
+| `csrf.ts` | `isSameOrigin`, `originRejectedResponse`. |
+| `rate-limit.ts` | `rateLimit`, `clientIdFromRequest`, `rateLimitResponse`. |
+| `route-guards.ts` | Pure predicates: `isLikelyCuid`, `safeFilenameFromSlug`, `directSignInAllowed`, admin guards. |
+| `engine.ts` | **The only engine client.** Typed wrappers + per-call timeouts + shared-secret header. |
+| `db.ts` | Re-exports the Prisma singleton from `@tim/db`. |
+| `traders.ts`, `derived-metrics.ts` | Trader queries + client-side metric helpers. |
+| `utils.ts` | `cn()` etc. |
+
+### Components (`src/components/`)
+
+Domain: `trader-card`, `verification-badge`, `performance-chart`,
+`instrument-breakdown`, `mirror-equity-chart`, `stress-chart`,
+`stress-compare-chart`, `investor-overlay`, `express-interest`,
+`watch-button`, forms (`sign-in-form`, `investor-onboarding-form`,
+`trader-onboarding-form`, `loi-sign-form`, `waitlist-form`), chrome
+(`site-header`, `site-footer`, `admin-nav`, `admin-*-row`,
+`admin-delete-user-button`). Primitives: `ui/{button,input,card}`.
+
+### Web tests (`apps/web/tests/`, run by `pnpm test`)
+
+`route-guards.test.mjs`, `admin-guards.test.mjs`, `auth-session.test.mjs`
+(`node:test` + `tsx`). They test the pure guards from `lib/route-guards.ts`
+and the session pack/unpack, because the routes themselves need a live DB.
+
+## Running locally
+
+`pnpm dev` runs web (:3000) + engine, but the engine dev script binds **:8000**
+while `.env` points web at **:8765** — engine-backed pages silently error until
+reconciled. See the **verify-engine-page** skill. `pnpm typecheck`, `pnpm test`
+before pushing.

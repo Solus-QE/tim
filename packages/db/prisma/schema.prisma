@@ -23,12 +23,14 @@ enum UserRole {
   admin
 }
 
-/// Auth identities. Linked 1:1 with Clerk; we don't store passwords.
+/// Auth identities. We don't store passwords; identity is the email. The
+/// `clerkId` column is vestigial — a synthetic `email:<addr>` value kept from
+/// the original Clerk design (now just a unique key). See docs/architecture.md.
 /// A single user can wear multiple hats (trader + investor) via separate
 /// profile rows; the `role` column captures their *primary* persona.
 model User {
   id        String   @id @default(cuid())
-  clerkId   String   @unique
+  clerkId   String   @unique // vestigial; synthetic "email:<addr>", not a live Clerk link
   email     String   @unique
   role      UserRole
   createdAt DateTime @default(now()) @db.Timestamptz(6)

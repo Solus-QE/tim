@@ -22,23 +22,36 @@ In order, ideally:
 1. **[`docs/roadmap.md`](docs/roadmap.md)** — the canonical plan. Phases
    0–5 including the Stress Lab spec. **This is the source of truth for
    what to build next.** If a user asks "what's the plan," this is it.
-2. [`docs/architecture.md`](docs/architecture.md) — service map, why we
-   chose two services + one DB.
-3. [`docs/regulatory.md`](docs/regulatory.md) — what we can and can't
+2. [`docs/architecture.md`](docs/architecture.md) — service map, the real
+   auth model, the engine HTTP surface, the data model, why two services +
+   one DB.
+3. [`docs/codebase-map.md`](docs/codebase-map.md) — file-level map of where
+   every feature lives. **Read this instead of re-scanning the tree when
+   you come back cold.**
+4. [`docs/regulatory.md`](docs/regulatory.md) — what we can and can't
    legally do pre-license. **Treat this as a hard constraint.**
-4. [`docs/competitive.md`](docs/competitive.md) — who else exists, why
+5. [`docs/competitive.md`](docs/competitive.md) — who else exists, why
    they aren't us. Useful when a user asks about positioning.
-5. [`docs/yc-pitch.md`](docs/yc-pitch.md) — draft application copy.
+6. [`docs/yc-pitch.md`](docs/yc-pitch.md) — draft application copy.
+
+Topic deep-dives (read when you touch that area):
+[`docs/security.md`](docs/security.md) (guards, auth, the route checklist),
+[`docs/stress-lab.md`](docs/stress-lab.md) (the behavioral simulator),
+[`docs/ibkr-setup.md`](docs/ibkr-setup.md) (sandbox setup).
 
 Then if you're touching code:
 
-6. `apps/engine/engine/verification/hash_chain.py` — the cryptographic
+7. `apps/engine/engine/verification/hash_chain.py` — the cryptographic
    core. **Load-bearing.** Every test in
    `apps/engine/tests/test_hash_chain.py` must keep passing.
-7. `apps/engine/engine/mirror/replay.py` — the trade-mirroring math.
-8. `apps/web/src/app/t/[slug]/page.tsx` — the public trader profile.
-9. `apps/web/src/app/dashboard/mirror/[traderSlug]/page.tsx` — the
+8. `apps/engine/engine/mirror/replay.py` — the trade-mirroring math.
+9. `apps/web/src/app/t/[slug]/page.tsx` — the public trader profile.
+10. `apps/web/src/app/dashboard/mirror/[traderSlug]/page.tsx` — the
    side-by-side mirror dashboard (Phase 3 centerpiece).
+
+There are also workflow skills in `.claude/skills/` (add-api-route,
+change-db-schema, add-stress-regime, verify-engine-page) that auto-surface
+for those tasks.
 
 ## What's already built (do not rebuild)
 
@@ -123,11 +136,16 @@ sandbox client always connects `readonly=True`; we never place orders.
 pnpm setup       # one-shot: copies .env, pushes schema, seeds demo traders
 pnpm dev         # web (:3000) + engine (:8000)
 pnpm typecheck   # web + db
-pnpm test        # engine pytest (currently 39 tests, all must pass)
+pnpm test        # engine pytest + web node:test — all must pass
 pnpm seed:trader -- --rebuild   # re-seed demo traders
 ```
 
 DB is local Postgres via Docker: `docker compose -f infra/docker-compose.yml up -d`.
+
+Engine port gotcha: `pnpm dev` binds the engine on :8000, but `.env` points
+web at :8765 — so verify/mirror/stress pages silently render their error
+branch until reconciled. Start the engine on the port `ENGINE_URL` names (or
+align them). See the `verify-engine-page` skill.
 
 Admin login: any email matching `ADMIN_EMAIL` in `.env` auto-promotes to
 `role=admin` on sign-in. Currently configured as `admin@tim.local`.

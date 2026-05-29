@@ -1,73 +1,84 @@
 # tim — Architecture
 
-Last updated: 2026-05-25
+Last updated: 2026-05-29.
+
+> **Keep this true.** When you add a service, change auth, add or remove an
+> engine route, or change the schema, update the relevant section here in the
+> *same commit*. A stale architecture doc is worse than none — it sends the
+> next reader (human or Claude) to re-read the whole codebase because they
+> can't trust the map. Finer-grained "where does feature X live" detail lives
+> in [codebase-map.md](codebase-map.md); this file is the shape and the *why*.
 
 ## One-paragraph summary
 
-A monorepo with two services that share one Postgres database. The Next.js
-app (`apps/web`) handles every user-facing surface: marketing, auth,
-marketplace, profiles, dashboards, billing. The Python FastAPI engine
-(`apps/engine`) handles the IBKR trading interface, cryptographic chain
-verification, and performance analytics. Splitting them lets the trade
-engine run on a stable process with its own lifecycle while the web app
-ships fast deploys.
+A monorepo with two services sharing one Postgres. The Next.js app
+(`apps/web`) owns every user-facing surface and **all database writes**:
+marketing, auth, marketplace, trader/investor profiles, dashboards, the admin
+queue, and the `/api/*` server routes that act as a BFF in front of the
+engine. The Python FastAPI engine (`apps/engine`) is mostly stateless compute:
+it builds and verifies the cryptographic hash chain, runs the trade-mirroring
+replay, imports executions from IBKR, and runs the Stress Lab behavioral
+simulator. Splitting them lets the engine run on a stable process with its own
+lifecycle while the web app ships fast deploys; sharing one Postgres avoids
+cross-database consistency problems in a financial product.
 
 ## Component diagram
 
 ```
-                                       ┌──────────────────────────┐
-       Browser  ──HTTPS──────────────► │  Vercel · Next.js (web)  │
-                                       │  - Marketing, dashboards │
-                                       │  - Auth (Clerk)          │
-                                       │  - Marketplace UI        │
-                                       │  - /api/* server routes  │
-                                       │  - Prisma → Postgres     │
-                                       └────────┬─────────────────┘
-                                                │
-                                                │ HTTPS (internal)
-                                                ▼
-                                       ┌──────────────────────────┐
-                                       │  Fly.io · Python (engine)│
-                                       │  - FastAPI               │
-                                       │  - Hash chain + anchor   │
-                                       │  - IBKR session (Phase 1)│
-                                       │  - Analytics             │
-                                       │  - SQLAlchemy → Postgres │
-                                       └────────┬─────────────────┘
-                                                │
-                                       ┌────────▼─────────────────┐
-                                       │  Postgres 16 (Neon)      │
-                                       │  - Prisma-owned schema   │
-                                       └──────────────────────────┘
+                                   ┌─────────────────────────────────────┐
+       Browser ──HTTPS───────────► │  Next.js 15 · App Router  (apps/web) │
+                                   │  - Marketing, dashboards, marketplace│
+                                   │  - Admin queue (/admin/*)            │
+                                   │  - Auth: signed-cookie sessions      │
+                                   │         + single-use magic links     │
+                                   │  - /api/* server routes (BFF)        │
+                                   │  - Prisma → Postgres (the only writer│
+                                   │    of most tables)                   │
+                                   └───────────────┬──────────────────────┘
+                                                   │ HTTPS (internal),
+                                                   │ mutating calls carry
+                                                   │ ENGINE_SHARED_SECRET
+                                                   ▼
+                                   ┌─────────────────────────────────────┐
+                                   │  Python 3.12 · FastAPI  (apps/engine)│
+                                   │  - Hash chain build + verify         │
+                                   │  - OpenTimestamps anchor (flag-gated)│
+                                   │  - Trade-mirror replay               │
+                                   │  - IBKR import (mock default)        │
+                                   │  - Stress Lab simulator + personas   │
+                                   │  - SQLAlchemy → Postgres (mirrors the│
+                                   │    Prisma schema; never migrates)    │
+                                   └───────────────┬──────────────────────┘
+                                                   │
+                                   ┌───────────────▼──────────────────────┐
+                                   │  PostgreSQL 16                        │
+                                   │  - Prisma-owned schema + migrations   │
+                                   │  - Local: Docker; deploy: Neon (plan) │
+                                   └───────────────────────────────────────┘
 
-                                       ┌──────────────────────────┐
-                                       │  External (Phase 1+)     │
-                                       │  - IBKR Client Portal    │
-                                       │  - Parallel Markets KYC  │
-                                       │  - DocuSign LOIs         │
-                                       │  - OpenTimestamps cal.   │
-                                       │  - Bitcoin (via OTS)     │
-                                       └──────────────────────────┘
+   External (current vs planned):
+     - Resend ............ magic-link email delivery        (live, optional)
+     - IBKR TWS/Gateway .. execution import via ib_async    (sandbox, optional)
+     - OpenTimestamps .... Bitcoin anchoring of chain roots (flag-gated)
+     - Parallel Markets .. accredited-investor KYC          (planned)
+     - DocuSign .......... letters of intent / IMAs         (planned)
 ```
 
 ## Why two services
 
-Three reasons:
-
-1. **The IBKR Python ecosystem is materially better.** `ib_insync` and the
-   official `ibapi` are battle-tested and well-documented. Their Node
-   equivalents are thin wrappers. For trading code, we want the better
-   ecosystem.
-2. **The engine has a different lifecycle than the web app.** When the
-   marketing copy changes, the Next.js app redeploys in seconds. We do not
-   want every UI deploy to interrupt an open IBKR socket or a running
-   batch verification.
-3. **The crypto and analytics code is Python-native.** numpy, pandas, and
+1. **The IBKR Python ecosystem is materially better.** `ib_async` (the
+   maintained successor to `ib_insync`) and the official `ibapi` are
+   battle-tested and well-documented; the Node equivalents are thin wrappers.
+   For trading code we want the better ecosystem.
+2. **The engine has a different lifecycle than the web app.** A marketing copy
+   change should redeploy the Next app in seconds without interrupting an open
+   IBKR socket or a running batch verification.
+3. **The crypto and analytics code is Python-native.** `hashlib`, numpy, and
    the OpenTimestamps client are all Python. Porting them to TS would be
    wheel-reinvention.
 
-We do not split further — auth, billing, marketplace queries, etc. all
-live in the Next app. Two services is the minimum that works; more would
+We do not split further. Auth, billing, marketplace queries, and every DB
+write live in the Next app. Two services is the minimum that works; more would
 add ops weight without proportional value.
 
 ## Why one Postgres
@@ -75,68 +86,177 @@ add ops weight without proportional value.
 Eventual consistency between two databases would be a nightmare for a
 financial product. One Postgres, two ORMs:
 
-- **Prisma** in TypeScript owns the schema and the migrations. Everything
-  in `packages/db/prisma/schema.prisma` is the source of truth.
-- **SQLAlchemy** in Python mirrors the schema in
-  `apps/engine/engine/db/models.py`. The Python service does not run
-  migrations; it only reads and writes the tables Prisma created.
+- **Prisma** (TypeScript) owns the schema and migrations.
+  `packages/db/prisma/schema.prisma` is the source of truth.
+- **SQLAlchemy** (Python) *mirrors* the schema in
+  `apps/engine/engine/db/models.py`. The Python service never runs migrations;
+  it only reads and writes tables Prisma created.
 
-When the schema changes, both files change in the same commit. There is
-no codegen pipeline because the schemas are small enough to hand-mirror
-and we want every field to be a deliberate decision in both languages.
+When the schema changes, both files change in the same commit. There is no
+codegen pipeline — the schemas are small enough to hand-mirror, and we want
+every field to be a deliberate decision in both languages. (This is exactly
+the kind of change the "change DB schema" skill exists to keep in lockstep.)
+
+## Auth & sessions
+
+There is **no external auth provider** (no Clerk, no Auth0, no NextAuth). Auth
+is custom and lives in three files under `apps/web/src/lib/`:
+
+- **`auth-secret.ts`** — central `AUTH_SECRET` resolver; required ≥32 chars in
+  production (fail-fast). Both files below import the secret from here so they
+  can't drift.
+- **`auth.ts`** — session cookies. An HMAC-SHA256-signed cookie named
+  `__Host-tim_session` in production (`tim_session` in dev so `http://localhost`
+  works). Payload is `v2.<userId>.<issuedAtMs>.<sig>`; the signature covers the
+  timestamp, so expiry can't be edited. 30-day **absolute** expiry enforced
+  both by the cookie `maxAge` and a server-side timestamp check, timing-safe
+  signature compare, the `userId` is bounded to the cuid shape before it ever
+  hits Postgres, and future-dated cookies are rejected. Exposes
+  `getSession()` / `requireSession()` / `requireAdmin()` (admin failure renders
+  404, not 403, so `/admin` is invisible to non-admins) and `upsertUser()`
+  (email is the natural key; an email matching `ADMIN_EMAIL` is auto-promoted
+  to `admin`).
+- **`magic-link.ts`** — sign-in tokens. HMAC-signed `v1.<emailB64>.<role>.<issuedAt>.<sig>`,
+  15-minute TTL, single-use (enforced in-process via a Map keyed by signature;
+  the next iteration is a `magic_link_consumed` table so it survives restarts).
+  Delivery cascade: Resend REST API (if `RESEND_API_KEY`+`MAIL_FROM`) →
+  generic webhook (if `MAGIC_LINK_WEBHOOK_URL`) → dev-console log. Production
+  **never** logs the link.
+
+**Pre-license caveat:** identity is "whoever can receive mail at this address."
+There are no passwords. That is appropriate for a waitlist + non-binding-LOI
+surface and **must be hardened before any money-moving path exists.** In prod,
+direct (non-magic-link) sign-in is locked off unless `ALLOW_DIRECT_SIGNIN=1`.
+
+> Note: `User.clerkId` is a **vestigial** column from the original Clerk-based
+> design. It is now filled with a synthetic value (`email:<addr>` for real
+> users, `demo_clerk_id_*` for seeds) purely to satisfy its `@unique`
+> constraint. The schema comment calling it "Linked 1:1 with Clerk" is stale.
+> It's a rename candidate, not a live integration.
+
+## Engine HTTP surface
+
+The engine exposes a deliberately small surface. Read-only routes are public
+(but rate-limited); **mutating routes require the `ENGINE_SHARED_SECRET`
+header**, compared in constant time (`routes/_auth.py`).
+
+| Method | Path | Purpose | Auth |
+|---|---|---|---|
+| GET  | `/health`            | Liveness/version probe                              | public |
+| GET  | `/verify/{slug}`     | Rebuild the chain from Postgres and verify it       | public, read-only |
+| POST | `/chain/build`       | (Re)build a trader's hash chain from trade rows     | **shared secret** |
+| GET  | `/mirror/{slug}`     | Trade-mirroring replay simulation                   | public, read-only |
+| POST | `/ibkr/import`       | Pull executions from IBKR (mock/sandbox backend)    | **shared secret** |
+| GET  | `/stress/regimes`    | List the curated regime library                     | public, rate-limited |
+| POST | `/stress/run`        | Run (or cache-hit) one regime + Investor Persona Lens | public, rate-limited |
+| POST | `/stress/compare`    | Run many regimes in one call, ranked + overlaid     | public, rate-limited |
+| POST | `/stress/interview`  | Ask the behavioral policy about a hypothetical day  | public, rate-limited |
+
+App setup (`engine/main.py`): an 8 MB request-body cap middleware, a CORS
+allow-list built from `ENGINE_ALLOWED_ORIGINS` (fail-closed in production), and
+`allow_credentials=False` — no cookies cross this boundary.
+
+## Security boundary (summary)
+
+The full posture lives in [security.md](security.md). The architectural
+shape:
+
+- **Web `/api/*` routes** each run: same-origin (CSRF) check → rate limit →
+  session/admin guard → Zod validation (with slug/cuid regexes) → engine calls
+  via a timeout-wrapped fetch. Admin actions write an append-only `admin_audit`
+  row in the same transaction as the change.
+- **Engine** trusts only the shared secret for mutation, fails fast in
+  production if the secret or CORS origins are unset, and caps body size.
+- Verification, mirror, and stress are all **read-only** over the chain. The
+  hash chain is never written by anything except the chain-build path.
+
+## Data model
+
+Defined once in `packages/db/prisma/schema.prisma`, mirrored in
+`apps/engine/engine/db/models.py`. Grouped by concern:
+
+- **Core:** `User` (role enum trader/investor/admin; `clerkId` vestigial — see
+  Auth above).
+- **Trader:** `TraderProfile` (status: draft → pending_verification → verified
+  / paused / rejected; `isDemoSeed`; `performanceFeeShare`), `Trade` (the
+  append-only chain — `chainIndex`, `hash`, `prevHash`, `Decimal` qty/price,
+  `ibkrExecId`), `VerificationAnchor` (OpenTimestamps proof over a chain-root
+  range), `PerformanceSnapshot` (daily derived metrics).
+- **Investor:** `InvestorProfile` (accredited status + Parallel Markets ref),
+  `WatchlistItem` (low-friction bookmark).
+- **Marketplace:** `AllocationIntent` (interest → loi_requested → loi_signed →
+  withdrawn; `active`/`closed` reserved for post-license), `LetterOfIntent`.
+- **Stress Lab:** `StrategyDNA` (behavior fingerprint, keyed by chain root),
+  `Regime` (curated market regime params), `StressReport` (cached sim result,
+  unique by `(traderId, regimeId, chainRootAtRun)`).
+- **Funnel:** `EmailSubscription` (pre-signup waitlist).
+- **Audit:** `AdminAudit` (append-only; FK-less `adminUserId` + email snapshot
+  so the trail survives user deletion).
+
+All money/quantity columns are `Decimal`, never float. The hash chain depends
+on this.
 
 ## Module map
 
+High level; for the full file-by-file map see [codebase-map.md](codebase-map.md).
+
 | Concern | Location |
 |---|---|
-| Schema | `packages/db/prisma/schema.prisma` |
-| Prisma client | `packages/db/src/client.ts` (singleton via globalThis) |
-| Verification crypto | `apps/engine/engine/verification/hash_chain.py` |
+| Schema (source of truth) | `packages/db/prisma/schema.prisma` |
+| SQLAlchemy mirror | `apps/engine/engine/db/models.py` |
+| Prisma client singleton | `packages/db/src/client.ts` |
+| Verification crypto (load-bearing) | `apps/engine/engine/verification/hash_chain.py` |
 | OpenTimestamps wrapper | `apps/engine/engine/verification/anchor.py` |
-| Performance analytics | `apps/engine/engine/analytics/performance.py` |
-| Engine HTTP surface | `apps/engine/engine/routes/` |
-| Mock-trader seed | `apps/engine/engine/tools/seed_mock_trader.py` |
-| Landing + how-it-works | `apps/web/src/app/(marketing)/` |
-| Trader profile | `apps/web/src/app/t/[slug]/page.tsx` |
-| Verification page | `apps/web/src/app/verify/[slug]/page.tsx` |
-| Subscribe API | `apps/web/src/app/api/subscribe/route.ts` |
-| UI primitives | `apps/web/src/components/ui/` |
-| Domain components | `apps/web/src/components/` (verification-badge, performance-chart, …) |
+| Trade-mirror math | `apps/engine/engine/mirror/replay.py` |
+| Stress Lab | `apps/engine/engine/stress/` (`dna`, `paths`, `policy`, `simulator`, `personas`) |
+| IBKR client (mock/sandbox) | `apps/engine/engine/ibkr/client.py` |
+| Engine HTTP routes | `apps/engine/engine/routes/` |
+| Engine config + secret guard | `apps/engine/engine/config.py` |
+| Auth (sessions, magic link, secret) | `apps/web/src/lib/{auth,magic-link,auth-secret}.ts` |
+| Engine fetch wrapper (timeouts) | `apps/web/src/lib/engine.ts` |
+| Security helpers | `apps/web/src/lib/{csrf,rate-limit,route-guards}.ts` |
+| Web BFF routes | `apps/web/src/app/api/` |
+| Public trader profile | `apps/web/src/app/t/[slug]/page.tsx` |
+| Verify page | `apps/web/src/app/verify/[slug]/page.tsx` |
+| Mirror dashboard | `apps/web/src/app/dashboard/mirror/[traderSlug]/page.tsx` |
+| Stress pages | `apps/web/src/app/t/[slug]/stress/{page,compare/page}.tsx` |
+| Admin queue | `apps/web/src/app/admin/` |
+| UI primitives / domain components | `apps/web/src/components/{ui,}/` |
 
 ## Data flow: rendering a verified trader profile
 
 1. Browser → `apps/web` → `app/t/[slug]/page.tsx` (server component).
-2. Server component:
-   a. Reads trader + latest snapshot + latest anchor from Postgres via Prisma.
-   b. Calls `engine.verifyTrader(slug)` over HTTP.
-3. Engine: re-reads the trader's trades from Postgres via SQLAlchemy,
-   rebuilds the hash chain in memory, compares to stored hashes, returns
-   a `VerifyResponse` (status + trades + root + anchor).
-4. Server component renders the page with:
-   - Trader header and strategy text (from Prisma read).
-   - Performance metrics (from the snapshot row).
-   - Equity curve (rebuilt client-side from the engine's trade list).
-   - Verification badge driven by the engine's `is_valid`.
+2. The server component reads trader + latest snapshot + latest anchor from
+   Postgres via Prisma, then calls `engine.verifyTrader(slug)` over HTTP
+   (timeout-wrapped).
+3. The engine re-reads the trader's trades via SQLAlchemy, rebuilds the hash
+   chain in memory, compares to stored hashes, and returns a `VerifyResponse`
+   (status + trades + root + anchor).
+4. The page renders the header/strategy (Prisma read), metrics (snapshot row),
+   the equity curve (rebuilt from the engine's trade list), and a verification
+   badge driven by the engine's `is_valid`.
 
-The reason verification goes through the engine instead of the web app
-reading hashes directly: it's an independent confirmation. A bug in the
-hash-chain Python is one bug. A bug we'd then have to reimplement
-identically in TS would be two bugs.
+Verification goes *through the engine* on purpose: it's an independent
+confirmation. A bug in the Python hash chain is one bug; a TS reimplementation
+we'd have to keep identical would be two.
 
 ## Deploy targets (planned)
 
 - `apps/web` → **Vercel** (preview deploys per PR, prod on `main`)
-- `apps/engine` → **Fly.io** (Dockerfile build, one machine in `iad`)
-- Postgres → **Neon** (branched per Vercel preview)
-- Redis → **Upstash** (Phase 1, for real-time IBKR trade events)
-- Background jobs → **Inngest** (Phase 1, for chain rebuild + anchor jobs)
-- Auth → **Clerk** (already integrated as scaffolding)
-- Object storage → **Cloudflare R2** (Phase 2, for signed LOIs and KYC docs)
+- `apps/engine` → **Fly.io** (Dockerfile build)
+- Postgres → **Neon** (branched per Vercel preview); local dev is Docker
+  (`infra/docker-compose.yml`)
+- Email → **Resend** (already wired for magic links)
+- Redis → **Upstash** (when the in-process rate limiter needs to be shared)
+- Background jobs → **Inngest** (chain rebuild + anchor upgrade jobs)
+- Object storage → **Cloudflare R2** (signed LOIs, KYC docs)
 
 ## What is intentionally not here yet
 
-- Real IBKR API connection (Phase 1; sandbox keys required)
-- Background job scheduling (Phase 1)
-- Email sending (Phase 2; Resend or Postmark)
-- Billing (post-license)
-- Multi-broker (Phase 7)
+- A real IBKR connection in the default path (the `mock` backend is the dev
+  default; `sandbox` requires TWS/Gateway — see `docs/ibkr-setup.md`).
+- A persisted (cross-restart) magic-link consumption table.
+- A server-side session/revocation table.
+- Background job scheduling, accredited KYC (Parallel Markets), e-signature
+  (DocuSign), billing — all post-license or later-phase.
+- Multi-broker support.

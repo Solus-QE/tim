@@ -43,10 +43,10 @@
 | Layer | Choice | Why |
 |---|---|---|
 | Web app (frontend + most backend) | **Next.js 15 App Router (TypeScript)** | Fastest stack for a B2B marketplace product. Single repo, single deploy. Server actions + React Server Components for most logic. |
-| Trade engine + verification | **Python 3.12 service (FastAPI)** | The IBKR Python ecosystem (`ib_insync`, `ibapi`) is materially better than any Node alternative. Crypto/quant libs are also Python-native. Single-purpose microservice — small surface area. |
+| Trade engine + verification | **Python 3.12 service (FastAPI)** | The IBKR Python ecosystem (`ib_async`, the maintained successor to `ib_insync`) is materially better than any Node alternative. Crypto/quant libs are also Python-native. Single-purpose microservice — small surface area. |
 | DB (primary) | **PostgreSQL 16** via Prisma (Next) + SQLAlchemy 2 (Python) | Transactional core. One schema, both services connect. |
 | Cache / real-time | **Redis** (Upstash) | Pub/sub for trade events, rate-limited queues for IBKR polls. |
-| Auth | **Clerk** | Faster than Auth0 for MVPs; great DX for a TS/Next codebase. Easy to swap later if we outgrow. |
+| Auth | **Custom signed-cookie sessions + magic links** | No external provider. HMAC-signed `__Host-` session cookies + single-use magic-link tokens (`lib/auth.ts`, `lib/magic-link.ts`, `lib/auth-secret.ts`). Clerk/Auth0 were the original plan; pre-license we only need to know who's signed in, so we built our own. See architecture.md. |
 | Accredited investor KYC | **Parallel Markets** (sandbox first) | Purpose-built for accredited verification with SEC-defensible records. |
 | E-signatures | **DocuSign** API | LOIs, Investment Management Agreements (when live). Sandbox until needed. |
 | Object storage | **Cloudflare R2** | For uploaded statements, ID docs, signed agreements. S3-API compatible, zero egress fees. |
@@ -92,7 +92,7 @@ Goal: A working repo, deployable shell, schema, and the verification engine's fi
 
 **Deliverables:**
 1. Monorepo skeleton with pnpm workspaces
-2. Next.js 15 app boots with Tailwind, shadcn/ui, Clerk-ready auth scaffolding
+2. Next.js 15 app boots with Tailwind, shadcn/ui, and custom signed-cookie + magic-link auth (no Clerk — see architecture.md)
 3. Python FastAPI service boots with health endpoint
 4. Prisma schema covering: users, trader profiles, investor profiles, trades, verification anchors, allocations (intents), accredited verifications, LOIs
 5. Shared types between TS and Python
@@ -150,7 +150,7 @@ The goal is to set a foundation that survives all subsequent phases. Concretely,
 
 ### Database schema (Prisma)
 Tables:
-- `User` — Clerk user_id + role (trader | investor | admin)
+- `User` — email + role (trader | investor | admin). (A vestigial `clerkId` column survives from the original Clerk plan, now filled with a synthetic `email:<addr>` value.)
 - `TraderProfile` — display name, bio, strategy description, IBKR account ref, status (draft|pending|verified|paused), public_slug
 - `InvestorProfile` — display name, accredited_status (unverified|pending|verified|expired), parallel_markets_id
 - `Trade` — trader_id, instrument, side, qty, price, executed_at, ibkr_exec_id, hash, prev_hash, chain_index
@@ -179,7 +179,7 @@ Tables:
 - `app/(marketing)/how-it-works/page.tsx` — explains SMA, sub-advisor model, performance fee, accredited investor requirement
 - `app/t/[slug]/page.tsx` — public trader profile rendering verified performance (with mock data marker so we never accidentally show fake data as real post-launch)
 - `app/api/subscribe/route.ts` — POST email + persona → DB
-- Clerk middleware in place but routes are public for now
+- Auth via signed-cookie sessions resolved per request (`getSession` / `requireSession` / `requireAdmin`); no middleware-based provider. Public pages need no session.
 
 ### Python engine
 - FastAPI app with `/health`, `/verify/{trader_id}`, `/anchor` endpoints
@@ -246,7 +246,7 @@ These are the files whose content matters most; everything else is conventional 
 |---|---|
 | OpenTimestamps client requires network access during dev | Make anchoring an explicit step; verification works offline. Tests use a fixture proof. |
 | Next.js + Python sharing one DB causes migration coordination headaches | Prisma owns the schema; the Python service is read-mostly. Migrations always run from Next; Python regenerates SQLAlchemy models from the live schema. |
-| Clerk free tier limits | Fine for MVP. We'll exceed it only when we have real users, which is a good problem. |
+| Magic-link single-use is in-process (lost on restart) | Fine for a single-instance pre-launch deploy; promote to a `magic_link_consumed` table before scaling horizontally. |
 | Windows path issues in monorepo tooling | `pnpm` and `uv` handle this well. We test on the user's actual Windows env. |
 | User accidentally believes seeded mock data is real | Mock profile is clearly marked `DEMO — NOT A REAL TRADER` in UI and in URL slug. |
 
