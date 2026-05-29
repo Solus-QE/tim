@@ -29,6 +29,7 @@ const TIMEOUTS_MS = {
   mirror: 5_000,
   build: 15_000, // includes a network OTS call when anchoring is enabled
   stressRun: 10_000, // first cold run derives DNA + simulator pass
+  stressCompare: 20_000, // up to N cold sims in one pass (DNA derived once)
   stressMisc: 5_000,
   ibkrImport: 20_000, // TWS round-trip + execution list pagination
 } as const;
@@ -337,6 +338,68 @@ export async function runStress(opts: {
     throw new Error(`engine stress run failed: ${res.status} ${await res.text()}`);
   }
   return (await res.json()) as StressRunResponse;
+}
+
+// ----- Stress Lab: multi-regime comparison ---------------------------------
+
+/** One regime's compact result inside a comparison. Equity curve included so
+ *  the UI can overlay every regime on one axis; drawdown/notional live on the
+ *  deep single-regime view. */
+export type StressCompareEntry = {
+  regime_id: string;
+  name: string;
+  description: string;
+  flavor: StressFlavor;
+  days: number;
+  total_return: number;
+  max_drawdown: number;
+  days_in_drawdown: number;
+  recovery_days: number | null;
+  sit_out_days: number;
+  entry_count: number;
+  exit_count: number;
+  equity_curve: number[];
+  panel_diversity: number;
+  panel_consensus: string;
+  cached: boolean;
+};
+
+export type StressCompareResponse = {
+  trader_slug: string;
+  chain_root: string;
+  sim_start_equity: number;
+  trader_actual_curve: number[];
+  trader_actual_total_return: number;
+  regimes: StressCompareEntry[];
+  generated_at: string;
+};
+
+/**
+ * Compare a trader's behavioral policy across several regimes in one call.
+ * The engine derives the DNA once and serves each regime from cache after its
+ * first run, so this is far cheaper than N separate `runStress` calls.
+ *
+ * `regimeIds` omitted ⇒ compare the full curated library.
+ */
+export async function compareStress(opts: {
+  traderSlug: string;
+  regimeIds?: string[];
+}): Promise<StressCompareResponse> {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/stress/compare`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      trader_slug: opts.traderSlug,
+      regime_ids: opts.regimeIds ?? null,
+    }),
+    cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.stressCompare,
+    label: 'engine stress compare',
+  });
+  if (!res.ok) {
+    throw new Error(`engine stress compare failed: ${res.status} ${await res.text()}`);
+  }
+  return (await res.json()) as StressCompareResponse;
 }
 
 export async function interviewPolicy(opts: {

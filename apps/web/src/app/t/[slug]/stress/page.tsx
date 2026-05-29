@@ -11,6 +11,7 @@ import {
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { StressChart } from '@/components/stress-chart';
+import { InvestorOverlay } from '@/components/investor-overlay';
 import { Button } from '@/components/ui/button';
 import { fmtPct, fmtPctUnsigned } from '@/lib/utils';
 
@@ -133,9 +134,17 @@ export default async function StressPage({
         ) : (
           <section className="border-b border-line">
             <div className="container-wide py-7">
-              <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium mb-3">
-                Regime
-              </p>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+                  Regime
+                </p>
+                <Link
+                  href={`/t/${slug}/stress/compare` as `/t/${string}/stress/compare`}
+                  className="text-xs text-ink-muted hover:text-ink transition-colors whitespace-nowrap"
+                >
+                  Compare all regimes →
+                </Link>
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {regimes.map((r) => {
                   const flavor = FLAVOR_BADGES[r.flavor] ?? FLAVOR_BADGES.synthetic!;
@@ -338,6 +347,32 @@ export default async function StressPage({
                       observed behavior, not the trader&apos;s actual algorithm.
                       Past performance does not guarantee future results.
                     </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Investor-allocation overlay — the simulated path scaled to the
+                viewer's own dollars. Pure linear scaling of the policy curve. */}
+            <section className="border-b border-line">
+              <div className="container-wide py-12">
+                <div className="grid gap-12 md:grid-cols-12">
+                  <div className="md:col-span-4">
+                    <h2 className="text-lg font-medium tracking-tight text-ink">
+                      Your mirrored account
+                    </h2>
+                    <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
+                      What this regime would have done to your allocation if you had
+                      mirrored {trader.displayName}. Pick an amount; the dollar
+                      figures scale, the percentage path doesn&apos;t.
+                    </p>
+                  </div>
+                  <div className="md:col-span-8">
+                    <InvestorOverlay
+                      equityCurve={runResult.results.equity_curve}
+                      startingEquity={100_000}
+                      regimeName={activeRegime?.name ?? 'this'}
+                    />
                   </div>
                 </div>
               </div>

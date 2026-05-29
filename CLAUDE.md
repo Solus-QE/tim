@@ -71,7 +71,14 @@ Then if you're touching code:
   panel on `/t/[slug]/stress`. The spread itself is the headline; a
   split is never presented as a recommendation. MiroFish-adjacent —
   multi-agent *reading* of a shared world state, all deterministic,
-  no LLM. Lives in `apps/engine/engine/stress/personas.py`.
+  no LLM. Lives in `apps/engine/engine/stress/personas.py`. Plus a
+  **multi-regime comparison** (`POST /stress/compare` →
+  `/t/[slug]/stress/compare`: every regime overlaid on one progress
+  axis + a ranked matrix) and an **investor-allocation overlay** on the
+  single-regime page (the simulated curve scaled to the viewer's
+  dollars — a pure linear scaling, since mirroring is exactly
+  proportional). Both reuse the cached `stress_reports`; the
+  run/compare cache+persist path is shared via `_get_or_run_report`.
 
 ## Conventions to follow
 

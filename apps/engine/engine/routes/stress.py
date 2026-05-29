@@ -32,7 +32,9 @@ from engine.db import (
 from engine.routes._rate_limit import rate_limit
 from engine.stress import (
     BehaviorPolicy,
+    MarketPath,
     MarketState,
+    StrategyDNA,
     decide_action,
     derive_dna,
     derive_trailing_metrics,
@@ -41,6 +43,7 @@ from engine.stress import (
     list_paths,
     simulate,
 )
+from engine.stress.simulator import SIM_START_EQUITY
 from engine.verification import GENESIS_HASH, Trade, TradeSide, build_chain
 
 router = APIRouter(prefix="/stress", tags=["stress"])
@@ -122,6 +125,119 @@ def _trader_actual_curve(trades: list[Trade], start_equity: float = 100_000.0) -
                 open_lots.pop(t.instrument, None)
         points.append(start_equity + cumulative_pnl)
     return points
+
+
+# ---- shared report derivation (used by /stress/run and /stress/compare) ---
+
+
+def _resolve_dna_row(
+    session: Session, trader_id: str, chain_root: str, dna: StrategyDNA
+) -> StrategyDNARow:
+    """Fetch (or create / refresh) the trader's StrategyDNA row.
+
+    The DNA is regenerated only when the chain root advances past what the
+    stored row was derived from; otherwise the existing row is returned
+    untouched. Shared by /stress/run and /stress/compare so a cold report
+    always points at a DNA row consistent with the chain it was run against.
+    """
+    dna_row = session.scalar(
+        select(StrategyDNARow).where(StrategyDNARow.trader_id == trader_id)
+    )
+    if dna_row is None:
+        dna_row = StrategyDNARow(
+            id=_cuid(),
+            trader_id=trader_id,
+            chain_root_at_gen=chain_root,
+            dna_json=dna.to_dict(),
+            generated_at=datetime.now(UTC),
+        )
+        session.add(dna_row)
+        session.flush()
+    elif dna_row.chain_root_at_gen != chain_root:
+        dna_row.chain_root_at_gen = chain_root
+        dna_row.dna_json = dna.to_dict()
+        dna_row.generated_at = datetime.now(UTC)
+        session.flush()
+    return dna_row
+
+
+def _get_or_run_report(
+    session: Session,
+    trader_id: str,
+    dna_row: StrategyDNARow,
+    dna: StrategyDNA,
+    path: MarketPath,
+    chain_root: str,
+) -> tuple[StressReportRow, dict[str, Any], bool]:
+    """Return the cached StressReport for (trader, regime, chain_root), or run
+    the simulation once and persist it.
+
+    Returns (report_row, results_dict_with_personas, cached). Never commits —
+    the caller's `get_session()` context manager owns the transaction, so a
+    cold run inside a multi-regime /stress/compare loop persists atomically
+    with every other regime in the same request. (This is also why /stress/run
+    no longer calls session.commit() itself: a single owner of the commit
+    avoids the double-commit the old cold path risked.)
+    """
+    existing = session.scalar(
+        select(StressReportRow).where(
+            (StressReportRow.trader_id == trader_id)
+            & (StressReportRow.regime_id == path.regime_id)
+            & (StressReportRow.chain_root_at_run == chain_root)
+        )
+    )
+    if existing is not None:
+        # Older rows predate the persona panel; evaluate on the fly and lazily
+        # upgrade the row so future reads serve it straight from cache.
+        cached_results = dict(existing.results_json)
+        if not isinstance(cached_results.get("personas"), dict):
+            cached_results["personas"] = evaluate_panel(cached_results).to_dict()
+            existing.results_json = cached_results
+            session.flush()
+        return existing, cached_results, True
+
+    result_dict = simulate(dna, path).to_dict()
+    result_dict["personas"] = evaluate_panel(result_dict).to_dict()
+    report = StressReportRow(
+        id=_cuid(),
+        trader_id=trader_id,
+        regime_id=path.regime_id,
+        dna_id=dna_row.id,
+        chain_root_at_run=chain_root,
+        results_json=result_dict,
+        path_count=1,  # always 1 in v2 — single deterministic path
+        generated_at=datetime.now(UTC),
+    )
+    session.add(report)
+    session.flush()
+    return report, result_dict, False
+
+
+def _compare_entry(result_dict: dict[str, Any], *, cached: bool) -> dict[str, Any]:
+    """Project a full StressResult dict into the compact per-regime entry the
+    comparison view needs: scalar metrics + the equity curve for the overlay
+    chart + the persona-panel spread. Pure — unit-tested without a DB.
+    """
+    path_summary = result_dict.get("path_summary", {}) or {}
+    personas = result_dict.get("personas", {}) or {}
+    return {
+        "regime_id": str(result_dict.get("regime_id", path_summary.get("regime_id", ""))),
+        "name": str(path_summary.get("name", "")),
+        "description": str(path_summary.get("description", "")),
+        "flavor": str(path_summary.get("flavor", "synthetic")),
+        "days": int(result_dict.get("days", 0)),
+        "total_return": float(result_dict.get("total_return", 0.0)),
+        "max_drawdown": float(result_dict.get("max_drawdown", 0.0)),
+        "days_in_drawdown": int(result_dict.get("days_in_drawdown", 0)),
+        "recovery_days": result_dict.get("recovery_days"),
+        "sit_out_days": int(result_dict.get("sit_out_days", 0)),
+        "entry_count": int(result_dict.get("entry_count", 0)),
+        "exit_count": int(result_dict.get("exit_count", 0)),
+        "equity_curve": [float(v) for v in result_dict.get("equity_curve", [])],
+        "panel_diversity": int(personas.get("diversity", 0)),
+        "panel_consensus": str(personas.get("consensus", "")),
+        "cached": cached,
+    }
 
 
 # ---- GET /stress/regimes --------------------------------------------------
@@ -225,105 +341,159 @@ def run_stress(request: Request, body: RunRequest) -> RunResponse:
         trader_actual = _trader_actual_curve(trades)
         trader_actual_return = (trader_actual[-1] - trader_actual[0]) / trader_actual[0] if trader_actual else 0.0
 
-        # Cache lookup.
-        existing = session.scalar(
-            select(StressReportRow).where(
-                (StressReportRow.trader_id == trader.id)
-                & (StressReportRow.regime_id == body.regime_id)
-                & (StressReportRow.chain_root_at_run == chain_root)
-            )
-        )
-        if existing is not None:
-            # Personas were stashed inside results_json["personas"] at write
-            # time. Older rows (pre-persona) won't have the key; we evaluate
-            # on the fly for those, and lazily upgrade the row so future
-            # reads serve from cache.
-            #
-            # The outer `with get_session()` context manager commits on exit,
-            # so we just mutate the row's JSON and let the commit fire when
-            # the response is returned. Calling session.commit() explicitly
-            # here would double-commit and produce a "Transaction is already
-            # closed" warning under SQLAlchemy 2.
-            cached_results = dict(existing.results_json)
-            if "personas" in cached_results and isinstance(cached_results["personas"], dict):
-                personas = cached_results["personas"]
-            else:
-                personas = evaluate_panel(cached_results).to_dict()
-                cached_results["personas"] = personas
-                existing.results_json = cached_results
-                session.flush()
-            return RunResponse(
-                report_id=existing.id,
-                cached=True,
-                trader_slug=body.trader_slug,
-                chain_root=chain_root,
-                regime_id=body.regime_id,
-                days=int(cached_results.get("days", 0)),
-                results=cached_results,
-                trader_actual_curve=trader_actual,
-                trader_actual_total_return=trader_actual_return,
-                narrative=str(cached_results.get("narrative", "")),
-                generated_at=_ensure_aware(existing.generated_at),
-                personas=personas,
-            )
-
-        # No cache hit — derive DNA, run sim, persist.
+        # Resolve DNA (regenerated only when the chain advanced) and the
+        # report (run + persist on a cold cache, read back otherwise). Both
+        # helpers are shared with /stress/compare so the two endpoints can
+        # never drift on how a report is derived, cached, or persisted.
         dna = derive_dna(trades, body.trader_slug, chain_root)
-        dna_row = session.scalar(
-            select(StrategyDNARow).where(StrategyDNARow.trader_id == trader.id)
+        dna_row = _resolve_dna_row(session, trader.id, chain_root, dna)
+        report, result_dict, cached = _get_or_run_report(
+            session, trader.id, dna_row, dna, path, chain_root
         )
-        now = datetime.now(UTC)
-        if dna_row is None:
-            dna_row = StrategyDNARow(
-                id=_cuid(),
-                trader_id=trader.id,
-                chain_root_at_gen=chain_root,
-                dna_json=dna.to_dict(),
-                generated_at=now,
-            )
-            session.add(dna_row)
-            session.flush()
-        elif dna_row.chain_root_at_gen != chain_root:
-            dna_row.chain_root_at_gen = chain_root
-            dna_row.dna_json = dna.to_dict()
-            dna_row.generated_at = now
-            session.flush()
-
-        result = simulate(dna, path)
-
-        # Compute the persona panel once and stash it in the report's
-        # results_json under "personas". Future cache hits serve the panel
-        # directly without re-running evaluate_panel, and the response in
-        # this cold path is also one consistent dict.
-        result_dict = result.to_dict()
-        result_dict["personas"] = evaluate_panel(result_dict).to_dict()
-
-        report = StressReportRow(
-            id=_cuid(),
-            trader_id=trader.id,
-            regime_id=body.regime_id,
-            dna_id=dna_row.id,
-            chain_root_at_run=chain_root,
-            results_json=result_dict,
-            path_count=1,  # always 1 in v2 — single deterministic path
-            generated_at=now,
-        )
-        session.add(report)
-        session.commit()
 
         return RunResponse(
             report_id=report.id,
-            cached=False,
+            cached=cached,
             trader_slug=body.trader_slug,
             chain_root=chain_root,
             regime_id=body.regime_id,
-            days=result.days,
+            days=int(result_dict.get("days", 0)),
             results=result_dict,
             trader_actual_curve=trader_actual,
             trader_actual_total_return=trader_actual_return,
-            narrative=result.narrative,
-            generated_at=_ensure_aware(now),
+            narrative=str(result_dict.get("narrative", "")),
+            generated_at=_ensure_aware(report.generated_at),
             personas=result_dict["personas"],
+        )
+
+
+# ---- POST /stress/compare -------------------------------------------------
+# Run the trader's policy across several regimes in one pass and return a
+# compact per-regime comparison. The DNA is derived once and each regime is a
+# cache hit after its first run. This powers the side-by-side
+# "vs 2008 / vs 2020 / vs 1987" comparison surface.
+
+
+class CompareRequest(BaseModel):
+    trader_slug: str = Field(min_length=1, max_length=80)
+    # Optional subset; default (null/empty) compares every curated regime.
+    # Capped so a caller can't request an unbounded fan of simulations.
+    regime_ids: list[str] | None = Field(default=None, max_length=32)
+
+
+class CompareRegimeOut(BaseModel):
+    regime_id: str
+    name: str
+    description: str
+    flavor: str
+    days: int
+    total_return: float
+    max_drawdown: float
+    days_in_drawdown: int
+    recovery_days: int | None
+    sit_out_days: int
+    entry_count: int
+    exit_count: int
+    # Equity curve (length days+1) so the UI can overlay every regime on one
+    # axis. Drawdown / notional are omitted — the deep single-regime view
+    # carries those; the comparison only needs the headline shape + scalars.
+    equity_curve: list[float]
+    panel_diversity: int
+    panel_consensus: str
+    cached: bool
+
+
+class CompareResponse(BaseModel):
+    trader_slug: str
+    chain_root: str
+    sim_start_equity: float
+    trader_actual_curve: list[float]
+    trader_actual_total_return: float
+    regimes: list[CompareRegimeOut]
+    generated_at: datetime
+
+
+@router.post("/compare", response_model=CompareResponse)
+def compare_regimes(request: Request, body: CompareRequest) -> CompareResponse:
+    """Compare the trader's behavioral policy across multiple regimes at once.
+
+    Cheaper than N separate /stress/run calls: the chain is built and the DNA
+    derived a single time, then each regime is a cache hit or a one-off sim
+    persisted in the same transaction. Deterministic and cached, so repeat
+    views are free.
+    """
+    # Heavier than /stress/run (up to N sims on a cold trader), so a tighter
+    # per-IP cap. Warm caches make the common case a handful of reads.
+    rate_limit(request, bucket="stress:compare", limit=15, window_s=60)
+
+    # Resolve the requested regimes: an explicit subset (deduped, known-only)
+    # or the full curated library. Unknown ids are dropped rather than erroring
+    # — a stale id in a bookmarked URL shouldn't 400 the whole comparison.
+    if body.regime_ids:
+        seen: set[str] = set()
+        requested: list[str] = []
+        for rid in body.regime_ids:
+            if rid and rid not in seen and get_path(rid) is not None:
+                seen.add(rid)
+                requested.append(rid)
+    else:
+        requested = [p.regime_id for p in list_paths()]
+    if not requested:
+        raise HTTPException(status_code=400, detail="no known regimes to compare")
+
+    with get_session() as session:
+        _ensure_regimes_seeded(session)
+
+        trader = session.scalar(
+            select(TraderProfileRow).where(TraderProfileRow.public_slug == body.trader_slug)
+        )
+        if trader is None:
+            raise HTTPException(status_code=404, detail="trader not found")
+
+        rows = (
+            session.scalars(
+                select(TradeRow)
+                .where(TradeRow.trader_id == trader.id)
+                .order_by(TradeRow.chain_index.asc())
+            )
+            .all()
+        )
+        if not rows:
+            raise HTTPException(
+                status_code=409, detail="trader has no trades; nothing to stress"
+            )
+
+        trades = [_trade_row_to_domain(r) for r in rows]
+        chain = build_chain(trades, prev_root=GENESIS_HASH)
+        chain_root = chain.root
+
+        trader_actual = _trader_actual_curve(trades)
+        trader_actual_return = (
+            (trader_actual[-1] - trader_actual[0]) / trader_actual[0] if trader_actual else 0.0
+        )
+
+        # Derive DNA + resolve the row once; every regime reuses it.
+        dna = derive_dna(trades, body.trader_slug, chain_root)
+        dna_row = _resolve_dna_row(session, trader.id, chain_root, dna)
+
+        entries: list[CompareRegimeOut] = []
+        for rid in requested:
+            path = get_path(rid)
+            if path is None:  # already filtered above; keep reality honest
+                continue
+            _report, result_dict, cached = _get_or_run_report(
+                session, trader.id, dna_row, dna, path, chain_root
+            )
+            entries.append(CompareRegimeOut(**_compare_entry(result_dict, cached=cached)))
+
+        return CompareResponse(
+            trader_slug=body.trader_slug,
+            chain_root=chain_root,
+            sim_start_equity=SIM_START_EQUITY,
+            trader_actual_curve=trader_actual,
+            trader_actual_total_return=trader_actual_return,
+            regimes=entries,
+            generated_at=datetime.now(UTC),
         )
 
 
