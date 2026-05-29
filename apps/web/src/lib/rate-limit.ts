@@ -23,8 +23,10 @@ type Counter = {
 const STORE = new Map<string, Counter>();
 
 // Periodically prune expired entries so the Map doesn't grow unbounded.
-// We use a lazy sweep: every N accesses we check 64 random keys. This is
-// cheap and bounded; no setInterval that holds the process open.
+// We use a lazy sweep: every N accesses we walk up to 64 entries in Map
+// insertion order (oldest first — the ones most likely to have expired)
+// and drop any past their reset time. Cheap and bounded; no setInterval
+// that holds the process open.
 let opsSinceLastSweep = 0;
 const SWEEP_EVERY = 1024;
 

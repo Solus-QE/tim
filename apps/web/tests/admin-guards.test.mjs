@@ -1,26 +1,31 @@
 /**
- * Tests for the admin-side helpers used by /api/admin/users/[id] and
+ * Tests for the admin-side guards used by /api/admin/users/[id] and
  * /api/admin/investor/[id]/[decision].
  *
- * Both routes import `isLikelyCuid` and the same auth helpers; the routes
- * themselves require a session + DB so we don't exercise them end-to-end
- * here. What we DO exercise is the load-bearing guard logic, in the same
- * shape the routes consume.
+ * The routes themselves require a session + DB so we don't exercise them
+ * end-to-end here. What we DO exercise is the load-bearing guard logic —
+ * and, importantly, the SAME functions the routes import. These predicates
+ * used to be inlined in the routes and copied into this test; they now live
+ * in src/lib/route-guards.ts so the route and this test share one canonical
+ * definition. A future PR that weakens a guard changes the function both
+ * the route and these assertions call, so the regression cannot hide.
  *
- * If a future PR weakens any of these guards, the route's behaviour will
- * regress in a way these tests will catch:
- *
- *   - Self-delete must be refused (comparison: target.id === session.user.id)
- *   - ADMIN_EMAIL holder must be refused (comparison: target.email.toLowerCase() === ADMIN_EMAIL.toLowerCase())
- *   - Last-admin must be refused (count <= 1)
- *   - id shape must match `isLikelyCuid`
- *
- * These are pure functions over inputs, so we can test the policy directly.
+ *   - Self-delete must be refused (isSelfTarget)
+ *   - ADMIN_EMAIL holder must be refused (isConfiguredAdminEmail)
+ *   - Last-admin must be refused (wouldRemoveLastAdmin)
+ *   - Decision verb must be approve|reject (isValidAdminDecision)
+ *   - id shape must match isLikelyCuid
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isLikelyCuid } from '../src/lib/route-guards.ts';
+import {
+  isConfiguredAdminEmail,
+  isLikelyCuid,
+  isSelfTarget,
+  isValidAdminDecision,
+  wouldRemoveLastAdmin,
+} from '../src/lib/route-guards.ts';
 
 // ---- isLikelyCuid covers the path-param validation step on both routes ---
 
@@ -42,113 +47,84 @@ test('isLikelyCuid accepts realistic cuids the admin routes receive', () => {
 
 // ---- Self-delete policy ----------------------------------------------------
 
-function shouldRefuseSelfDelete(targetId, sessionUserId) {
-  return targetId === sessionUserId;
-}
-
-test('self-delete policy refuses when target id matches session id', () => {
+test('isSelfTarget is true when target id matches session id', () => {
   const me = 'cabcdefghij1234567890qwert';
-  assert.equal(shouldRefuseSelfDelete(me, me), true);
+  assert.equal(isSelfTarget(me, me), true);
 });
 
-test('self-delete policy allows when target id is different', () => {
+test('isSelfTarget is false when target id is different', () => {
   const me = 'cabcdefghij1234567890qwert';
   const someone = 'czzzzzzzzzz1234567890qwert';
-  assert.equal(shouldRefuseSelfDelete(someone, me), false);
+  assert.equal(isSelfTarget(someone, me), false);
 });
 
 // ---- ADMIN_EMAIL policy ---------------------------------------------------
 
-function shouldRefuseAdminEmailDelete(targetEmail, adminEmail) {
-  if (!adminEmail) return false;
-  return targetEmail.toLowerCase() === adminEmail.trim().toLowerCase();
-}
-
-test('ADMIN_EMAIL policy refuses delete when target email matches', () => {
-  assert.equal(
-    shouldRefuseAdminEmailDelete('admin@tim.local', 'admin@tim.local'),
-    true,
-  );
+test('isConfiguredAdminEmail is true when target email matches', () => {
+  assert.equal(isConfiguredAdminEmail('admin@tim.local', 'admin@tim.local'), true);
 });
 
-test('ADMIN_EMAIL policy is case-insensitive (uppercase target)', () => {
-  assert.equal(
-    shouldRefuseAdminEmailDelete('Admin@TIM.local', 'admin@tim.local'),
-    true,
-  );
+test('isConfiguredAdminEmail is case-insensitive (uppercase target)', () => {
+  assert.equal(isConfiguredAdminEmail('Admin@TIM.local', 'admin@tim.local'), true);
 });
 
-test('ADMIN_EMAIL policy is case-insensitive (uppercase env value)', () => {
-  assert.equal(
-    shouldRefuseAdminEmailDelete('admin@tim.local', 'ADMIN@TIM.LOCAL'),
-    true,
-  );
+test('isConfiguredAdminEmail is case-insensitive (uppercase env value)', () => {
+  assert.equal(isConfiguredAdminEmail('admin@tim.local', 'ADMIN@TIM.LOCAL'), true);
 });
 
-test('ADMIN_EMAIL policy ignores surrounding whitespace in env', () => {
+test('isConfiguredAdminEmail ignores surrounding whitespace in env', () => {
   // Operators sometimes paste env values with trailing spaces. The guard
   // must still hold.
-  assert.equal(
-    shouldRefuseAdminEmailDelete('admin@tim.local', '  admin@tim.local\t'),
-    true,
-  );
+  assert.equal(isConfiguredAdminEmail('admin@tim.local', '  admin@tim.local\t'), true);
 });
 
-test('ADMIN_EMAIL policy allows delete when env is unset', () => {
-  assert.equal(shouldRefuseAdminEmailDelete('admin@tim.local', ''), false);
-  assert.equal(
-    shouldRefuseAdminEmailDelete('admin@tim.local', undefined),
-    false,
-  );
+test('isConfiguredAdminEmail is false when env is unset', () => {
+  assert.equal(isConfiguredAdminEmail('admin@tim.local', ''), false);
+  assert.equal(isConfiguredAdminEmail('admin@tim.local', undefined), false);
+  assert.equal(isConfiguredAdminEmail('admin@tim.local', null), false);
 });
 
-test('ADMIN_EMAIL policy allows delete when target email differs', () => {
-  assert.equal(
-    shouldRefuseAdminEmailDelete('alice@example.com', 'admin@tim.local'),
-    false,
-  );
+test('isConfiguredAdminEmail is false when env is whitespace-only', () => {
+  assert.equal(isConfiguredAdminEmail('admin@tim.local', '   '), false);
+});
+
+test('isConfiguredAdminEmail is false when target email differs', () => {
+  assert.equal(isConfiguredAdminEmail('alice@example.com', 'admin@tim.local'), false);
 });
 
 // ---- Last-admin policy -----------------------------------------------------
 
-function shouldRefuseLastAdminDelete(targetRole, totalAdminCount) {
-  if (targetRole !== 'admin') return false;
-  return totalAdminCount <= 1;
-}
-
-test('last-admin policy refuses delete when target is the only admin', () => {
-  assert.equal(shouldRefuseLastAdminDelete('admin', 1), true);
+test('wouldRemoveLastAdmin is true when target is the only admin', () => {
+  assert.equal(wouldRemoveLastAdmin('admin', 1), true);
 });
 
-test('last-admin policy refuses delete on zero-count edge (shouldnt happen, but defensive)', () => {
+test('wouldRemoveLastAdmin is true on the zero-count edge (defensive)', () => {
   // If somehow the count returns 0 (race), still refuse.
-  assert.equal(shouldRefuseLastAdminDelete('admin', 0), true);
+  assert.equal(wouldRemoveLastAdmin('admin', 0), true);
 });
 
-test('last-admin policy allows delete when other admins exist', () => {
-  assert.equal(shouldRefuseLastAdminDelete('admin', 2), false);
-  assert.equal(shouldRefuseLastAdminDelete('admin', 10), false);
+test('wouldRemoveLastAdmin is false when other admins exist', () => {
+  assert.equal(wouldRemoveLastAdmin('admin', 2), false);
+  assert.equal(wouldRemoveLastAdmin('admin', 10), false);
 });
 
-test('last-admin policy ignores non-admin targets', () => {
+test('wouldRemoveLastAdmin ignores non-admin targets', () => {
   // A regular user can be deleted regardless of admin count.
-  assert.equal(shouldRefuseLastAdminDelete('trader', 1), false);
-  assert.equal(shouldRefuseLastAdminDelete('investor', 0), false);
+  assert.equal(wouldRemoveLastAdmin('trader', 1), false);
+  assert.equal(wouldRemoveLastAdmin('investor', 0), false);
 });
 
 // ---- Investor decision policy ---------------------------------------------
 
-const VALID_DECISIONS = new Set(['approve', 'reject']);
-
-test('investor decision route accepts approve/reject', () => {
-  assert.equal(VALID_DECISIONS.has('approve'), true);
-  assert.equal(VALID_DECISIONS.has('reject'), true);
+test('isValidAdminDecision accepts approve/reject', () => {
+  assert.equal(isValidAdminDecision('approve'), true);
+  assert.equal(isValidAdminDecision('reject'), true);
 });
 
-test('investor decision route refuses any other verb', () => {
+test('isValidAdminDecision refuses any other verb', () => {
   for (const bad of ['', 'yeet', 'approve  ', 'APPROVE', 'undefined', 'delete']) {
     assert.equal(
-      VALID_DECISIONS.has(bad),
+      isValidAdminDecision(bad),
       false,
       `expected ${JSON.stringify(bad)} to be refused`,
     );

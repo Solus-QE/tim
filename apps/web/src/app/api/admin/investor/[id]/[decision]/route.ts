@@ -16,9 +16,7 @@ import { requireAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
-import { isLikelyCuid } from '@/lib/route-guards';
-
-const VALID_DECISIONS = new Set(['approve', 'reject']);
+import { isLikelyCuid, isValidAdminDecision } from '@/lib/route-guards';
 
 const RL = { limit: 60, windowMs: 60_000 } as const;
 
@@ -39,7 +37,7 @@ export async function POST(
 
   const { id, decision } = await ctx.params;
 
-  if (!VALID_DECISIONS.has(decision)) {
+  if (!isValidAdminDecision(decision)) {
     return NextResponse.json({ ok: false, error: 'Invalid decision.' }, { status: 400 });
   }
   if (!isLikelyCuid(id)) {

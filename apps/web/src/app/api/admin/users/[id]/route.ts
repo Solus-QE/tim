@@ -28,7 +28,12 @@ import { requireAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
-import { isLikelyCuid } from '@/lib/route-guards';
+import {
+  isConfiguredAdminEmail,
+  isLikelyCuid,
+  isSelfTarget,
+  wouldRemoveLastAdmin,
+} from '@/lib/route-guards';
 
 // Deliberately tight. A legitimate admin will not delete 30 accounts a
 // minute; volume above that is mis-tooling or abuse.
@@ -58,7 +63,7 @@ export async function DELETE(
   // Self-delete guard. Two reasons: (1) avoids the operator locking
   // themselves out mid-action; (2) anyone with admin privileges can still
   // be removed by another admin, which is the right authorization model.
-  if (id === session.user.id) {
+  if (isSelfTarget(id, session.user.id)) {
     return NextResponse.json(
       { ok: false, error: 'You cannot delete your own account.' },
       { status: 400 },
@@ -77,8 +82,7 @@ export async function DELETE(
   // the row vanish, the next sign-in would re-create it as admin anyway,
   // but in the gap an operator could lose privileged access. Treat the
   // configured admin email as the platform's break-glass account.
-  const adminEmail = (process.env.ADMIN_EMAIL ?? '').trim().toLowerCase();
-  if (adminEmail.length > 0 && target.email.toLowerCase() === adminEmail) {
+  if (isConfiguredAdminEmail(target.email, process.env.ADMIN_EMAIL)) {
     return NextResponse.json(
       {
         ok: false,
@@ -93,7 +97,7 @@ export async function DELETE(
   // could be about to delete the *only other* admin. Block it.
   if (target.role === 'admin') {
     const adminCount = await prisma.user.count({ where: { role: 'admin' } });
-    if (adminCount <= 1) {
+    if (wouldRemoveLastAdmin(target.role, adminCount)) {
       return NextResponse.json(
         { ok: false, error: 'Cannot delete the last admin.' },
         { status: 400 },

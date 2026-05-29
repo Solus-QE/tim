@@ -18,6 +18,7 @@ sustained load.
 
 from __future__ import annotations
 
+import hashlib
 import threading
 import time
 from dataclasses import dataclass
@@ -49,18 +50,21 @@ def _sweep(now: float) -> None:
 
 
 def _client_id(request: Request) -> str:
-    """Best-effort identifier for the caller.
+    """Best-effort, hashed identifier for the caller.
 
     Prefer X-Forwarded-For (the BFF / load balancer's view of the real
-    client); fall back to the socket peer. We never store raw IPs — the
-    counter key is opaque to anything reading memory.
+    client); fall back to X-Real-IP, then the socket peer. The resolved IP
+    is hashed (truncated SHA-256) before it becomes part of the counter key,
+    so we never retain a raw IP in the in-memory store — matching the web
+    limiter's posture and keeping in-memory state defensible under audit.
     """
     xff = request.headers.get("x-forwarded-for", "")
     real = request.headers.get("x-real-ip", "")
     primary = (xff.split(",", 1)[0].strip() if xff else "") or real
     if not primary and request.client is not None:
         primary = request.client.host
-    return primary or "unknown"
+    ip = primary or "unknown"
+    return hashlib.sha256(ip.encode("utf-8")).hexdigest()[:16]
 
 
 def rate_limit(request: Request, *, bucket: str, limit: int, window_s: float) -> None:
