@@ -59,6 +59,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
                 chainLength={result.chain_length}
                 rootHash={result.root_hash}
                 firstMismatch={result.first_mismatch_index}
+                anchorRootMatch={result.anchor_root_match ?? null}
                 anchor={result.latest_anchor}
               />
             ) : (
@@ -168,18 +169,26 @@ function ChainStatusCard({
   chainLength,
   rootHash,
   firstMismatch,
+  anchorRootMatch,
   anchor,
 }: {
   isValid: boolean;
   chainLength: number;
   rootHash: string;
   firstMismatch: number | null;
+  anchorRootMatch: boolean | null;
   anchor: {
     anchored_at: string;
     confirmed: boolean;
+    status?: 'stub' | 'pending' | 'bitcoin' | null;
+    bitcoin_height?: number | null;
   } | null;
 }) {
   if (!isValid) {
+    // Distinguish a chain-internal break from an anchor mismatch: the latter
+    // means the trades re-hash consistently but their root no longer matches
+    // the OpenTimestamps anchor recorded earlier (history altered post-anchor).
+    const anchorMismatch = firstMismatch === null && anchorRootMatch === false;
     return (
       <div className="rounded-xl border border-danger/30 bg-danger/5 p-6">
         <div className="flex items-start gap-4">
@@ -188,11 +197,12 @@ function ChainStatusCard({
           </div>
           <div className="flex-1">
             <p className="text-lg font-semibold text-danger tracking-tight">
-              Chain broken
+              {anchorMismatch ? 'Anchor mismatch' : 'Chain broken'}
             </p>
             <p className="text-sm text-ink-muted mt-1.5 leading-relaxed">
-              First mismatch at trade #{firstMismatch ?? '?'}. Do not treat any performance
-              metric from this trader as verified.
+              {anchorMismatch
+                ? 'The trades re-hash consistently, but the chain root no longer matches the OpenTimestamps anchor recorded earlier. The history was altered after it was anchored. Do not treat any performance metric from this trader as verified.'
+                : `First mismatch at trade #${firstMismatch ?? '?'}. Do not treat any performance metric from this trader as verified.`}
             </p>
           </div>
         </div>
@@ -236,19 +246,14 @@ function ChainStatusCard({
             {anchor && (
               <div className="sm:col-span-3 pt-3 border-t border-success/20">
                 <dt className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium">
-                  Bitcoin anchor
+                  Timestamp anchor
                 </dt>
                 <dd className="mt-1 text-sm text-ink-muted">
                   Anchored at{' '}
                   <span className="nums text-ink/80">
                     {new Date(anchor.anchored_at).toLocaleString()}
                   </span>{' '}
-                  ·{' '}
-                  {anchor.confirmed ? (
-                    <span className="text-success font-medium">Bitcoin-confirmed</span>
-                  ) : (
-                    <span className="text-warn">Pending Bitcoin confirmation</span>
-                  )}
+                  · <AnchorStatusLabel anchor={anchor} />
                 </dd>
               </div>
             )}
@@ -257,4 +262,29 @@ function ChainStatusCard({
       </div>
     </div>
   );
+}
+
+function AnchorStatusLabel({
+  anchor,
+}: {
+  anchor: {
+    confirmed: boolean;
+    status?: 'stub' | 'pending' | 'bitcoin' | null;
+    bitcoin_height?: number | null;
+  };
+}) {
+  // Fall back to the boolean when status is absent (older cached responses).
+  const status = anchor.status ?? (anchor.confirmed ? 'bitcoin' : 'pending');
+  if (status === 'bitcoin') {
+    return (
+      <span className="text-success font-medium">
+        Confirmed in Bitcoin block{' '}
+        {anchor.bitcoin_height != null ? anchor.bitcoin_height.toLocaleString() : '—'}
+      </span>
+    );
+  }
+  if (status === 'stub') {
+    return <span className="text-ink-subtle">Local dev anchor — not anchored to Bitcoin</span>;
+  }
+  return <span className="text-warn">Pending Bitcoin confirmation</span>;
 }

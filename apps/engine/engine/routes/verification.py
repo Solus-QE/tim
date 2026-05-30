@@ -24,6 +24,7 @@ from engine.verification import (
     build_chain,
     verify_chain,
 )
+from engine.verification.anchor import evaluate_anchor
 
 router = APIRouter(prefix="/verify", tags=["verification"])
 
@@ -57,6 +58,12 @@ class VerifyResponse(BaseModel):
     root_hash: str
     first_mismatch_index: int | None
     latest_anchor: dict | None
+    # Whether the most-recent anchor still commits to the freshly recomputed
+    # root. None when the trader has no anchor yet; False means the chain was
+    # rewritten after it was anchored (see verify_trader).
+    anchor_root_match: bool | None = None
+    anchor_status: str | None = None
+    anchor_bitcoin_height: int | None = None
     trades: list[VerifiedTrade]
 
 
@@ -108,7 +115,7 @@ def verify_trader(request: Request, trader_slug: str) -> VerifyResponse:
 
         trades = [_trade_row_to_domain(r) for r in rows]
         expected_hashes = [r.hash for r in rows]
-        is_valid, mismatch = verify_chain(trades, expected_hashes, prev_root=GENESIS_HASH)
+        chain_valid, mismatch = verify_chain(trades, expected_hashes, prev_root=GENESIS_HASH)
         chain = build_chain(trades)
 
         latest_anchor_row = session.scalar(
@@ -118,15 +125,43 @@ def verify_trader(request: Request, trader_slug: str) -> VerifyResponse:
             .limit(1)
         )
 
+        # Defend against a full, self-consistent DB rewrite. verify_chain only
+        # proves the stored hashes are internally consistent: an attacker who
+        # rewrites every trade AND recomputes a fresh consistent hash per row
+        # would still pass it. The anchor closes that hole -- the recomputed
+        # root must equal the previously-anchored root, and the stored
+        # OpenTimestamps proof must actually commit to that root. Once the
+        # anchor is Bitcoin-confirmed, the attacker can't forge a proof for the
+        # rewritten root. With no anchor yet we fall back to chain-internal
+        # validity only.
+        anchor_root_match: bool | None = None
+        anchor_status: str | None = None
+        anchor_bitcoin_height: int | None = None
         latest_anchor = None
         if latest_anchor_row is not None:
+            check = evaluate_anchor(
+                latest_anchor_row.root_hash,
+                chain.root,
+                latest_anchor_row.ots_proof,
+                latest_anchor_row.confirmed,
+            )
+            anchor_root_match = check.root_match
+            anchor_status = check.status
+            anchor_bitcoin_height = check.bitcoin_height
             latest_anchor = {
                 "root_hash": latest_anchor_row.root_hash,
                 "trade_range_start": latest_anchor_row.trade_range_start,
                 "trade_range_end": latest_anchor_row.trade_range_end,
                 "anchored_at": _ensure_aware(latest_anchor_row.anchored_at).isoformat(),
                 "confirmed": latest_anchor_row.confirmed,
+                "status": anchor_status,
+                "bitcoin_height": anchor_bitcoin_height,
+                "root_matches_chain": anchor_root_match,
             }
+
+        # Valid = chain recomputes consistently AND (no anchor, or the anchor
+        # still commits to the recomputed root).
+        is_valid = chain_valid and anchor_root_match is not False
 
         return VerifyResponse(
             trader_slug=trader_slug,
@@ -135,6 +170,9 @@ def verify_trader(request: Request, trader_slug: str) -> VerifyResponse:
             root_hash=chain.root,
             first_mismatch_index=mismatch,
             latest_anchor=latest_anchor,
+            anchor_root_match=anchor_root_match,
+            anchor_status=anchor_status,
+            anchor_bitcoin_height=anchor_bitcoin_height,
             trades=[
                 VerifiedTrade(
                     chain_index=row.chain_index,

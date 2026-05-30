@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { LoiSignForm } from '@/components/loi-sign-form';
+import { LoiRequestSync } from '@/components/loi-request-sync';
 import { fmtUsd } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -54,20 +55,19 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
   const signed = !!loi.signedAt;
 
   // If somehow the LOI exists but the intent fell back to "interest" (e.g.
-  // re-expressed before signing), nudge it back to loi_requested so the
-  // ledger is consistent.
-  if (!signed && intent.status === 'interest') {
-    await prisma.allocationIntent.update({
-      where: { id: intent.id },
-      data: { status: 'loi_requested' },
-    });
-    redirect(`/loi/${id}`);
-  }
+  // re-expressed before signing), the ledger should read "loi_requested". We
+  // no longer mutate during render — a state-changing write inside a GET gets
+  // no CSRF / rate-limit guard and could be driven by a prefetch or forced
+  // navigation. Instead we render read-only and mount a client component that
+  // POSTs to the guarded /api/intent/loi-request route, which is ownership-
+  // checked and idempotent.
+  const needsLoiRequestSync = !signed && intent.status === 'interest';
 
   return (
     <>
       <SiteHeader />
       <main className="flex-1">
+        {needsLoiRequestSync && <LoiRequestSync loiId={loi.id} />}
         <header className="border-b border-line">
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <h1 className="display text-3xl md:text-4xl leading-[1.05] text-ink">

@@ -38,6 +38,19 @@ class Settings(BaseSettings):
         default=False,
         alias="OTS_ANCHORING_ENABLED",
     )
+    # Comma-separated list of OpenTimestamps Bitcoin calendar servers to submit
+    # roots to. Submitting to several means the anchor survives any one calendar
+    # disappearing. Only consulted when ots_anchoring_enabled is true.
+    ots_calendar_urls: str = Field(
+        default=(
+            "https://alice.btc.calendar.opentimestamps.org,"
+            "https://bob.btc.calendar.opentimestamps.org,"
+            "https://finney.calendar.eternitywall.com"
+        ),
+        alias="OTS_CALENDAR_URLS",
+    )
+    # Per-request timeout (seconds) for any single calendar submit/upgrade call.
+    ots_submit_timeout_s: float = Field(default=10.0, alias="OTS_SUBMIT_TIMEOUT_S")
 
     # ---- IBKR ----
     # The backend driving /ibkr/import:

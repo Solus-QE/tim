@@ -27,6 +27,15 @@ router = APIRouter(prefix="/mirror", tags=["mirror"])
 # deliberately huge ($1T) so the legitimate UI is never blocked while
 # refusing inputs designed to cause `Decimal` overflow / runaway compute.
 _MAX_ALLOCATION_USD = 1_000_000_000_000.0
+# Lower bound on the allocation. A merely-positive allocation passes `<= 0` but
+# a sub-microdollar amount quantizes every mirrored position to 0 shares (the
+# replay rounds investor_qty to 8dp) while the curve still reports the full
+# allocation as "invested" — a curve that says you deployed capital you didn't.
+# $1 is the smallest allocation at which mirroring is meaningful at any sane
+# trader equity / price. The web UI already enforces a $1000 floor; this guards
+# the public endpoint, which the UI floor does not reach. Mirrors the
+# allocation<=0 / NaN / Inf checks in style (400, same surface).
+_MIN_ALLOCATION_USD = 1.0
 # Bound the slug separately from Pydantic so the path-param entry point is
 # also covered; the DB column is 80 chars.
 _MAX_SLUG_LEN = 80
@@ -117,6 +126,11 @@ def mirror_replay(
         raise HTTPException(status_code=400, detail="allocation_usd must be a finite number")
     if allocation_usd <= 0:
         raise HTTPException(status_code=400, detail="allocation_usd must be positive")
+    if allocation_usd < _MIN_ALLOCATION_USD:
+        raise HTTPException(
+            status_code=400,
+            detail=f"allocation_usd must be at least ${_MIN_ALLOCATION_USD:,.0f}",
+        )
     if allocation_usd > _MAX_ALLOCATION_USD:
         raise HTTPException(
             status_code=400,

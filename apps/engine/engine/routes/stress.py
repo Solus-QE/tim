@@ -19,6 +19,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from engine.db import (
@@ -43,10 +44,45 @@ from engine.stress import (
     list_paths,
     simulate,
 )
+from engine.stress.dna import SCHEMA_VERSION as DNA_SCHEMA_VERSION
 from engine.stress.simulator import SIM_START_EQUITY
 from engine.verification import GENESIS_HASH, Trade, TradeSide, build_chain
 
 router = APIRouter(prefix="/stress", tags=["stress"])
+
+# --- stress-engine version (cache invalidation) ----------------------------
+#
+# The stress cache is content-keyed by (trader, regime, chainRootAtRun) — the
+# `@@unique([traderId, regimeId, chainRootAtRun])` constraint on stress_reports.
+# That key captures the *inputs* (which trader, which regime, which chain) but
+# NOT the *code* that turned them into a report. So if we recalibrate a regime
+# path or change the simulator, every already-cached row would keep serving the
+# stale result forever — a silent correctness bug.
+#
+# There is no version column on stress_reports and we are not allowed to add one
+# (no schema migrations from here). The migration-free fix: fold a version token
+# into the value we already store and look up on — chainRootAtRun. We never read
+# chainRootAtRun back as a literal chain root (it's only ever compared for cache
+# identity and surfaced as an opaque "generated from this chain" marker), so
+# namespacing it with a version prefix is safe and changes no other behavior.
+# A bump makes the composite key miss every old row, forcing a fresh report; old
+# rows stay queryable by report_id. Bump REGIME_PATHS_VERSION when a path's
+# realized output changes, SIMULATOR_VERSION when the simulator math changes; the
+# DNA schema version rides along automatically.
+REGIME_PATHS_VERSION = "2"  # bumped: covid-2020 + bull-1995-99 recalibrated
+SIMULATOR_VERSION = "1"
+STRESS_ENGINE_VERSION = f"{DNA_SCHEMA_VERSION}|paths:{REGIME_PATHS_VERSION}|sim:{SIMULATOR_VERSION}"
+
+
+def _versioned_chain_root(chain_root: str) -> str:
+    """Namespace a chain root with the stress-engine version for cache keying.
+
+    The result is what we persist in (and look up against) stress_reports.
+    chainRootAtRun, so a version bump forces a cache miss without a schema
+    change. Deterministic and collision-free: the engine version contains no
+    hex chars so it can't be confused with a bare root.
+    """
+    return f"v={STRESS_ENGINE_VERSION}:{chain_root}"
 
 
 def _ensure_aware(dt: datetime) -> datetime:
@@ -178,14 +214,28 @@ def _get_or_run_report(
     with every other regime in the same request. (This is also why /stress/run
     no longer calls session.commit() itself: a single owner of the commit
     avoids the double-commit the old cold path risked.)
+
+    The cache key persisted in chain_root_at_run is *version-namespaced*
+    (`_versioned_chain_root`) so a regime/simulator recalibration can't serve a
+    stale report — the bump simply misses every old row. Cold INSERTs are
+    guarded against a concurrent-writer race: two simultaneous cold requests for
+    the same (trader, regime, version, chain_root) both fall through here, but
+    the `@@unique([traderId, regimeId, chainRootAtRun])` constraint lets only
+    one INSERT win; the loser catches IntegrityError and re-reads the row the
+    winner just wrote, instead of bubbling a 500.
     """
-    existing = session.scalar(
-        select(StressReportRow).where(
-            (StressReportRow.trader_id == trader_id)
-            & (StressReportRow.regime_id == path.regime_id)
-            & (StressReportRow.chain_root_at_run == chain_root)
+    cache_root = _versioned_chain_root(chain_root)
+
+    def _read() -> StressReportRow | None:
+        return session.scalar(
+            select(StressReportRow).where(
+                (StressReportRow.trader_id == trader_id)
+                & (StressReportRow.regime_id == path.regime_id)
+                & (StressReportRow.chain_root_at_run == cache_root)
+            )
         )
-    )
+
+    existing = _read()
     if existing is not None:
         # Older rows predate the persona panel; evaluate on the fly and lazily
         # upgrade the row so future reads serve it straight from cache.
@@ -203,13 +253,36 @@ def _get_or_run_report(
         trader_id=trader_id,
         regime_id=path.regime_id,
         dna_id=dna_row.id,
-        chain_root_at_run=chain_root,
+        chain_root_at_run=cache_root,
         results_json=result_dict,
         path_count=1,  # always 1 in v2 — single deterministic path
         generated_at=datetime.now(UTC),
     )
-    session.add(report)
-    session.flush()
+    try:
+        # SAVEPOINT around the INSERT so a unique-constraint collision rolls back
+        # only this row, not the whole (possibly multi-regime) transaction. The
+        # `add` and `flush` must happen *inside* the savepoint: begin_nested()
+        # takes its snapshot by flushing already-pending objects, so adding the
+        # report before entering would emit the INSERT outside the savepoint and
+        # a collision would poison the outer transaction instead.
+        with session.begin_nested():
+            session.add(report)
+            session.flush()
+    except IntegrityError:
+        # A concurrent cold request beat us to the unique key. The savepoint is
+        # rolled back (outer transaction still live), so re-read the row the
+        # winner wrote and serve it as a cache hit. The simulation is
+        # deterministic, so the winner's result equals what we just computed —
+        # we simply don't duplicate the row.
+        winner = _read()
+        if winner is None:  # pragma: no cover - constraint violated for another reason
+            raise
+        cached_results = dict(winner.results_json)
+        if not isinstance(cached_results.get("personas"), dict):
+            cached_results["personas"] = evaluate_panel(cached_results).to_dict()
+            winner.results_json = cached_results
+            session.flush()
+        return winner, cached_results, True
     return report, result_dict, False
 
 

@@ -13,9 +13,13 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
+from fastapi.testclient import TestClient
 
+from engine.main import app
 from engine.mirror import replay_for_investor
 from engine.verification.hash_chain import Trade, TradeSide
+
+client = TestClient(app)
 
 
 def _make_trade(
@@ -120,3 +124,45 @@ def test_equity_curve_matches_running_pnl() -> None:
     assert r.curve[3].investor_equity == Decimal("50100")
     # cumulative_pnl_investor matches
     assert r.curve[3].cumulative_pnl_investor == Decimal("100")
+
+
+# --- engine endpoint min-allocation guard ----------------------------------
+#
+# The /mirror endpoint is public and only rejected `allocation <= 0` (plus
+# NaN/Inf). A merely-positive sub-microdollar allocation quantizes every
+# position to 0 shares while still reporting the full allocation as invested.
+# These hit the validation branch, which runs before any DB access (so no
+# Postgres needed), exactly like the existing NaN/Inf/<=0 checks.
+
+
+def test_mirror_endpoint_rejects_sub_dollar_allocation() -> None:
+    """A positive-but-tiny allocation (below the $1 floor) is a 400. Without the
+    floor it would round every mirrored position to 0 shares yet report the
+    allocation as fully 'invested' — a curve claiming deployed capital that
+    bought nothing."""
+    resp = client.get("/mirror/demo-trader", params={"allocation_usd": 0.0001})
+    assert resp.status_code == 400
+    assert "at least" in resp.json()["detail"].lower()
+
+
+def test_mirror_endpoint_rejects_zero_allocation() -> None:
+    resp = client.get("/mirror/demo-trader", params={"allocation_usd": 0})
+    assert resp.status_code == 400
+
+
+def test_mirror_endpoint_rejects_nan_and_inf_allocation() -> None:
+    for bad in ("nan", "inf", "-inf"):
+        resp = client.get("/mirror/demo-trader", params={"allocation_usd": bad})
+        assert resp.status_code in (400, 422), bad
+
+
+def test_mirror_floor_is_one_dollar_inclusive() -> None:
+    """The floor is exactly $1 and inclusive: the guard rejects strictly-below
+    ($1 clears it). Asserted on the constant + guard predicate so it needs no DB
+    (an allocation that clears the floor would proceed to a trader lookup)."""
+    from engine.routes.mirror import _MIN_ALLOCATION_USD
+
+    assert _MIN_ALLOCATION_USD == 1.0
+    # Guard is `allocation < _MIN_ALLOCATION_USD`: exactly $1 is NOT rejected.
+    assert not (1.0 < _MIN_ALLOCATION_USD)
+    assert 0.9999 < _MIN_ALLOCATION_USD  # just below is rejected

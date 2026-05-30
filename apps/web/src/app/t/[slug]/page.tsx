@@ -12,6 +12,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { ExpressInterest } from '@/components/express-interest';
 import { WatchButton } from '@/components/watch-button';
+import { DemoSeedBanner } from '@/components/demo-seed-banner';
 import { getSession } from '@/lib/auth';
 
 type Params = { slug: string };
@@ -134,22 +135,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
     <>
       <SiteHeader />
       <main className="flex-1">
-        {trader.isDemoSeed && (
-          <div className="border-b border-line">
-            <div className="container-wide py-3 text-xs italic text-ink-muted flex items-center justify-between flex-wrap gap-2">
-              <span>
-                Seeded demo profile. Trades are synthetic; the hash chain — and your
-                ability to re-derive it — are real.
-              </span>
-              <Link
-                href="/how-it-works"
-                className="text-ink-muted hover:text-ink underline underline-offset-4 decoration-line"
-              >
-                how verification works
-              </Link>
-            </div>
-          </div>
-        )}
+        {trader.isDemoSeed && <DemoSeedBanner />}
 
         {/* Hero */}
         <header className="border-b border-line">

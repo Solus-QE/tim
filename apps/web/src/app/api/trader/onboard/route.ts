@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { buildChain, importFromIBKR, type ChainInputTrade } from '@/lib/engine';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
+import { sortTradesForChain } from '@/lib/trade-ordering';
 
 /**
  * Trader onboarding.
@@ -202,20 +203,10 @@ export async function POST(req: Request) {
       });
 
       // Engine's chain.hashes already lines up with the sort order it used
-      // internally. Re-sort identically here so the persisted chain_index
-      // matches the engine's hash[i] -> trade[i] mapping exactly.
-      const sortedTrades = [...trades]
-        .map((t, i) => ({ t, originalIndex: i }))
-        .sort((a, b) => {
-          const at = new Date(a.t.executed_at).getTime();
-          const bt = new Date(b.t.executed_at).getTime();
-          if (at !== bt) return at - bt;
-          const aid = a.t.ibkr_exec_id ?? '';
-          const bid = b.t.ibkr_exec_id ?? '';
-          if (aid !== bid) return aid < bid ? -1 : 1;
-          return a.originalIndex - b.originalIndex;
-        })
-        .map(({ t }) => t);
+      // internally. Re-sort identically here (shared pure helper, golden-tested
+      // against the engine ordering) so the persisted chain_index matches the
+      // engine's hash[i] -> trade[i] mapping exactly.
+      const sortedTrades = sortTradesForChain(trades);
 
       await tx.trade.createMany({
         data: sortedTrades.map((t, i) => ({

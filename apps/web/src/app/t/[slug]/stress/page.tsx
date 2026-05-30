@@ -10,6 +10,7 @@ import {
 } from '@/lib/engine';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { DemoSeedBanner } from '@/components/demo-seed-banner';
 import { StressChart } from '@/components/stress-chart';
 import { InvestorOverlay } from '@/components/investor-overlay';
 import { Button } from '@/components/ui/button';
@@ -97,6 +98,7 @@ export default async function StressPage({
     <>
       <SiteHeader />
       <main className="flex-1">
+        {trader.isDemoSeed && <DemoSeedBanner />}
         <header className="border-b border-line">
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <Link

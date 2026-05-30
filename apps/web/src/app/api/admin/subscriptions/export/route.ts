@@ -1,12 +1,19 @@
 /**
  * Admin-only CSV export of email subscriptions.
  *
- * Streamed as a text/csv attachment. Admin-gated; no rate limit because
- * the only callers are signed-in admins and the data set is small.
+ * Streamed as a text/csv attachment. Admin-gated and read-only, but we still
+ * apply the same-origin and rate-limit guards the rest of the surface uses:
+ * defense-in-depth against a cross-origin pull of the waitlist (e.g. an admin
+ * tricked into loading an attacker page that forces this download) and a cap
+ * on how fast the export can be hammered.
  */
 
 import { requireAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
+
+const RL = { limit: 20, windowMs: 60_000 } as const;
 
 // Characters Excel/Google Sheets interpret as the start of a formula. A user
 // who registers with `source=@SUM(...)` could otherwise exfiltrate the
@@ -33,7 +40,19 @@ function escapeCsvField(value: string | null | undefined): string {
 }
 
 export async function GET(req: Request) {
-  await requireAdmin();
+  // GET is a "safe method" so isSameOrigin returns true for it, but we keep the
+  // call in the same position the rest of the surface uses so the guard order
+  // stays uniform and a future method change can't quietly skip it.
+  if (!isSameOrigin(req)) return originRejectedResponse();
+
+  const { user } = await requireAdmin();
+
+  const rl = rateLimit({
+    bucket: 'admin:subscriptions:export',
+    identifier: clientIdFromRequest(req, user.id),
+    ...RL,
+  });
+  if (!rl.ok) return rateLimitResponse(rl);
 
   const url = new URL(req.url);
   const personaParam = url.searchParams.get('persona');

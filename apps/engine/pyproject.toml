@@ -34,6 +34,7 @@ dev = [
 [project.scripts]
 tim-engine = "engine.main:run"
 tim-seed-trader = "engine.tools.seed_mock_trader:main"
+tim-upgrade-anchors = "engine.tools.upgrade_anchors:main"
 
 [tool.uv]
 package = true

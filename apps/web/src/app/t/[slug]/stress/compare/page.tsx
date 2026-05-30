@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { compareStress, type StressCompareEntry } from '@/lib/engine';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { DemoSeedBanner } from '@/components/demo-seed-banner';
 import { StressCompareChart } from '@/components/stress-compare-chart';
 import { Button } from '@/components/ui/button';
 import { fmtPct, fmtPctUnsigned } from '@/lib/utils';
@@ -71,6 +72,7 @@ export default async function StressComparePage({
     <>
       <SiteHeader />
       <main className="flex-1">
+        {trader.isDemoSeed && <DemoSeedBanner />}
         <header className="border-b border-line">
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <Link

@@ -213,9 +213,13 @@ def verify_chain(
 def merkle_root(hashes: list[str]) -> str:
     """Compute a Merkle root over a list of hex hashes.
 
-    Used to commit many chain roots (or many trade hashes) in a single
-    anchor. We duplicate the last node when the level is odd-sized -
-    same convention as Bitcoin uses, so verifiers can be reused.
+    Reserved for batched anchoring: committing many chain roots (or many
+    trade hashes) in a single OpenTimestamps anchor. NOTE: not yet wired
+    into any production path - today anchor_root() commits one root at a
+    time (see engine/verification/anchor.py). Kept and tested so batch
+    anchoring can be enabled later without reimplementing it. We duplicate
+    the last node when the level is odd-sized - same convention as Bitcoin
+    uses, so verifiers can be reused.
     """
     if not hashes:
         return GENESIS_HASH

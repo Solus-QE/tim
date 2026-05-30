@@ -55,13 +55,33 @@ class MarketPath:
 # ----------------------------------------------------------------------------
 
 
-def _gbm_path(seed: int, days: int, mu: float, sigma: float) -> list[float]:
-    """Geometric-Brownian-motion daily returns from a fixed seed."""
+def _gbm_path(
+    seed: int, days: int, mu: float, sigma: float, *, demean: bool = False
+) -> list[float]:
+    """Geometric-Brownian-motion daily returns from a fixed seed.
+
+    With ``demean=False`` (default) this is a literal seeded GBM: the realized
+    drift of any one path is the *intended* drift plus the luck of that seed's
+    Gaussian-draw sample mean. For short windows that luck can dominate — a
+    single unlucky seed can flip a documented "+26% bull" into a decline (see
+    the audit on `bull-1995-99` and the COVID recovery phase).
+
+    With ``demean=True`` the Gaussian draws are recentered so their sample mean
+    is exactly zero before the diffusion term is applied. Realized drift then
+    equals the intended ``mu * T`` deterministically, while the *texture* of the
+    path (the relative shape of the wiggles) is preserved — we only remove the
+    spurious constant offset, not the volatility. Still fully deterministic:
+    same seed + params -> same path, every call.
+    """
     rng = random.Random(seed)
     dt = 1.0 / 252.0
     drift = (mu - 0.5 * sigma * sigma) * dt
     diffusion = sigma * math.sqrt(dt)
-    return [drift + diffusion * rng.gauss(0.0, 1.0) for _ in range(days)]
+    z = [rng.gauss(0.0, 1.0) for _ in range(days)]
+    if demean and z:
+        z_mean = sum(z) / len(z)
+        z = [zi - z_mean for zi in z]
+    return [drift + diffusion * zi for zi in z]
 
 
 def _inject_shocks(
@@ -73,6 +93,27 @@ def _inject_shocks(
         if 0 <= day < len(out):
             out[day] = out[day] + magnitude
     return out
+
+
+def _anchor_segment(returns: list[float], target_total_return: float) -> list[float]:
+    """Re-anchor a daily-return segment so it compounds to an exact endpoint,
+    preserving the segment's volatility texture.
+
+    The realized drift of a seeded GBM segment is hostage to its own draws; for
+    a short window that can leave a "recovery" landing far from where the
+    documented event actually ended. This adds a single constant in log-space
+    to every day so the *product* of (1+r) hits ``1 + target_total_return``,
+    while the relative day-to-day wiggles (the texture that makes the path read
+    like the event) are untouched. Fully deterministic — a closed-form shift of
+    a deterministic input. Returns a new list.
+    """
+    n = len(returns)
+    if n == 0:
+        return []
+    realized_log = sum(math.log1p(r) for r in returns)
+    target_log = math.log1p(target_total_return)
+    adjust = (target_log - realized_log) / n
+    return [math.expm1(math.log1p(r) + adjust) for r in returns]
 
 
 # ----------------------------------------------------------------------------
@@ -141,24 +182,53 @@ def _covid_2020() -> MarketPath:
     pre = _gbm_path(seed=20200219, days=8, mu=0.18, sigma=0.10)
     # Phase 2: the crash (days 8–30), brutal vol
     crash = _gbm_path(seed=20200223, days=23, mu=-3.6, sigma=1.10)
-    # Phase 3: recovery (days 31–129)
-    recovery = _gbm_path(seed=20200401, days=days - 31, mu=0.65, sigma=0.30)
-    path = pre + crash + recovery
-    shocks: list[tuple[int, float]] = [
+    # Phase 3: recovery (days 31–129). De-meaned (kills the seed's spurious
+    # drift; the raw seed=20200401 draws averaged ~-0.28 sigma) and then
+    # endpoint-anchored so the documented V-shaped recovery actually returns
+    # to pre-crash levels. Without the anchor the recovery drift (mu=0.65 over
+    # ~0.4yr) can only climb ~1.3x off the trough — nowhere near a V back to
+    # the ~1.0 pre-crash peak — so the path ended at ~0.35x start, the opposite
+    # of "recovery." The anchor distributes a constant log-space shift across
+    # the recovery days; the diffusion texture (the day-to-day wiggle that
+    # makes it read like spring 2020) is preserved.
+    recovery = _gbm_path(seed=20200401, days=days - 31, mu=0.65, sigma=0.30, demean=True)
+    # Shocks split by phase so the recovery can be anchored in isolation. The
+    # crash-region shocks (days 8–30) bite the crash; the lone recovery-region
+    # shock (day 50, an early-April relief rally) rides inside the recovery
+    # segment and is absorbed by the anchor.
+    crash_shocks: list[tuple[int, float]] = [
         (15, -0.055),  # Feb 27
         (19, -0.075),  # Mar 9 (Saudi-Russia + virus)
         (21, -0.095),  # Mar 12
         (24, -0.120),  # Mar 16: worst day since 1987
         (28, +0.094),  # Mar 24: bounce
-        (50, +0.067),  # Apr 6
     ]
+    pre_crash = _inject_shocks(pre + crash, crash_shocks)
+    # Pre-crash peak = the high water mark of the calm phase before the crash;
+    # that's the level the V recovers toward.
+    level = 1.0
+    pre_crash_peak = 1.0
+    for r in pre_crash[:8]:
+        level *= 1.0 + r
+        pre_crash_peak = max(pre_crash_peak, level)
+    end_of_crash = 1.0
+    for r in pre_crash:
+        end_of_crash *= 1.0 + r
+    # Anchor the recovery (incl. its day-50 shock) to land just under the
+    # pre-crash peak — a V that recovers ~the crash but doesn't print a fresh
+    # all-time high (real SPY reclaimed the Feb high only in mid-Aug; we close
+    # at ~97% of it). Target is expressed as the recovery segment's own total
+    # return, i.e. (target_end_level / end_of_crash) - 1.
+    recovery = _inject_shocks(recovery, [(50 - 31, +0.067)])  # Apr 6, segment-local index
+    target_end_level = 0.97 * pre_crash_peak
+    recovery = _anchor_segment(recovery, (target_end_level / end_of_crash) - 1.0)
+    path = pre_crash + recovery
     annotations = [
         (8, "Feb 24: first major decline"),
         (24, "Mar 16: -12% (worst day since 1987)"),
         (28, "Mar 24: V-shape begins"),
         (90, "Jun: recovery near pre-crash levels"),
     ]
-    path = _inject_shocks(path, shocks)
     return MarketPath(
         regime_id="covid-2020",
         name="2020 COVID flash crash + recovery",
@@ -214,9 +284,14 @@ def _black_monday_1987() -> MarketPath:
 
 
 def _bull_1995_99() -> MarketPath:
-    """Trending bull with low vol. Stresses mean-reversion strategies."""
+    """Trending bull with low vol. Stresses mean-reversion strategies.
+
+    De-meaned so the documented +26% secular-bull drift is realized: the raw
+    seed=421995 draws averaged ~-0.14 sigma, which compounded the "+26% bull"
+    down to roughly -3.5% (a near-flat decline contradicting the label).
+    """
     days = 252
-    path = _gbm_path(seed=42_1995, days=days, mu=0.26, sigma=0.13)
+    path = _gbm_path(seed=42_1995, days=days, mu=0.26, sigma=0.13, demean=True)
     return MarketPath(
         regime_id="bull-1995-99",
         name="Secular bull (1995–99 stylized)",

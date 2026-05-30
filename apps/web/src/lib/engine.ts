@@ -72,7 +72,15 @@ export type EngineVerifyResponse = {
     trade_range_end: number;
     anchored_at: string;
     confirmed: boolean;
+    status?: 'stub' | 'pending' | 'bitcoin' | null;
+    bitcoin_height?: number | null;
+    root_matches_chain?: boolean | null;
   } | null;
+  // Whether the latest anchor still commits to the recomputed root. null when
+  // the trader has no anchor; false signals the chain was altered post-anchor.
+  anchor_root_match?: boolean | null;
+  anchor_status?: 'stub' | 'pending' | 'bitcoin' | null;
+  anchor_bitcoin_height?: number | null;
   trades: Array<{
     chain_index: number;
     instrument: string;
