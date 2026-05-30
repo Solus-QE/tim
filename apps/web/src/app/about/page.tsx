@@ -14,18 +14,19 @@ export default function AboutPage() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <article className="container-narrow py-12 md:py-16">
-          <p className="text-xs uppercase tracking-widest text-ink-subtle font-semibold">
-            About
-          </p>
-          <h1 className="display text-4xl md:text-5xl leading-[1.05] mt-3 text-ink">
-            We are building the thing the US market has been missing.
+        <article className="container-narrow py-16 md:py-20">
+          <p className="label">About</p>
+          <h1 className="display text-4xl md:text-5xl leading-[1.05] mt-4 text-ink max-w-2xl">
+            A US trader on a $50K account with a real edge has nowhere to take it.
+            We&apos;re building the place.
           </h1>
-          <p className="mt-6 text-ink-muted leading-relaxed text-lg">
-            tim is a marketplace that connects algorithmic traders with accredited
-            investors via separately-managed accounts under an RIA umbrella. The two
-            sides have always existed. The bridge between them, in the United States,
-            has not.
+          <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg max-w-2xl">
+            tim connects algorithmic traders with accredited investors through separately
+            managed accounts under an RIA umbrella. The talent exists. The capital exists.
+            In the United States, the rail between them does not — so individual quants
+            launch funds they can&apos;t afford, or grind prop-firm challenges, or post
+            screenshots on Twitter. We think that&apos;s a verification and structuring
+            problem, not a law of nature.
           </p>
 
           <Section title="The thesis">
@@ -133,8 +134,8 @@ export default function AboutPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-12 space-y-4 text-ink-muted leading-relaxed">
-      <h2 className="text-2xl font-semibold text-ink tracking-tight">{title}</h2>
+    <section className="mt-14 space-y-4 text-ink-muted leading-relaxed border-t border-line pt-10">
+      <h2 className="text-xl md:text-2xl font-medium text-ink tracking-tight">{title}</h2>
       {children}
     </section>
   );

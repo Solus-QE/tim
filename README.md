@@ -145,7 +145,6 @@ uv run pyright
 - Accredited-investor verification via Parallel Markets (Phase 2)
 - LOI signing via DocuSign (Phase 2)
 - Background jobs for chain rebuild + anchoring (Phase 3+)
-- Stress Lab (Phase 5a — specced in `docs/roadmap.md`, deferred)
 - Anything that moves real money (gated by RIA licensure)
 
 ## Reading order if you're new

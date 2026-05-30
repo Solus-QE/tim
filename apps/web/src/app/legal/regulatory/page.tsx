@@ -13,19 +13,18 @@ export default function RegulatoryPage() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <article className="container-narrow py-12">
-          <p className="text-xs uppercase tracking-widest text-ink-subtle font-semibold">
-            Legal
-          </p>
-          <h1 className="text-3xl md:text-4xl font-semibold tracking-tight mt-3">
+        <article className="container-narrow py-16 md:py-20">
+          <p className="label">Legal</p>
+          <h1 className="display text-3xl md:text-5xl leading-[1.05] tracking-tight mt-4 text-ink">
             Regulatory status
           </h1>
-          <p className="mt-4 text-ink-muted leading-relaxed">
-            tim is in pre-launch. We want to be specific about what that means.
+          <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg max-w-2xl">
+            tim is pre-launch and pre-license. We want to be specific about what that
+            means.
           </p>
 
-          <section className="mt-10 space-y-4 text-ink-muted leading-relaxed">
-            <h2 className="text-xl font-semibold text-ink tracking-tight">What we are today</h2>
+          <section className="mt-12 space-y-4 text-ink-muted leading-relaxed border-t border-line pt-8">
+            <h2 className="text-lg md:text-xl font-medium text-ink tracking-tight">What we are today</h2>
             <p>
               tim is a software platform under active development. We are <strong>not</strong> currently a
               Registered Investment Adviser (RIA) with the SEC or any state regulator. We
@@ -40,8 +39,8 @@ export default function RegulatoryPage() {
             </p>
           </section>
 
-          <section className="mt-10 space-y-4 text-ink-muted leading-relaxed">
-            <h2 className="text-xl font-semibold text-ink tracking-tight">What is gating live trading</h2>
+          <section className="mt-12 space-y-4 text-ink-muted leading-relaxed border-t border-line pt-8">
+            <h2 className="text-lg md:text-xl font-medium text-ink tracking-tight">What is gating live trading</h2>
             <p>
               Two things have to be in place before any real capital moves through tim:
             </p>
@@ -64,8 +63,8 @@ export default function RegulatoryPage() {
             </p>
           </section>
 
-          <section className="mt-10 space-y-4 text-ink-muted leading-relaxed">
-            <h2 className="text-xl font-semibold text-ink tracking-tight">What this is <em>not</em></h2>
+          <section className="mt-12 space-y-4 text-ink-muted leading-relaxed border-t border-line pt-8">
+            <h2 className="text-lg md:text-xl font-medium text-ink tracking-tight">What this is <em>not</em></h2>
             <ul className="list-disc pl-6 space-y-2">
               <li>This is not an offer to sell securities or a solicitation of any investment.</li>
               <li>The performance shown on demo profiles is synthetic and clearly marked.</li>
@@ -78,8 +77,8 @@ export default function RegulatoryPage() {
             </ul>
           </section>
 
-          <section className="mt-10 space-y-4 text-ink-muted leading-relaxed">
-            <h2 className="text-xl font-semibold text-ink tracking-tight">Questions or concerns</h2>
+          <section className="mt-12 space-y-4 text-ink-muted leading-relaxed border-t border-line pt-8">
+            <h2 className="text-lg md:text-xl font-medium text-ink tracking-tight">Questions or concerns</h2>
             <p>
               If you are a regulator, an existing RIA, or a prospective user with a question
               about our structure, we want to talk. Reach out via the{' '}

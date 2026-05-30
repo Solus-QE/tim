@@ -17,6 +17,7 @@ from sqlalchemy import select
 
 from engine.db import TradeRow, TraderProfileRow, VerificationAnchorRow, get_session
 from engine.routes._rate_limit import rate_limit
+from engine.routes._validate import validate_trader_slug
 from engine.verification import (
     GENESIS_HASH,
     Trade,
@@ -91,11 +92,11 @@ def verify_trader(request: Request, trader_slug: str) -> VerifyResponse:
     # we still cap volume so a single client can't pin the engine scraping
     # every trader's full chain in a loop.
     rate_limit(request, bucket="verify:trader", limit=120, window_s=60)
-    # Bound the path-param length explicitly. The DB column is 80 chars;
-    # FastAPI doesn't enforce path-param length on its own, and we don't
-    # want a multi-megabyte slug ever reaching Postgres.
-    if not trader_slug or len(trader_slug) > 80:
-        raise HTTPException(status_code=400, detail="trader_slug missing or too long")
+    # Bound + shape-check the path param. The DB column is 80 chars and FastAPI
+    # doesn't enforce path-param length or charset on its own; we enforce the
+    # same `^[a-z0-9-]+$` slug shape the web BFF guarantees so a malformed slug
+    # never reaches Postgres (defense-in-depth; the query is already bound).
+    validate_trader_slug(trader_slug)
 
     with get_session() as session:
         trader = session.scalar(

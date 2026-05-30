@@ -16,11 +16,9 @@ export default async function PressPage() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <article className="container-narrow py-12 md:py-16">
-          <p className="text-xs uppercase tracking-widest text-ink-subtle font-semibold">
-            Press kit
-          </p>
-          <h1 className="display text-4xl md:text-5xl leading-[1.05] mt-3 text-ink">
+        <article className="container-narrow py-16 md:py-20">
+          <p className="label">Press kit</p>
+          <h1 className="display text-4xl md:text-5xl leading-[1.05] mt-4 text-ink max-w-2xl">
             For journalists, partners, and analysts.
           </h1>
           <p className="mt-6 text-ink-muted leading-relaxed text-lg max-w-2xl">
@@ -144,8 +142,8 @@ export default async function PressPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-12 space-y-4 text-ink-muted leading-relaxed">
-      <h2 className="text-2xl font-semibold text-ink tracking-tight">{title}</h2>
+    <section className="mt-14 space-y-4 text-ink-muted leading-relaxed border-t border-line pt-10">
+      <h2 className="text-xl md:text-2xl font-medium text-ink tracking-tight">{title}</h2>
       {children}
     </section>
   );

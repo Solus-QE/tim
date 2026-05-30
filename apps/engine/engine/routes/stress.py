@@ -31,6 +31,7 @@ from engine.db import (
     get_session,
 )
 from engine.routes._rate_limit import rate_limit
+from engine.routes._validate import validate_trader_slug
 from engine.stress import (
     BehaviorPolicy,
     MarketPath,
@@ -379,6 +380,10 @@ def run_stress(request: Request, body: RunRequest) -> RunResponse:
     # path warrants a per-IP rate cap so a single client cannot pin the
     # engine on novel (trader, regime) pairs.
     rate_limit(request, bucket="stress:run", limit=30, window_s=60)
+    # Enforce the `^[a-z0-9-]+$` slug shape the web BFF guarantees before any DB
+    # work (the public stress port is reachable directly if exposed). The query
+    # is parameterised, so this is defense-in-depth + an early uniform 400.
+    validate_trader_slug(body.trader_slug)
     path = get_path(body.regime_id)
     if path is None:
         raise HTTPException(status_code=400, detail=f"unknown regime: {body.regime_id}")
@@ -498,6 +503,7 @@ def compare_regimes(request: Request, body: CompareRequest) -> CompareResponse:
     # Heavier than /stress/run (up to N sims on a cold trader), so a tighter
     # per-IP cap. Warm caches make the common case a handful of reads.
     rate_limit(request, bucket="stress:compare", limit=15, window_s=60)
+    validate_trader_slug(body.trader_slug)
 
     # Resolve the requested regimes: an explicit subset (deduped, known-only)
     # or the full curated library. Unknown ids are dropped rather than erroring
@@ -605,6 +611,7 @@ def interview_policy(request: Request, body: InterviewRequest) -> InterviewRespo
     # Each call rebuilds the trader's chain + DNA. Tight enough to block
     # scrape-style enumeration of (trader, market-state) combinations.
     rate_limit(request, bucket="stress:interview", limit=60, window_s=60)
+    validate_trader_slug(body.trader_slug)
     with get_session() as session:
         trader = session.scalar(
             select(TraderProfileRow).where(TraderProfileRow.public_slug == body.trader_slug)

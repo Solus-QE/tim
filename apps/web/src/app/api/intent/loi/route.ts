@@ -4,6 +4,7 @@ import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
+import { isLikelyCuid } from '@/lib/route-guards';
 
 const RequestBody = z.object({
   traderSlug: z
@@ -14,7 +15,12 @@ const RequestBody = z.object({
 });
 
 const SignBody = z.object({
-  loiId: z.string().min(1).max(80),
+  // Bound the LOI id to the Prisma cuid shape before it reaches Prisma, matching
+  // the sibling /api/intent/loi-request route and the canonical id-validation
+  // rule in docs/security.md. Ownership is still verified after the lookup; this
+  // refuses a malformed id up front (a forged-but-shaped value can't widen the
+  // query, and a junk id gets a clean 400 instead of an unbounded findUnique).
+  loiId: z.string().refine(isLikelyCuid, 'Invalid Letter of Intent id'),
   // Strip ASCII control characters so a malicious signer can't smuggle a
   // forged "[LOI-SIGNED ... by FAKE]" marker into the auditability breadcrumb
   // appended to allocation_intents.notes. Then collapse whitespace + bound length.

@@ -3,7 +3,12 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WaitlistForm } from '@/components/waitlist-form';
 import { TraderCard } from '@/components/trader-card';
-import { loadVerifiedTraderCards, loadPlatformStats, sortTraders } from '@/lib/traders';
+import {
+  loadVerifiedTraderCards,
+  loadPlatformStats,
+  sortTraders,
+  WAITLIST_DISPLAY_FLOOR,
+} from '@/lib/traders';
 
 export default async function LandingPage() {
   const [traders, stats] = await Promise.all([
@@ -128,19 +133,103 @@ export default async function LandingPage() {
             <Foundation
               n="02"
               title="Your money stays your money"
-              body="At launch: separately managed accounts in your own IBKR brokerage. No pooling. No fund. You can pull your allocation any day. The platform receives execution authority only — never custody."
+              body="Allocations run as separately managed accounts in your own IBKR brokerage — no pooling, no fund, withdraw any day. The platform receives execution authority only, never custody. This is the launch structure; pre-license, nothing is allocated yet."
             />
             <Foundation
               n="03"
               title="Real-time mirror execution"
-              body="At launch: when the trader buys, your account buys in proportion within milliseconds. Today a simulation runs the same math against the verified history. The two paths share the same engine."
+              body="When the trader buys, your account buys in proportion within milliseconds. That is the live path. Today the same engine runs it as a simulation against the verified history, so the math is identical the day it goes live."
             />
             <Foundation
               n="04"
               title="Performance fees only"
-              body="At launch: no flat monthly subscriptions, no management fees on capital. Traders earn a percentage of profits on a high-watermark basis. You never pay twice for the same gain."
+              body="No flat subscription, no management fee on capital, nothing charged on losses. Traders earn a share of profits on a high-watermark basis — you never pay twice for the same gain. Fees accrue only once real allocations are live."
             />
           </div>
+        </div>
+      </section>
+
+      {/* Why this is trustworthy — structural trust signals, no testimonials,
+          no logos, no manufactured traction. Each claim is either a property
+          of how the platform is built or a sourced market fact. */}
+      <section className="border-b border-line">
+        <div className="container-wide py-24 md:py-28">
+          <div className="grid gap-14 md:grid-cols-12">
+            <div className="md:col-span-4">
+              <h2 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink">
+                Why you can trust this before you trust us.
+              </h2>
+              <p className="mt-5 text-ink-muted leading-relaxed text-sm">
+                We&apos;re pre-launch, so we&apos;re not going to show you logos
+                or testimonials we don&apos;t have. Instead, here&apos;s what is
+                structurally true about how the platform is built — and one fact
+                about the market we&apos;re entering.
+              </p>
+              {stats.sampleVerifiedSlug ? (
+                <Link
+                  href={`/verify/${stats.sampleVerifiedSlug}`}
+                  className="mt-6 inline-flex items-center gap-1.5 text-sm text-ink underline underline-offset-4 decoration-line hover:text-ink-muted"
+                >
+                  Independently verify a live chain{' '}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              ) : (
+                <Link
+                  href="/how-it-works"
+                  className="mt-6 inline-flex items-center gap-1.5 text-sm text-ink underline underline-offset-4 decoration-line hover:text-ink-muted"
+                >
+                  How verification works <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
+            </div>
+            <div className="md:col-span-8 grid gap-px bg-line border border-line sm:grid-cols-2">
+              <TrustSignal
+                title="Track records are cryptographically verified"
+                body="Every trade is SHA-256 chained and each batch root is anchored to Bitcoin via OpenTimestamps. A retroactive edit breaks the chain and is mathematically detectable — by anyone, not just us."
+              />
+              <TrustSignal
+                title="Your capital never leaves your brokerage"
+                body="At launch, allocations run as separately managed accounts inside your own Interactive Brokers account. No pooling, no fund, no tim custody. You can withdraw any day."
+              />
+              <TrustSignal
+                title="Performance fees only, high-watermark"
+                body="No management fee on capital, no monthly subscription, nothing charged on losses. Traders earn a share of profits on a high-watermark basis — you never pay twice for the same gain."
+              />
+              <TrustSignal
+                title="Accredited investors, real broker, real rails"
+                body="Built for accredited US investors on Interactive Brokers' institutional infrastructure. Accreditation is verified through Parallel Markets. No simulated capital, no prop-firm games."
+              />
+            </div>
+          </div>
+
+          {/* The one external number we cite — a market fact, explicitly not a
+              tim metric. Sourced in docs/competitive.md. */}
+          <div className="mt-12 border-t border-line pt-8 max-w-3xl">
+            <p className="text-ink-muted leading-relaxed text-[15px]">
+              <span className="text-ink">Darwinex proved the model in Europe</span> —
+              north of{' '}
+              <span className="nums text-ink">$432M</span> allocated to individual
+              traders through a regulated marketplace. They can&apos;t legally serve
+              US capital. There is no US equivalent. That gap is the entire reason
+              tim exists.
+            </p>
+            <p className="mt-3 text-xs text-ink-subtle">
+              The $432M figure is Darwinex&apos;s, not ours. We have allocated nothing
+              — no real capital moves through tim pre-license.
+            </p>
+          </div>
+
+          {/* Honest waitlist signal: a real count, shown only once it's
+              meaningful. Below the floor we say nothing numeric rather than
+              flashing a thin number. */}
+          {stats.waitlistCount >= WAITLIST_DISPLAY_FLOOR && (
+            <p className="mt-8 text-sm text-ink-subtle">
+              <span className="nums text-ink">
+                {stats.waitlistCount.toLocaleString()}
+              </span>{' '}
+              traders and investors have joined the waitlist so far.
+            </p>
+          )}
         </div>
       </section>
 
@@ -295,6 +384,15 @@ function ProblemList({ who, items }: { who: string; items: [string, string][] })
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function TrustSignal({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="bg-canvas p-6">
+      <h3 className="text-[15px] font-medium tracking-tight text-ink">{title}</h3>
+      <p className="mt-2 text-sm text-ink-muted leading-relaxed">{body}</p>
     </div>
   );
 }

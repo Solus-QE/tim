@@ -19,6 +19,7 @@ from sqlalchemy import select
 from engine.db import TradeRow, TraderProfileRow, get_session
 from engine.mirror import high_watermark_fee, replay_for_investor
 from engine.routes._rate_limit import rate_limit
+from engine.routes._validate import validate_trader_slug
 from engine.verification.hash_chain import Trade, TradeSide
 
 router = APIRouter(prefix="/mirror", tags=["mirror"])
@@ -36,9 +37,8 @@ _MAX_ALLOCATION_USD = 1_000_000_000_000.0
 # the public endpoint, which the UI floor does not reach. Mirrors the
 # allocation<=0 / NaN / Inf checks in style (400, same surface).
 _MIN_ALLOCATION_USD = 1.0
-# Bound the slug separately from Pydantic so the path-param entry point is
-# also covered; the DB column is 80 chars.
-_MAX_SLUG_LEN = 80
+# The trader-slug path param is bounded + shape-checked by
+# engine.routes._validate.validate_trader_slug (the DB column is String(80)).
 
 
 def _ensure_aware(dt: datetime) -> datetime:
@@ -114,10 +114,11 @@ def mirror_replay(
     # Generous limit: legitimate browsing reruns the sim a few times per page,
     # not 120 times a minute from one IP.
     rate_limit(request, bucket="mirror:replay", limit=120, window_s=60)
-    # Bound the slug length so a multi-MB path-param can never reach Postgres.
-    # FastAPI doesn't enforce path-param length by default.
-    if not trader_slug or len(trader_slug) > _MAX_SLUG_LEN:
-        raise HTTPException(status_code=400, detail="trader_slug is missing or too long")
+    # Bound + shape-check the slug. FastAPI doesn't enforce path-param length or
+    # charset by default; we enforce the same `^[a-z0-9-]+$` slug shape the web
+    # BFF guarantees so a multi-MB or malformed path-param can never reach
+    # Postgres (defense-in-depth; the query is already parameterised).
+    validate_trader_slug(trader_slug)
 
     # Float-validation goes before the `<=` check because NaN comparisons are
     # always False, so a NaN input would otherwise silently pass `<= 0`.

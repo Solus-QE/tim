@@ -87,8 +87,12 @@ A: AI is the *user*, not the product. Talented quant teams are
 increasingly building ML-driven systematic strategies. Today they're
 running them on $100K personal accounts. We're the rails that let them
 scale to managing real institutional-style capital. The platform itself
-uses AI for fraud detection, anomaly scoring on trader behavior, and
-investor matching — but the product is the rails, not the AI.
+uses AI for fraud detection and anomaly scoring on trader behavior,
+plus the Stress Lab disclosure simulator, which is shown to investors
+who still decide for themselves — but the product is the rails, not the
+AI. We deliberately do *not* use AI to match or steer investors toward
+traders; that would create Reg BI / suitability exposure the
+marketplace structure is designed to avoid.
 
 ## What to send with the application
 

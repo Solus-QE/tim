@@ -77,6 +77,44 @@ def test_verify_rejects_oversized_slug() -> None:
     assert resp.status_code == 400
 
 
+# ---- slug charset (defense-in-depth, mirrors the web BFF's ^[a-z0-9-]+$) ----
+# The engine's public routes are reachable directly if the port is exposed, so
+# they enforce the same slug shape the web layer guarantees rather than trusting
+# the caller. A malformed slug must 400 early — never fan out into a DB lookup.
+
+
+def test_verify_rejects_malformed_slug() -> None:
+    # Uppercase + underscore are valid URL path chars but invalid trader slugs.
+    resp = client.get("/verify/Not_A_Slug")
+    assert resp.status_code == 400
+
+
+def test_mirror_rejects_malformed_slug() -> None:
+    resp = client.get("/mirror/Not_A_Slug?allocation_usd=1000")
+    assert resp.status_code == 400
+
+
+def test_stress_run_rejects_malformed_slug() -> None:
+    # Length-valid for Pydantic but charset-invalid: must hit the slug guard
+    # (400), not a 404/422 — proving the engine shape-checks the slug itself.
+    resp = client.post(
+        "/stress/run", json={"trader_slug": "Bad_Slug", "regime_id": "gfc-2008"}
+    )
+    assert resp.status_code == 400
+
+
+def test_stress_compare_rejects_malformed_slug() -> None:
+    resp = client.post("/stress/compare", json={"trader_slug": "Bad_Slug"})
+    assert resp.status_code == 400
+
+
+def test_stress_interview_rejects_malformed_slug() -> None:
+    resp = client.post(
+        "/stress/interview", json={"trader_slug": "Bad_Slug", "today_return": -0.05}
+    )
+    assert resp.status_code == 400
+
+
 # ---- /chain/build --------------------------------------------------------
 
 

@@ -35,18 +35,44 @@ export type PlatformStats = {
   verifiedTraderCount: number;
   chainTradeCount: number;
   anchorCount: number;
+  /** Real count of waitlist signups (EmailSubscription rows). Honest, never
+   *  manufactured. The UI only renders this as a number once it clears a
+   *  meaningful floor (see WAITLIST_DISPLAY_FLOOR); below that we show a
+   *  non-numeric trust band instead of a thin, unimpressive count. */
+  waitlistCount: number;
+  /** Slug of a real verified trader, for deep-linking the verification proof
+   *  ("see a live chain"). Null when no verified trader exists yet. */
+  sampleVerifiedSlug: string | null;
 };
+
+/** Below this many real signups we don't surface the waitlist number at all —
+ *  a single-digit count reads as weakness, and inflating it would break the
+ *  trust thesis. The non-numeric trust band stands on its own. */
+export const WAITLIST_DISPLAY_FLOOR = 25;
 
 /** Aggregate platform stats for the hero. One query each, parallelized.
  *  These are the only numbers we surface on the landing page; we never
  *  manufacture social-proof metrics that don't exist. */
 export async function loadPlatformStats(): Promise<PlatformStats> {
-  const [verifiedTraderCount, chainTradeCount, anchorCount] = await Promise.all([
-    prisma.traderProfile.count({ where: { status: 'verified' } }),
-    prisma.trade.count(),
-    prisma.verificationAnchor.count(),
-  ]);
-  return { verifiedTraderCount, chainTradeCount, anchorCount };
+  const [verifiedTraderCount, chainTradeCount, anchorCount, waitlistCount, firstVerified] =
+    await Promise.all([
+      prisma.traderProfile.count({ where: { status: 'verified' } }),
+      prisma.trade.count(),
+      prisma.verificationAnchor.count(),
+      prisma.emailSubscription.count(),
+      prisma.traderProfile.findFirst({
+        where: { status: 'verified' },
+        orderBy: { displayName: 'asc' },
+        select: { publicSlug: true },
+      }),
+    ]);
+  return {
+    verifiedTraderCount,
+    chainTradeCount,
+    anchorCount,
+    waitlistCount,
+    sampleVerifiedSlug: firstVerified?.publicSlug ?? null,
+  };
 }
 
 export type SortKey = 'return' | 'sharpe' | 'drawdown' | 'name';

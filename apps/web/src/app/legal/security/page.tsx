@@ -14,17 +14,15 @@ export default function SecurityPage() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <article className="container-narrow py-12">
-          <p className="text-xs uppercase tracking-widest text-ink-subtle font-semibold">
-            Security
-          </p>
-          <h1 className="text-3xl md:text-4xl font-semibold tracking-tight mt-3">
+        <article className="container-narrow py-16 md:py-20">
+          <p className="label">Security</p>
+          <h1 className="display text-3xl md:text-5xl leading-[1.05] tracking-tight mt-4 text-ink max-w-2xl">
             How we protect what we hold.
           </h1>
-          <p className="mt-4 text-ink-muted leading-relaxed">
+          <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg max-w-2xl">
             Pre-license, tim never has custody of capital. But we do hold email,
-            verification metadata, and the hash chain itself — and the chain is the
-            entire trust artifact. We treat it that way.
+            verification metadata, and the hash chain itself. The chain is the entire
+            trust artifact, so we treat it that way.
           </p>
 
           <Section title="The hash chain is read-only">
@@ -126,8 +124,8 @@ export default function SecurityPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-10 space-y-4 text-ink-muted leading-relaxed">
-      <h2 className="text-xl font-semibold text-ink tracking-tight">{title}</h2>
+    <section className="mt-12 space-y-4 text-ink-muted leading-relaxed border-t border-line pt-8">
+      <h2 className="text-lg md:text-xl font-medium text-ink tracking-tight">{title}</h2>
       {children}
     </section>
   );

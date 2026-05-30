@@ -269,7 +269,9 @@ A teammate can clone the repo, run `pnpm install && pnpm dev`, open localhost:30
 
 # Phase 5 — Stress Lab (agent-swarm strategy stress testing)
 
-> Status: **Specification only.** Do not build until prerequisites are met. Inspired by MiroFish (github.com/666ghj/MiroFish) but solving a different problem.
+> Status: **5a shipped; 5b remains specification.** Inspired by MiroFish (github.com/666ghj/MiroFish) but solving a different problem.
+>
+> **Shipped reality (read this first):** the spec below is the *original* multi-path design — a Monte-Carlo "distributional fan chart" with P10/P90 bands. What actually shipped (Stress Lab v2) is a **single deterministic path** per regime: the trader's behavior policy simulated day-by-day through the regime, one equity curve, no Monte Carlo, no distribution. The v1 multi-path approach was deliberately removed (it compounded per-trade edge into absurd positive returns under every regime). The canonical description of the shipped system is **[`docs/stress-lab.md`](stress-lab.md)** — defer to it wherever the "distribution / fan chart / P10 / P90" language below conflicts. Those references describe the superseded design, kept for historical context.
 
 ## Why this is in the plan
 
@@ -426,7 +428,7 @@ Storage: each report is <100 KB. 1000 traders × 10 regimes = 1 GB. Trivial.
 
 ## Phasing
 
-**5a — behavioral only (the YC-pitch version).** DNA extraction + 5 curated regimes + behavioral simulator + per-trader stress page + cached report storage. **Shipped.** Plus: Investor Persona Lens — four deterministic investor archetypes (Capital Preserver, Growth Seeker, Risk-Parity Allocator, Regime Skeptic) read the same cached report and emit a verdict each. The panel's *spread* is rendered as the headline signal; we never present a split as a recommendation. MiroFish-adjacent (multi-agent reading of one world state) but deterministic and financial.
+**5a — behavioral only (the YC-pitch version).** DNA extraction + 6 curated regimes + a single-path deterministic behavioral simulator (see [`docs/stress-lab.md`](stress-lab.md) for the canonical shipped behavior) + per-trader stress page + cached report storage. **Shipped.** Plus: Investor Persona Lens — four deterministic investor archetypes (Capital Preserver, Growth Seeker, Risk-Parity Allocator, Regime Skeptic) read the same cached report and emit a verdict each. The panel's *spread* is rendered as the headline signal; we never present a split as a recommendation. MiroFish-adjacent (multi-agent reading of one world state) but deterministic and financial.
 
 **5b — agentic backend, adversarial agents, custom regime builder.** Once we have real users running 5a, decide whether 5b is worth the LLM spend. Likely yes for premium tier, no for everyone.
 
@@ -468,4 +470,4 @@ For the record, since the question that surfaced this spec:
 
 ## What success looks like for 5a
 
-A YC partner clicks "Stress test" on the demo trader page, picks "2008 GFC," and sees: a distributional fan chart, the worst-case drawdown number, a plain-English paragraph that reads naturally and conservatively, and a "compare to actual trader history" toggle. The whole interaction takes under 3 seconds and costs us nothing per click. They say "huh, nobody else does this." That's the moment.
+A YC partner clicks "Stress test" on the demo trader page, picks "2008 GFC," and sees: a single deterministic equity path through the regime (the trader's behavior policy simulated day-by-day, with their actual recorded history overlaid), the worst-case drawdown number, a plain-English paragraph that reads naturally and conservatively, and a "compare to actual trader history" toggle. The whole interaction takes under 3 seconds and costs us nothing per click. They say "huh, nobody else does this." That's the moment.

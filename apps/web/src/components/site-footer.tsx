@@ -37,10 +37,10 @@ export function SiteFooter() {
         </div>
         <div className="mt-12 pt-6 border-t border-line text-xs text-ink-subtle leading-relaxed flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <p className="max-w-3xl">
-            tim is in alpha. Not currently a registered investment adviser, not
-            soliciting or accepting capital. Past performance does not guarantee future
-            results. Investments involve risk of loss. Demo trader profiles use seeded
-            synthetic data and are marked accordingly.
+            tim is pre-launch and pre-license. Not currently a registered investment
+            adviser, not soliciting or accepting capital. Past performance does not
+            guarantee future results. Investments involve risk of loss. Demo trader
+            profiles use seeded synthetic data and are marked accordingly.
           </p>
           <p className="shrink-0 nums text-ink-subtle">© {new Date().getFullYear()}</p>
         </div>
