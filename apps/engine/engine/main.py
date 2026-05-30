@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 
 from engine import __version__
+from engine.config import get_settings
 from engine.routes import chain, health, ibkr, mirror, stress, verification
 
 # Upper bound on the JSON body the engine will accept. The chain-build path
@@ -54,6 +55,9 @@ def _allowed_origins() -> list[str]:
             "ENGINE_ALLOWED_ORIGINS must be set in production. "
             "Comma-separated list of web origins, e.g. https://tim.example.com"
         )
+    app_url = os.environ.get("NEXT_PUBLIC_APP_URL", "").strip().rstrip("/")
+    if app_url:
+        return [app_url]
     return ["http://localhost:3000"]
 
 
@@ -121,4 +125,20 @@ def run() -> None:
     """Console-script entrypoint."""
     import uvicorn
 
-    uvicorn.run("engine.main:app", host="127.0.0.1", port=8000, reload=True)
+    # Load the shared .env before reading runtime overrides like ENGINE_PORT.
+    get_settings()
+
+    host = os.environ.get("ENGINE_HOST", "127.0.0.1")
+    port = int(os.environ.get("ENGINE_PORT", "8000"))
+    reload_enabled = os.environ.get("ENGINE_RELOAD", "true").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+    uvicorn.run("engine.main:app", host=host, port=port, reload=reload_enabled)
+
+
+if __name__ == "__main__":
+    run()
