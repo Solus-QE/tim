@@ -28,6 +28,10 @@ Read [`docs/architecture.md`](docs/architecture.md) for the why.
 Prereqs: Node 20+, pnpm 11+, Python 3.11+, [uv](https://docs.astral.sh/uv/),
 PostgreSQL 16 (locally via Docker or a hosted dev DB).
 
+If `3000` or `8000` are already taken on your machine, set `PORT`,
+`ENGINE_PORT`, `NEXT_PUBLIC_APP_URL`, and `ENGINE_URL` in the root `.env`
+before running the setup/dev commands.
+
 ```bash
 # 1. Install all deps
 pnpm install

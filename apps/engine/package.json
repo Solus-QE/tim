@@ -4,8 +4,8 @@
   "private": true,
   "description": "Python FastAPI engine for trade verification, IBKR integration, and analytics",
   "scripts": {
-    "dev": "uv run uvicorn engine.main:app --reload --host 127.0.0.1 --port 8000",
-    "start": "uv run uvicorn engine.main:app --host 0.0.0.0 --port 8000",
+    "dev": "ENGINE_HOST=127.0.0.1 ENGINE_RELOAD=true uv run python -m engine.main",
+    "start": "ENGINE_HOST=0.0.0.0 ENGINE_RELOAD=false uv run python -m engine.main",
     "test": "uv run pytest",
     "lint": "uv run ruff check .",
     "format": "uv run ruff format .",
