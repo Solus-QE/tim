@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { buildChain, importFromIBKR, type ChainInputTrade } from '@/lib/engine';
+import { buildChain, importFromAlpaca, type ChainInputTrade } from '@/lib/engine';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 import { sortTradesForChain } from '@/lib/trade-ordering';
@@ -10,18 +10,18 @@ import { sortTradesForChain } from '@/lib/trade-ordering';
 /**
  * Trader onboarding.
  *
- * The trade list is fetched server-side from IBKR using (accountId, days) —
+ * The trade list is fetched server-side from Alpaca using (accountId, days) —
  * the client never gets to supply trades. This is the verification thesis:
  * "we hashed exactly what the broker reported." A direct API caller (curl)
  * cannot fabricate executions because the server doesn't trust any
  * client-supplied trade array.
  *
  * The browser flow:
- *   1. Form calls /api/trader/ibkr-preview to show the trader what will be
+ *   1. Form calls /api/trader/alpaca-preview to show the trader what will be
  *      published. Preview returns (accountId, tradeCount, firstExecId,
  *      lastExecId, trades).
  *   2. Form submits to /onboard with (accountId, days, expected*) only.
- *   3. Server re-fetches from IBKR with the same (accountId, days).
+ *   3. Server re-fetches from Alpaca with the same (accountId, days).
  *   4. If the fresh fetch's firstExecId / lastExecId / count match what the
  *      user reviewed, we publish from the fresh fetch. If they diverged (a
  *      new trade settled between preview and submit), we reject with 409
@@ -45,11 +45,11 @@ const Body = z.object({
     .max(60)
     .regex(SLUG_RE, 'Use lowercase letters, numbers, and single internal hyphens.'),
   performanceFeeShare: z.number().min(0.05).max(0.5),
-  // IBKR fetch parameters — these drive the server-side re-fetch.
-  ibkrAccountId: z
+  // Alpaca fetch parameters — these drive the server-side re-fetch.
+  alpacaAccountId: z
     .string()
     .max(64)
-    // IBKR account IDs are alphanumeric (e.g. DU1234567, U1234567). Constrain
+    // Alpaca account ids are alphanumeric account numbers / UUIDs. Constrain
     // the alphabet so a forged account id can't smuggle separator-like bytes
     // into anything downstream.
     .regex(/^[A-Za-z0-9_-]*$/, 'Account ids must be alphanumeric')
@@ -111,23 +111,23 @@ export async function POST(req: Request) {
     );
   }
 
-  // Server-side re-fetch from IBKR. The client never supplied a trade list;
+  // Server-side re-fetch from Alpaca. The client never supplied a trade list;
   // we go straight to the broker.
   let imported;
   try {
-    imported = await importFromIBKR({
-      accountId: input.ibkrAccountId,
+    imported = await importFromAlpaca({
+      accountId: input.alpacaAccountId,
       days: input.days,
     });
   } catch (err) {
-    console.error('onboard ibkr re-fetch failed', err);
+    console.error('onboard alpaca re-fetch failed', err);
     return NextResponse.json(
       {
         ok: false,
         error:
           err instanceof Error
-            ? `Could not fetch from IBKR: ${err.message}`
-            : 'Could not fetch from IBKR.',
+            ? `Could not fetch from Alpaca: ${err.message}`
+            : 'Could not fetch from Alpaca.',
       },
       { status: 502 },
     );
@@ -144,8 +144,8 @@ export async function POST(req: Request) {
   // Drift check: the server's fresh fetch should match the user's preview.
   // If a new trade settled between preview and submit, refuse rather than
   // silently include it — the user reviewed and approved a specific snapshot.
-  const firstExecId = trades[0]!.ibkr_exec_id;
-  const lastExecId = trades[trades.length - 1]!.ibkr_exec_id;
+  const firstExecId = trades[0]!.alpaca_exec_id;
+  const lastExecId = trades[trades.length - 1]!.alpaca_exec_id;
   const driftDetected =
     trades.length !== input.expectedTradeCount ||
     firstExecId !== input.expectedFirstExecId ||
@@ -155,7 +155,7 @@ export async function POST(req: Request) {
       {
         ok: false,
         error:
-          'Your IBKR account has new activity since you reviewed. Re-fetch trades and try again.',
+          'Your Alpaca account has new activity since you reviewed. Re-fetch trades and try again.',
         // Surface the diff so the client can re-preview deterministically.
         actual: {
           tradeCount: trades.length,
@@ -219,8 +219,8 @@ export async function POST(req: Request) {
           qty: t.qty,
           price: t.price,
           executedAt: new Date(t.executed_at),
-          ibkrExecId: t.ibkr_exec_id ?? null,
-          ibkrAccount: t.ibkr_account ?? null,
+          alpacaExecId: t.alpaca_exec_id ?? null,
+          alpacaAccount: t.alpaca_account ?? null,
           recordedAt: now,
         })),
       });

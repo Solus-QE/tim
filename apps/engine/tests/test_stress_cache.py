@@ -79,8 +79,8 @@ def _dna_and_path():
             qty=Decimal("10"),
             price=Decimal("210.00"),
             executed_at=_dt(2026, 1, 1, 14, 30, tzinfo=UTC),
-            ibkr_exec_id="e1",
-            ibkr_account="U1",
+            alpaca_exec_id="e1",
+            alpaca_account="U1",
         ),
         Trade(
             instrument="AAPL",
@@ -88,8 +88,8 @@ def _dna_and_path():
             qty=Decimal("10"),
             price=Decimal("215.00"),
             executed_at=_dt(2026, 1, 8, 15, 0, tzinfo=UTC),
-            ibkr_exec_id="e2",
-            ibkr_account="U1",
+            alpaca_exec_id="e2",
+            alpaca_account="U1",
         ),
     ]
     dna = derive_dna(trades, "demo-trader", _CHAIN_ROOT)

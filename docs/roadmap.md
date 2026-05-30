@@ -43,9 +43,9 @@
 | Layer | Choice | Why |
 |---|---|---|
 | Web app (frontend + most backend) | **Next.js 15 App Router (TypeScript)** | Fastest stack for a B2B marketplace product. Single repo, single deploy. Server actions + React Server Components for most logic. |
-| Trade engine + verification | **Python 3.12 service (FastAPI)** | The IBKR Python ecosystem (`ib_async`, the maintained successor to `ib_insync`) is materially better than any Node alternative. Crypto/quant libs are also Python-native. Single-purpose microservice — small surface area. |
+| Trade engine + verification | **Python 3.12 service (FastAPI)** | The crypto/quant libraries (`hashlib`, numpy, the OpenTimestamps client) are Python-native, so the hash chain and analytics live where the mature tooling is. Single-purpose microservice — small surface area. (The Alpaca broker integration is plain REST and doesn't drive this choice.) |
 | DB (primary) | **PostgreSQL 16** via Prisma (Next) + SQLAlchemy 2 (Python) | Transactional core. One schema, both services connect. |
-| Cache / real-time | **Redis** (Upstash) | Pub/sub for trade events, rate-limited queues for IBKR polls. |
+| Cache / real-time | **Redis** (Upstash) | Pub/sub for trade events, rate-limited queues for Alpaca polls. |
 | Auth | **Custom signed-cookie sessions + magic links** | No external provider. HMAC-signed `__Host-` session cookies + single-use magic-link tokens (`lib/auth.ts`, `lib/magic-link.ts`, `lib/auth-secret.ts`). Clerk/Auth0 were the original plan; pre-license we only need to know who's signed in, so we built our own. See architecture.md. |
 | Accredited investor KYC | **Parallel Markets** (sandbox first) | Purpose-built for accredited verification with SEC-defensible records. |
 | E-signatures | **DocuSign** API | LOIs, Investment Management Agreements (when live). Sandbox until needed. |
@@ -58,10 +58,9 @@
 
 ### Why a two-service architecture (not pure monorepo)
 
-The Next.js app handles 90% of the surface area: marketing site, auth, dashboards, marketplace, profile pages, billing UI, content. The Python service has one job: talk to IBKR, hash trades, run analytics. Splitting them:
+The Next.js app handles 90% of the surface area: marketing site, auth, dashboards, marketplace, profile pages, billing UI, content. The Python service has one job: hash trades, run analytics, and pull executions from Alpaca. Splitting them:
 - Lets the trade engine run on a process that doesn't restart on every UI deploy.
-- Keeps the IBKR session (which is finicky and stateful) isolated.
-- Allows the verification crypto and analytics to use the best Python libs without contorting around Node.
+- Allows the verification crypto and analytics to use the best Python libs without contorting around Node. (Alpaca is plain REST over HTTPS — equally callable from Node — so the broker integration is not itself a reason for the split.)
 - Adds one HTTP boundary, not more. Both services share a single Postgres database.
 
 ### Monorepo layout
@@ -70,7 +69,7 @@ The Next.js app handles 90% of the surface area: marketing site, auth, dashboard
 tim/
 ├── apps/
 │   ├── web/                  # Next.js 15 — marketing, dashboards, marketplace
-│   └── engine/               # Python FastAPI — IBKR, verification, analytics
+│   └── engine/               # Python FastAPI — Alpaca, verification, analytics
 ├── packages/
 │   ├── db/                   # Prisma schema (source of truth for both services)
 │   ├── shared-types/         # TS types generated from Prisma + Python pydantic
@@ -102,12 +101,12 @@ Goal: A working repo, deployable shell, schema, and the verification engine's fi
 9. Local dev workflow that runs both services with a single command
 10. README with architecture, dev setup, regulatory disclaimer, and roadmap
 
-### Phase 1 — Verification engine + IBKR sandbox (week 2–3) — **shipped**
+### Phase 1 — Verification engine + Alpaca paper (week 2–3) — **shipped**
 - [x] Verify, hash, and anchor every trade (`apps/engine/engine/verification/`)
 - [x] Performance metrics: Sharpe, Sortino, max drawdown, monthly returns, win rate, time-weighted returns (`apps/engine/engine/analytics/`)
-- [x] Trader dashboard: connect IBKR, see your verified history, generate your public profile (`/dashboard/trader/onboarding`, IBKR-only — the earlier CSV-paste path was removed because user-pasted trade lists defeat the verification thesis)
+- [x] Trader dashboard: connect Alpaca, see your verified history, generate your public profile (`/dashboard/trader/onboarding`, Alpaca-only — the earlier CSV-paste path was removed because user-pasted trade lists defeat the verification thesis)
 - [x] "Verify this profile" public endpoint: anyone can re-hash the displayed trades and confirm the chain matches (`/verify/[slug]`)
-- [x] IBKR integration architecture: `IBKRClient` Protocol with `MockIBKRClient` (default, no creds) + `SandboxIBKRClient` (`ib_async` → TWS/Gateway). Engine route `POST /ibkr/import`, web BFF `/api/trader/ibkr-preview`. **Mock backend works today;** sandbox activates after the external steps in `docs/ibkr-setup.md` (open paper account, install Gateway, `uv add ib_async`, flip `IBKR_BACKEND=sandbox`).
+- [x] Alpaca integration architecture: `MockAlpacaClient` (default, no creds) + `AlpacaHTTPClient` (httpx → Alpaca Trading API over HTTPS, read-only). Engine route `POST /alpaca/import`, web BFF `/api/trader/alpaca-preview`. **Mock backend works today;** the paper backend activates after the external steps in `docs/alpaca-setup.md` (create an Alpaca account, generate paper API keys, flip `ALPACA_BACKEND=paper`). No software to install — Alpaca is a hosted REST API.
 
 ### Phase 2 — Marketplace + investor side (week 4–6)
 - Investor signup + accredited verification via Parallel Markets sandbox
@@ -131,8 +130,10 @@ Goal: A working repo, deployable shell, schema, and the verification engine's fi
 
 ### Post-license phases (out of scope for this plan, documented for completeness)
 - Phase 5: RIA registration / partnership lands → enable live trade mirroring
-- Phase 6: Production performance fee collection via IBKR Family Advisor
-- Phase 7: Multi-broker (Alpaca, Schwab API)
+- Phase 6: Alpaca Broker API managed SMAs — open and manage investor
+  sub-accounts under the RIA and mirror trades into them; production
+  performance-fee collection on a high-watermark basis
+- Phase 7: Multi-broker (Schwab API, others)
 - Phase 8: Institutional capital (family offices)
 
 ---
@@ -151,9 +152,9 @@ The goal is to set a foundation that survives all subsequent phases. Concretely,
 ### Database schema (Prisma)
 Tables:
 - `User` — email + role (trader | investor | admin). (A vestigial `clerkId` column survives from the original Clerk plan, now filled with a synthetic `email:<addr>` value.)
-- `TraderProfile` — display name, bio, strategy description, IBKR account ref, status (draft|pending|verified|paused), public_slug
+- `TraderProfile` — display name, bio, strategy description, Alpaca account ref, status (draft|pending|verified|paused), public_slug
 - `InvestorProfile` — display name, accredited_status (unverified|pending|verified|expired), parallel_markets_id
-- `Trade` — trader_id, instrument, side, qty, price, executed_at, ibkr_exec_id, hash, prev_hash, chain_index
+- `Trade` — trader_id, instrument, side, qty, price, executed_at, alpaca_exec_id, hash, prev_hash, chain_index
 - `VerificationAnchor` — root_hash, anchored_at, opentimestamps_proof (bytes), trade_range_start, trade_range_end
 - `PerformanceSnapshot` — trader_id, as_of, equity, sharpe, sortino, max_dd, total_return, monthly_return
 - `AllocationIntent` — investor_id, trader_id, amount_usd, status (interest|loi_signed|withdrawn), notes
@@ -194,7 +195,7 @@ Tables:
 - `yc-pitch.md` — draft of the one-paragraph pitch + the 30-second pitch + the 5-minute pitch
 
 ### What we explicitly DO NOT build this session
-- Real IBKR API integration (sandbox keys take time; next phase)
+- Real Alpaca API integration (paper keys are a next-phase wiring step)
 - Real Parallel Markets integration (needs business signup; next phase)
 - Real DocuSign integration (needs business signup; next phase)
 - Any live trade execution path (illegal pre-license)
@@ -263,7 +264,7 @@ These are the files whose content matters most; everything else is conventional 
 
 ## What success looks like at end of this session
 
-A teammate can clone the repo, run `pnpm install && pnpm dev`, open localhost:3000, see a credible landing page, click into a mock trader profile, see verified performance with a cryptographic root hash, click "verify," and get a page explaining how the hash chain works and confirming the chain is intact. The Python engine is running, the database is populated, and the architecture is clearly extensible to real IBKR integration in Phase 1. Every choice in the codebase will still be the right choice in 6 months.
+A teammate can clone the repo, run `pnpm install && pnpm dev`, open localhost:3000, see a credible landing page, click into a mock trader profile, see verified performance with a cryptographic root hash, click "verify," and get a page explaining how the hash chain works and confirming the chain is intact. The Python engine is running, the database is populated, and the architecture is clearly extensible to real Alpaca integration in Phase 1. Every choice in the codebase will still be the right choice in 6 months.
 
 ---
 

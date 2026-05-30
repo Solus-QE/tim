@@ -18,8 +18,8 @@ def sample_trade() -> Trade:
         qty=Decimal("10"),
         price=Decimal("210.50"),
         executed_at=datetime(2026, 1, 15, 14, 30, 0, tzinfo=timezone.utc),
-        ibkr_exec_id="exec_123",
-        ibkr_account="U1234567",
+        alpaca_exec_id="exec_123",
+        alpaca_account="U1234567",
     )
 
 
@@ -33,8 +33,8 @@ def sample_trades() -> list[Trade]:
             qty=Decimal("10"),
             price=Decimal("210.00"),
             executed_at=datetime(2026, 1, 1, 14, 30, 0, tzinfo=timezone.utc),
-            ibkr_exec_id="e1",
-            ibkr_account="U1",
+            alpaca_exec_id="e1",
+            alpaca_account="U1",
         ),
         Trade(
             instrument="AAPL",
@@ -42,8 +42,8 @@ def sample_trades() -> list[Trade]:
             qty=Decimal("10"),
             price=Decimal("215.00"),
             executed_at=datetime(2026, 1, 8, 15, 0, 0, tzinfo=timezone.utc),
-            ibkr_exec_id="e2",
-            ibkr_account="U1",
+            alpaca_exec_id="e2",
+            alpaca_account="U1",
         ),
         Trade(
             instrument="MSFT",
@@ -51,7 +51,7 @@ def sample_trades() -> list[Trade]:
             qty=Decimal("5"),
             price=Decimal("440.00"),
             executed_at=datetime(2026, 1, 10, 13, 0, 0, tzinfo=timezone.utc),
-            ibkr_exec_id="e3",
-            ibkr_account="U1",
+            alpaca_exec_id="e3",
+            alpaca_account="U1",
         ),
     ]

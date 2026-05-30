@@ -49,7 +49,7 @@ export default async function PressPage() {
           <Section title="Why it&apos;s timely">
             <p>
               Three conditions had to hold simultaneously for this product to exist
-              today: retail brokers exposing APIs (IBKR), verifiable-compute primitives
+              today: retail brokers exposing APIs (Alpaca), verifiable-compute primitives
               that let a track record be cryptographically proven (Bitcoin, OTS), and
               SEC Rule 506(c) permitting general solicitation of accredited investors
               with reasonable steps to verify status. All three are in place now;

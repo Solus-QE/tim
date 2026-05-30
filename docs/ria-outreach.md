@@ -68,7 +68,7 @@ We are looking for one of three adjacent things (in rough order of fit):
 
 | Criterion | Why it matters | Must-have / Nice-to-have |
 |---|---|---|
-| **Custody-agnostic, or IBKR-friendly** | Our verification + mirroring is built on Interactive Brokers (`ib_async`, Family Advisor-style SMA mirroring). A partner already on IBKR — or indifferent to custodian — removes the largest integration risk. | Must-have (IBKR comfort *or* custody-agnostic) |
+| **Custody-agnostic, or Alpaca-friendly** | Our verification reads from Alpaca's Trading API, and the post-license managed-SMA mirroring is planned on the Alpaca Broker API. A partner already comfortable with Alpaca — or indifferent to custodian — removes the largest integration risk. | Must-have (Alpaca comfort *or* custody-agnostic) |
 | **Comfortable with performance-fee SMAs for accredited investors** | Our model is performance-fee-only on a high-watermark basis. Performance fees are permitted but constrained (the client must be a "qualified client" under Advisers Act Rule 205-3). A partner who already runs performance-fee mandates has solved this. | Must-have |
 | **Willing to onboard non-licensed sub-advisors under supervision** | The whole point: the individual quant has an edge but not a Series 65. The partner must be willing to supervise unlicensed strategy providers (model-provider or properly structured sub-advisory relationship) rather than require every trader to be an RIA. This is the exact gate Interactive Advisors does *not* clear (competitive.md). | Must-have (this is the deal) |
 | **Has a CCO and a real compliance program** | Supervision, books-and-records, ADV Part 2, marketing-rule review (SEC Marketing Rule, 17 CFR 275.206(4)-1) all run through the CCO. No CCO, no partnership. | Must-have |
@@ -142,14 +142,14 @@ We are looking for one of three adjacent things (in rough order of fit):
    *Fit caveat:* many of these *advise on* registration rather than *being*
    the umbrella RIA themselves — confirm which model the firm offers.
 
-5. **IBKR-ecosystem RIAs and advisers already on Interactive Brokers.**
-   Because our verification and mirroring are IBKR-native, an RIA that
-   already custodies at IBKR and uses IBKR's advisor/Family Advisor
-   structure is the lowest-integration-risk partner. *How to source:*
-   IBKR's own advisor/RIA referral and "find an advisor" surfaces, and
-   advisers who publicly run IBKR-based SMA strategies. *Fit caveat:*
-   confirm performance-fee comfort and willingness to supervise unlicensed
-   providers.
+5. **Alpaca-ecosystem RIAs and advisers already using Alpaca.**
+   Because our verification reads from Alpaca and the post-license
+   mirroring is planned on the Alpaca Broker API, an RIA that already
+   uses Alpaca (or its Broker API for managed accounts) is the
+   lowest-integration-risk partner. *How to source:* Alpaca's partner /
+   broker-API directory and advisers who publicly run Alpaca-based SMA
+   strategies. *Fit caveat:* confirm performance-fee comfort and
+   willingness to supervise unlicensed providers.
 
 6. **Performance-fee / liquid-alternatives SMA boutiques.**
    Smaller RIAs that already run performance-fee mandates for qualified
@@ -179,7 +179,7 @@ We are looking for one of three adjacent things (in rough order of fit):
 > (adviserinfo.sec.gov) and **Form ADV full-text search**
 > (adviserinfo.sec.gov/compilation) to filter for advisers disclosing
 > performance-based fees, SMA business, and sub-advisory arrangements;
-> IBKR's advisor directory for IBKR-native RIAs; YC alumni network and
+> Alpaca's partner / broker-API directory for Alpaca-native RIAs; YC alumni network and
 > warm fintech intros for the boutique path. **Build the actual
 > shortlist from these before sending anything** — that is the human step
 > this document deliberately stops short of, because a real shortlist
@@ -206,16 +206,17 @@ read in five minutes by a CCO or platform head, not pitched on a stage.
    (Source: roadmap.md context, yc-pitch.md.)
 
 3. **Why now / why it's never been built in the US.**
-   Cryptographic timestamping at retail cost, IBKR Family Advisor SMA
-   mirroring, and accredited-verification infra are all recent; the
-   sub-advisor structure is old but nobody combined them. Interactive
-   Advisors solved the *technology* but gated it to RIAs; Darwinex proved
-   the *marketplace* but is offshore and can't serve US capital.
+   Cryptographic timestamping at retail cost, programmatic brokerage
+   APIs for SMA mirroring (e.g. the Alpaca Broker API), and
+   accredited-verification infra are all recent; the sub-advisor
+   structure is old but nobody combined them. Interactive Advisors solved
+   the *technology* but gated it to RIAs; Darwinex proved the
+   *marketplace* but is offshore and can't serve US capital.
    (Source: competitive.md.)
 
 4. **The differentiator — cryptographic verification (the lead).**
    This is the slide that makes us not-a-copy-trading-app. Every trade is
-   pulled directly from the broker (IBKR), hashed into an append-only
+   pulled directly from the broker (Alpaca), hashed into an append-only
    SHA-256 chain, and the chain root is anchored to Bitcoin via
    OpenTimestamps. Anyone can independently re-hash the displayed trades
    and confirm the chain at `/verify/[slug]`. **For a partner this is a
@@ -223,7 +224,7 @@ read in five minutes by a CCO or platform head, not pitched on a stage.
    trail over every track record they'd be supervising.
 
 5. **What exists today (the working product, labeled honestly).**
-   Live: the hash-chain verification engine, IBKR-only trader onboarding
+   Live: the hash-chain verification engine, Alpaca-only trader onboarding
    (server-side re-fetch on submit — no user-pasted trade lists), the
    marketplace + leaderboard, the trader profile and public verify page,
    the trade-**mirroring simulation** on paper accounts, the high-watermark
@@ -292,7 +293,7 @@ the bracketed fields per recipient; do not send with placeholders.
 >
 > I'm a technical co-founder of tim. We've built a platform that verifies
 > individual algorithmic traders' track records cryptographically — each
-> trade is pulled directly from Interactive Brokers, hashed into an
+> trade is pulled directly from Alpaca, hashed into an
 > append-only chain, and the chain root is anchored to Bitcoin, so anyone
 > can independently confirm the record hasn't been altered.
 >
@@ -302,7 +303,7 @@ the bracketed fields per recipient; do not send with placeholders.
 > as supervised sub-advisors under an RIA umbrella — performance-fee only,
 > high-watermark. We're looking for that umbrella partner. [Firm] stood out
 > because [one specific, true reason — e.g. you already run performance-fee
-> SMAs at IBKR / you supervise third-party strategies on your platform].
+> SMAs / you supervise third-party strategies on your platform].
 >
 > The verification chain is, in effect, an independent, tamper-evident
 > books-and-records trail over every track record you'd supervise — which
@@ -348,7 +349,7 @@ the partner's discretion and supervision. (regulatory.md: the platform must
 
 **Q: Who supervises the traders, and how?**
 The partner's CCO, under the partner's compliance program. tim supports
-supervision with: IBKR-only onboarding (track records are re-fetched
+supervision with: Alpaca-only onboarding (track records are re-fetched
 server-side from the broker, never user-pasted), an admin review queue
 where new traders default to `pending_verification` until approved, and the
 cryptographic verification chain as an independent record. We expect the
@@ -391,7 +392,7 @@ pooled vehicle. This keeps us out of fund-formation and custody questions
 entirely.
 
 **Q: What's the verification chain, and why should compliance care?**
-Every trade is pulled from IBKR, serialized deterministically, and hashed
+Every trade is pulled from Alpaca, serialized deterministically, and hashed
 into an append-only SHA-256 chain (each link includes the prior hash, so any
 edit anywhere breaks every subsequent link). The chain root is periodically
 anchored to the Bitcoin blockchain via OpenTimestamps, giving an independent
@@ -412,7 +413,7 @@ counsel to review the disclaimers before it goes live with real traders.
 
 **Q: You're pre-launch — what have you actually proven?**
 The technology works end to end: verification chain (with a passing test
-suite as its anchor), IBKR onboarding, marketplace, mirroring **simulation**,
+suite as its anchor), Alpaca onboarding, marketplace, mirroring **simulation**,
 the performance-fee calculation (simulated), the admin queue, and the Stress
 Lab. What we have *not* done — deliberately — is move any client money or
 execute any allocation. That is precisely the step a partnership unlocks.
@@ -426,11 +427,11 @@ request). The regulatory piece is the part we're explicitly *asking the
 partner for* — we're not pretending to have solved it ourselves.
 
 **Q: What custodian / broker does this require?**
-Today the verification and mirroring are built on Interactive Brokers
-(IBKR's Python ecosystem and Family Advisor-style SMA mirroring). A partner
-already on IBKR is the lowest-integration-risk path; a custody-agnostic
-partner is fine but adds an integration step. Multi-broker is a documented
-post-launch item, not a launch dependency.
+Today the verification reads from Alpaca's Trading API (read-only); the
+post-license managed-SMA mirroring is planned on the Alpaca Broker API. A
+partner already comfortable with Alpaca is the lowest-integration-risk path;
+a custody-agnostic partner is fine but adds an integration step. Multi-broker
+is a documented post-launch item, not a launch dependency.
 
 ---
 
@@ -463,8 +464,8 @@ post-launch item, not a launch dependency.
    reference points only; treat each as unverified until checked against
    IAPD / the firm's live materials.
 2. **The actual shortlist of 5–10** — must be *built* from the Section 3
-   sourcing tools (IAPD / Form ADV full-text search, IBKR advisor
-   directory, warm intros). This document gives the criteria and the
+   sourcing tools (IAPD / Form ADV full-text search, Alpaca partner /
+   broker-API directory, warm intros). This document gives the criteria and the
    categories, not a contact sheet — deliberately, because a real contact
    sheet requires live verification we will not fabricate.
 3. **Traction slide + email/demo links** — fill with real, current numbers

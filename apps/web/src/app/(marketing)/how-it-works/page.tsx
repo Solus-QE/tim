@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 export const metadata: Metadata = {
   title: 'How it works',
   description:
-    'tim uses separately managed accounts under a registered investment adviser umbrella. Cryptographic track-record verification, performance-fee-only model, IBKR-native execution.',
+    'tim uses separately managed accounts under a registered investment adviser umbrella. Cryptographic track-record verification, performance-fee-only model, Alpaca-native execution.',
 };
 
 export default function HowItWorksPage() {
@@ -28,8 +28,8 @@ export default function HowItWorksPage() {
         body={
           <>
             <p>
-              Every trader connects their Interactive Brokers account. We read their full
-              live execution history through the IBKR API — no self-reported performance.
+              Every trader connects their Alpaca account. We read their full live
+              execution history through the Alpaca API — no self-reported performance.
               Each trade is hashed with SHA-256 and chained to the prior trade&apos;s hash,
               forming an append-only ledger that&apos;s mathematically tamper-evident.
             </p>
@@ -59,7 +59,7 @@ export default function HowItWorksPage() {
           <>
             <p>
               When an investor allocates to a trader, the money never leaves the
-              investor&apos;s own IBKR brokerage account. There is no pooled fund. No
+              investor&apos;s own Alpaca brokerage account. There is no pooled fund. No
               custody risk. No lockups. The investor can withdraw or reduce their
               allocation at any time, the same way they would close any other brokerage
               position.

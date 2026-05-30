@@ -1,7 +1,7 @@
 """Tests for the /chain/build HTTP endpoint.
 
 The route is thin but it owns one load-bearing invariant: the chain order
-is `(executed_at, ibkr_exec_id, original_index)`. If the caller submits the
+is `(executed_at, alpaca_exec_id, original_index)`. If the caller submits the
 same set of fills in a different order, the resulting root MUST be identical.
 Without that, a trader's published root would be at the mercy of whatever
 order the API client iterated rows in.
@@ -27,7 +27,7 @@ def _trade(
     qty: str,
     price: str,
     executed_at: str,
-    ibkr_exec_id: str | None = None,
+    alpaca_exec_id: str | None = None,
 ) -> dict:
     body: dict = {
         "instrument": instrument,
@@ -36,8 +36,8 @@ def _trade(
         "price": price,
         "executed_at": executed_at,
     }
-    if ibkr_exec_id is not None:
-        body["ibkr_exec_id"] = ibkr_exec_id
+    if alpaca_exec_id is not None:
+        body["alpaca_exec_id"] = alpaca_exec_id
     return body
 
 
@@ -53,7 +53,7 @@ def test_build_chain_rejects_empty_trades() -> None:
 
 def test_chain_root_stable_across_input_order_with_same_timestamp() -> None:
     """Two trades at the same instant submitted in either input order must
-    produce the same chain root. The tiebreaker is `ibkr_exec_id`.
+    produce the same chain root. The tiebreaker is `alpaca_exec_id`.
     """
     a = _trade("AAPL", "buy", "10", "210.00", "2026-01-01T14:30:00Z", "exec_a")
     b = _trade("AAPL", "sell", "10", "215.00", "2026-01-01T14:30:00Z", "exec_b")
@@ -64,7 +64,7 @@ def test_chain_root_stable_across_input_order_with_same_timestamp() -> None:
     assert r2.status_code == 200
     assert r1.json()["root_hash"] == r2.json()["root_hash"], (
         "Chain root must not depend on caller input order when "
-        "(executed_at, ibkr_exec_id) is stable."
+        "(executed_at, alpaca_exec_id) is stable."
     )
 
 

@@ -16,7 +16,7 @@ from starlette.responses import JSONResponse
 
 from engine import __version__
 from engine.config import get_settings
-from engine.routes import chain, health, ibkr, mirror, stress, verification
+from engine.routes import alpaca, chain, health, mirror, stress, verification
 
 # Upper bound on the JSON body the engine will accept. The chain-build path
 # can legitimately receive a few MB (thousands of trades * ~200 bytes each),
@@ -65,7 +65,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="tim engine",
         version=__version__,
-        description="Trade verification, IBKR integration, and analytics.",
+        description="Trade verification, Alpaca integration, and analytics.",
     )
 
     @app.middleware("http")
@@ -112,7 +112,7 @@ def create_app() -> FastAPI:
     app.include_router(verification.router)
     app.include_router(chain.router)
     app.include_router(mirror.router)
-    app.include_router(ibkr.router)
+    app.include_router(alpaca.router)
     app.include_router(stress.router)
 
     return app

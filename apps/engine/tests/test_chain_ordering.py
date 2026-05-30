@@ -1,7 +1,7 @@
 """Cross-language canonical-ordering golden test for the chain builder.
 
 The engine's `/chain/build` route sorts incoming trades by the canonical key
-`(executed_at asc, (ibkr_exec_id or "") asc, original_index asc)` before
+`(executed_at asc, (alpaca_exec_id or "") asc, original_index asc)` before
 hashing (engine/routes/chain.py). The web onboarding route re-sorts with the
 identical key in TypeScript, so the two must agree byte-for-byte — a trader's
 published root must not depend on which order rows happened to be submitted in,
@@ -48,18 +48,18 @@ def _auth_header() -> dict[str, str]:
 # expected canonical order reads as a permutation of the labels.
 _FIXTURE: list[dict] = [
     # index0: latest timestamp, exec "X2"
-    {"instrument": "T0", "ibkr_exec_id": "X2", "executed_at": "2024-01-02T10:00:00Z"},
+    {"instrument": "T0", "alpaca_exec_id": "X2", "executed_at": "2024-01-02T10:00:00Z"},
     # index1: early timestamp, exec "B"
-    {"instrument": "T1", "ibkr_exec_id": "B", "executed_at": "2024-01-01T10:00:00Z"},
+    {"instrument": "T1", "alpaca_exec_id": "B", "executed_at": "2024-01-01T10:00:00Z"},
     # index2: early timestamp, exec "A" (sorts before "B")
-    {"instrument": "T2", "ibkr_exec_id": "A", "executed_at": "2024-01-01T10:00:00Z"},
+    {"instrument": "T2", "alpaca_exec_id": "A", "executed_at": "2024-01-01T10:00:00Z"},
     # index3: early timestamp, NO exec_id (empty sorts before any non-empty)
-    {"instrument": "T3", "ibkr_exec_id": None, "executed_at": "2024-01-01T10:00:00Z"},
+    {"instrument": "T3", "alpaca_exec_id": None, "executed_at": "2024-01-01T10:00:00Z"},
     # index4: early timestamp, NO exec_id — ties index3 on (ts, ""), so original
     # input index breaks the tie: index3 before index4.
-    {"instrument": "T4", "ibkr_exec_id": None, "executed_at": "2024-01-01T10:00:00Z"},
+    {"instrument": "T4", "alpaca_exec_id": None, "executed_at": "2024-01-01T10:00:00Z"},
     # index5: latest timestamp, exec "X1" (sorts before "X2" at the same ts)
-    {"instrument": "T5", "ibkr_exec_id": "X1", "executed_at": "2024-01-02T10:00:00Z"},
+    {"instrument": "T5", "alpaca_exec_id": "X1", "executed_at": "2024-01-02T10:00:00Z"},
 ]
 
 # The single source of truth for the documented canonical ordering.
@@ -74,8 +74,8 @@ def _to_request_trade(spec: dict) -> dict:
         "price": "100.00",
         "executed_at": spec["executed_at"],
     }
-    if spec["ibkr_exec_id"] is not None:
-        body["ibkr_exec_id"] = spec["ibkr_exec_id"]
+    if spec["alpaca_exec_id"] is not None:
+        body["alpaca_exec_id"] = spec["alpaca_exec_id"]
     return body
 
 
@@ -86,8 +86,8 @@ def _to_domain_trade(spec: dict) -> Trade:
         qty=Decimal("1"),
         price=Decimal("100.00"),
         executed_at=datetime.fromisoformat(spec["executed_at"].replace("Z", "+00:00")).astimezone(UTC),
-        ibkr_exec_id=spec["ibkr_exec_id"],
-        ibkr_account=None,
+        alpaca_exec_id=spec["alpaca_exec_id"],
+        alpaca_account=None,
     )
 
 
@@ -156,7 +156,7 @@ def test_expected_order_derivation_is_self_consistent() -> None:
         enumerate(_FIXTURE),
         key=lambda pair: (
             pair[1]["executed_at"],
-            pair[1]["ibkr_exec_id"] or "",
+            pair[1]["alpaca_exec_id"] or "",
             pair[0],
         ),
     )

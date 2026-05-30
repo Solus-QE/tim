@@ -37,7 +37,7 @@ In order, ideally:
 Topic deep-dives (read when you touch that area):
 [`docs/security.md`](docs/security.md) (guards, auth, the route checklist),
 [`docs/stress-lab.md`](docs/stress-lab.md) (the behavioral simulator),
-[`docs/ibkr-setup.md`](docs/ibkr-setup.md) (sandbox setup).
+[`docs/alpaca-setup.md`](docs/alpaca-setup.md) (paper-trading setup).
 
 Then if you're touching code:
 
@@ -60,19 +60,19 @@ for those tasks.
 - Phase 1A–C: marketplace, leaderboard, FAQ, featured-traders teaser,
   SEO + OG images, cookie auth (HMAC-signed sessions, `AUTH_SECRET`,
   magic-link path), dashboard, investor onboarding, trader onboarding
-  (IBKR-only), express-interest with aggregate demand signal, watchlist,
+  (Alpaca-only), express-interest with aggregate demand signal, watchlist,
   sitemap, robots.
-- Phase 1 — IBKR integration: engine `apps/engine/engine/ibkr/` with a
-  `MockIBKRClient` (default, works with no credentials, deterministic
-  per account) and a `SandboxIBKRClient` (lazy-imports `ib_async`,
-  connects to TWS/IB Gateway). Engine route `POST /ibkr/import`. Web
-  BFF `/api/trader/ibkr-preview`. Trader onboarding is **IBKR-only** —
-  the earlier CSV-paste path was removed because user-pasted trade lists
-  defeat the verification thesis (a chain over data we didn't pull from
-  a broker proves only that the trader pasted what they pasted, not
-  that the trades happened). The deterministic `mock` backend handles
-  the demo-without-credentials case. Setup walkthrough lives in
-  `docs/ibkr-setup.md`.
+- Phase 1 — Alpaca integration: engine `apps/engine/engine/alpaca/` with a
+  `MockAlpacaClient` (default, works with no credentials, deterministic
+  per account) and an `AlpacaHTTPClient` (httpx → Alpaca Trading API over
+  HTTPS, read-only, for the paper/live backends). Engine route
+  `POST /alpaca/import`. Web BFF `/api/trader/alpaca-preview`. Trader
+  onboarding is **Alpaca-only** — the earlier CSV-paste path was removed
+  because user-pasted trade lists defeat the verification thesis (a chain
+  over data we didn't pull from a broker proves only that the trader
+  pasted what they pasted, not that the trades happened). The
+  deterministic `mock` backend handles the demo-without-credentials case.
+  Setup walkthrough lives in `docs/alpaca-setup.md`.
 - Phase 3: trade mirroring simulation (engine `/mirror/{slug}` + web
   `/dashboard/mirror`), Subscribe action, admin role + queue at
   `/admin/traders`, default new traders to `pending_verification`.
@@ -123,12 +123,13 @@ pointing at the root `.env`. The Python engine reads root `.env` via
 `python-dotenv` in `engine/config.py`. If you add a new script that
 needs `DATABASE_URL`, wrap it with `dotenv -e ../../.env --`.
 
-**IBKR backend.** `IBKR_BACKEND=mock` is the dev default — works without
-credentials, deterministic per account, realistic enough for demos. Flip
-to `sandbox` only after the user has done the external steps in
-`docs/ibkr-setup.md` (paper account, TWS/Gateway install, `uv add
-ib_async`). `live` is reserved and never selected pre-license. The
-sandbox client always connects `readonly=True`; we never place orders.
+**Alpaca backend.** `ALPACA_BACKEND=mock` is the dev default — works
+without credentials, deterministic per account, realistic enough for
+demos. Flip to `paper` only after the user has generated Alpaca paper
+API keys (`docs/alpaca-setup.md` — no software to install; Alpaca is a
+hosted REST API). `live` is reserved and never selected pre-license. The
+client is read-only — it only GETs `/v2/account` and account activities,
+never places orders.
 
 ## Dev workflow
 
@@ -156,7 +157,7 @@ Admin login: any email matching `ADMIN_EMAIL` in `.env` auto-promotes to
   press kit, founder demo video. **This is the next active phase.**
 - **Phase 5a**: Stress Lab (behavioral simulator + curated regime library).
   Specced in roadmap. Do not start without an explicit trigger.
-- **Post-license**: real IBKR Family Advisor integration, performance fee
+- **Post-license**: Alpaca Broker API managed SMAs, performance fee
   collection, multi-broker.
 
 ## What to push back on if a user asks

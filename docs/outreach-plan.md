@@ -84,7 +84,7 @@ Waitlist email (EmailSubscription, persona=trader|investor|both)
         │
         ▼
 Account + onboarding
-   trader  → /dashboard/trader/onboarding (IBKR connect, real trades verified)
+   trader  → /dashboard/trader/onboarding (Alpaca connect, real trades verified)
    investor→ /dashboard/investor/onboarding (profile + accredited self-attest)
         │
         ▼
@@ -115,7 +115,7 @@ Conservative assumed rates for a verification-led, niche-quant audience:
 |---|---|---|
 | Qualified click → waitlist email | 25% | — |
 | Waitlist → starts onboarding | 55% | — |
-| Starts → completes IBKR connect + chain builds | 60% | — |
+| Starts → completes Alpaca connect + chain builds | 60% | — |
 | Completes → admin-verified | 85% | **= 30 verified** |
 | Verified → signs trader LOI | 70% | ≈ 21 trader LOIs |
 
@@ -171,7 +171,7 @@ investors to clear it.
 
 **The universal trader rule:** lead with the verification technology, never
 with "make money managing capital." The hook is *"cryptographically verify
-your live IBKR track record — anyone can re-hash it and confirm it's
+your live Alpaca track record — anyone can re-hash it and confirm it's
 untampered."* That is true today, needs zero regulatory caveat, and is the
 thing nobody else does. The capital-marketplace upside is the second
 sentence, always framed as pre-launch.
@@ -187,8 +187,8 @@ or a "I built this" disclosure — we always disclose we're the builders).
 | T1 | **r/algotrading** (Reddit) | Subreddit + its weekly threads | "I built a free way to cryptographically verify your live track record. Feedback?" Lead with the `/verify` page, the hash chain, the OpenTimestamps anchor. | Read the self-promo rules; post as builder, disclose. No marketplace hard-sell. Engage every comment. |
 | T2 | **r/quant, r/quantfinance** | Subreddits | More technical: the canonical-repr + SHA-256 chain + Merkle root design. Invite teardown of the crypto. | Academic/skeptical crowd. Bring the design doc, not the pitch. Verification only. |
 | T3 | **EliteTrader** | Automated Trading + Journals forums | "Verified track-record journals" — offer the verify page as a way to make a public journal tamper-evident. | Established forum, low tolerance for ads. Contribute to journals first. Founder identity. |
-| T4 | **QuantConnect community** (Quantopian diaspora) | Forum + Discord | These users already have systematic strategies and IBKR/paper accounts. "Take your QC-backtested edge to a verified live track record." | They live in code. Offer the API/verification angle; no capital talk until they ask. |
-| T5 | **IBKR user communities** | r/interactivebrokers, IBKR-focused Discords, TWS API groups | Native fit: onboarding **is** IBKR-only. "Connect IBKR read-only, get a verifiable public profile." Emphasize `readonly=True`, no order placement. | Stress we never trade their account. Security-first framing. |
+| T4 | **QuantConnect community** (Quantopian diaspora) | Forum + Discord | These users already have systematic strategies and Alpaca/paper accounts. "Take your QC-backtested edge to a verified live track record." | They live in code. Offer the API/verification angle; no capital talk until they ask. |
+| T5 | **Alpaca user communities** | r/alpacamarkets, Alpaca-focused Discords/Slack, Alpaca API developer groups | Native fit: onboarding **is** Alpaca-only. "Connect Alpaca read-only, get a verifiable public profile." Emphasize read-only API keys, no order placement. | Stress we never trade their account. Security-first framing. |
 | T6 | **Quant/algo Discords** | QuantConnect, "Algorithmic Trading," EpChan-adjacent, prop-firm-alternative servers | Conversational. Drop the verify demo when relevant, answer questions, DM interested traders (§6 DM script). | Per-server rules vary; ask mods before posting a link. No mass DM. |
 | T7 | **X/Twitter quant circle** | Replies + threads with #quant / fintwit accounts; the systematic-trading subculture | A short thread: the verification problem ("prove a track record without trusting a screenshot") → the chain → the demo link. | Public, archived forever. Conservative tone (§5). No returns talk. |
 | T8 | **University quant clubs** | MIT/CMU/UChicago/Berkeley/Waterloo trading & quant societies; QuantNet | Email the club officers: offer a verified-track-record tool for members' paper/live strategies + a founder talk. | Student accounts may not be accredited investors and may not have a real edge yet — recruit as **traders**, not investors. |
@@ -197,7 +197,7 @@ or a "I built this" disclosure — we always disclose we're the builders).
 
 **Why this reaches 30.** T1–T3 + T7 produce the broad top-of-funnel
 (impressions → ~440 qualified clicks). T4–T6, T9 produce
-higher-intent traders who already run systematic strategies on IBKR. T8 and
+higher-intent traders who already run systematic strategies on Alpaca. T8 and
 T10 are the hand-recruited core that converts at the top of the rate table.
 We do not need all ten firing; two strong forum posts plus sustained
 1:1 outreach clears the math.
@@ -250,7 +250,7 @@ software, not an investment) but still must not over-promise the marketplace.
 
 **T-A · Forum post (r/algotrading / EliteTrader)**
 > I'm a founder building tim, and we made a free tool to cryptographically
-> verify a live trading track record. You connect Interactive Brokers
+> verify a live trading track record. You connect Alpaca
 > read-only, and we hash every execution into a tamper-evident chain anchored
 > to Bitcoin via OpenTimestamps. Anyone can re-hash the trades on your public
 > profile and confirm nothing was edited — no trusting a screenshot. We're
@@ -260,14 +260,14 @@ software, not an investment) but still must not over-promise the marketplace.
 
 **T-B · Direct message (Discord / X)**
 > Saw your systematic-trading posts — wanted to share something we built. tim
-> verifies a live IBKR track record cryptographically (read-only connection,
+> verifies a live Alpaca track record cryptographically (read-only connection,
 > we never place orders). The result is a public profile anyone can
 > independently re-verify. We're pre-launch and looking for early traders to
 > pressure-test onboarding. No cost, no catch. Want the demo link?
 
 **T-C · X/Twitter post**
 > Proving a trading track record usually means "trust my screenshot."
-> We built the opposite: connect IBKR read-only, every fill gets hashed into
+> We built the opposite: connect Alpaca read-only, every fill gets hashed into
 > a chain anchored to Bitcoin, and anyone can re-verify it. Pre-launch.
 > Teardown welcome: [link]
 
@@ -276,7 +276,7 @@ software, not an investment) but still must not over-promise the marketplace.
 >
 > Hi [name] — I'm building tim, a US platform for profitable algo traders.
 > Before any of the capital side (which is gated on us getting licensed),
-> the part that works today: we cryptographically verify your live IBKR
+> the part that works today: we cryptographically verify your live Alpaca
 > record so it's independently provable, not just a screenshot. I'd love to
 > have you as one of our first verified traders and get your read on the
 > onboarding. Connection is read-only; we never touch orders. 15 minutes?
@@ -367,7 +367,7 @@ the system of record** — these copies must not drift from it. Both are
 > their strategy available to accredited investors through Separately Managed
 > Accounts that mirror the Trader's trades.
 >
-> **2. Verification.** The Trader will connect Interactive Brokers on a
+> **2. Verification.** The Trader will connect Alpaca on a
 > read-only basis so that the Platform can cryptographically verify the
 > Trader's live track record. The Trader confirms that the connected account
 > and its trade history are genuinely theirs and have not been altered. The
@@ -458,7 +458,7 @@ LOIs, ~35 investor LOIs** by week 12.
 | 1 | Jun 01–07 | Warm network only (T10, I1). Instrument the funnel; baseline real conversion. | 3 verified | 4 verified | Funnel events firing end-to-end |
 | 2 | Jun 08–14 | First forum posts (T1, T3). RIA list drafted (I3). Re-forecast from wk-1 data. | 3 verified | 4 verified | Click→waitlist rate measured |
 | 3 | Jun 15–21 | r/quant + QuantConnect (T2, T4). Investor warm intros ramp (I1, I6). | 3 verified | 4 verified | Waitlist→onboard rate |
-| 4 | Jun 22–28 | IBKR communities (T5). RIA intro decks sent (I3). **[counsel-review] gate**: clear investor copy I-A…I-D before any public investor post. | 3 verified | 5 verified | Onboard→verified rate; **counsel sign-off logged** |
+| 4 | Jun 22–28 | Alpaca communities (T5). RIA intro decks sent (I3). **[counsel-review] gate**: clear investor copy I-A…I-D before any public investor post. | 3 verified | 5 verified | Onboard→verified rate; **counsel sign-off logged** |
 | 5 | Jun 29–Jul 05 | X threads (T7) + Discords (T6). First (approved) public investor posts (I2/I5). | 3 verified | 5 verified | First trader LOIs signed |
 | 6 | Jul 06–12 | Prop-firm / funded communities (T9). Accredited communities (I4, if cleared). Mid-window review. | 3 verified | 5 verified | **Mid-point: ~15 verified traders, ~25 verified investors** |
 | 7 | Jul 13–19 | University clubs (T8) outreach + talks booked. Trader→investor referrals (I6). | 2 verified | 4 verified | Verified→interest→LOI rates |

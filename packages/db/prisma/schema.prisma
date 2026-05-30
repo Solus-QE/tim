@@ -62,8 +62,8 @@ model TraderProfile {
   displayName          String
   bio                  String       @default("")
   strategyDescription  String       @default("")
-  /// Encrypted reference to the trader's IBKR account (we never store creds).
-  ibkrAccountRef       String?
+  /// Encrypted reference to the trader's Alpaca account (we never store creds).
+  alpacaAccountRef     String?
   status               TraderStatus @default(draft)
   /// True only for the seeded demo trader. UI uses this to render a banner.
   isDemoSeed           Boolean      @default(false)
@@ -93,7 +93,7 @@ enum TradeSide {
   sell
 }
 
-/// Every executed trade reported by IBKR (or seeded for the demo trader).
+/// Every executed trade reported by Alpaca (or seeded for the demo trader).
 /// `hash` is SHA-256(canonical_repr || prev_hash), forming an append-only
 /// chain. Tampering with any past trade invalidates every subsequent hash.
 model Trade {
@@ -116,15 +116,15 @@ model Trade {
   price        Decimal       @db.Decimal(20, 8)
   /// Exchange/venue execution time (UTC).
   executedAt   DateTime      @db.Timestamptz(6)
-  /// IBKR's globally unique execution ID; null for seeded demo data.
-  ibkrExecId   String?
-  /// IBKR account this fired in; null for demo.
-  ibkrAccount  String?
+  /// Alpaca's globally unique fill ID; null for seeded demo data.
+  alpacaExecId String?
+  /// Alpaca account this fired in; null for demo.
+  alpacaAccount String?
 
   recordedAt   DateTime      @default(now()) @db.Timestamptz(6)
 
   @@unique([traderId, chainIndex])
-  @@unique([traderId, ibkrExecId])
+  @@unique([traderId, alpacaExecId])
   @@index([traderId, executedAt])
   @@index([hash])
   @@map("trades")

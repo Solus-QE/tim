@@ -118,7 +118,7 @@ class TraderProfileRow(Base):
     display_name: Mapped[str] = mapped_column("displayName", String, nullable=False)
     bio: Mapped[str] = mapped_column(String, nullable=False, default="")
     strategy_description: Mapped[str] = mapped_column("strategyDescription", String, nullable=False, default="")
-    ibkr_account_ref: Mapped[str | None] = mapped_column("ibkrAccountRef", String, nullable=True)
+    alpaca_account_ref: Mapped[str | None] = mapped_column("alpacaAccountRef", String, nullable=True)
     status: Mapped[TraderStatus] = mapped_column(_pg_enum(TraderStatus, "TraderStatus"), nullable=False)
     is_demo_seed: Mapped[bool] = mapped_column("isDemoSeed", Boolean, nullable=False, default=False)
     performance_fee_share: Mapped[Decimal] = mapped_column("performanceFeeShare", Numeric(5, 4), nullable=False)
@@ -134,7 +134,7 @@ class TradeRow(Base):
     __tablename__ = "trades"
     __table_args__ = (
         UniqueConstraint("traderId", "chainIndex", name="trades_traderId_chainIndex_key"),
-        UniqueConstraint("traderId", "ibkrExecId", name="trades_traderId_ibkrExecId_key"),
+        UniqueConstraint("traderId", "alpacaExecId", name="trades_traderId_alpacaExecId_key"),
     )
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
@@ -150,8 +150,8 @@ class TradeRow(Base):
     qty: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
     price: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
     executed_at: Mapped[datetime] = mapped_column("executedAt", DateTime(timezone=True), nullable=False)
-    ibkr_exec_id: Mapped[str | None] = mapped_column("ibkrExecId", String, nullable=True)
-    ibkr_account: Mapped[str | None] = mapped_column("ibkrAccount", String, nullable=True)
+    alpaca_exec_id: Mapped[str | None] = mapped_column("alpacaExecId", String, nullable=True)
+    alpaca_account: Mapped[str | None] = mapped_column("alpacaAccount", String, nullable=True)
     recorded_at: Mapped[datetime] = mapped_column("recordedAt", DateTime(timezone=True), nullable=False)
 
     trader: Mapped[TraderProfileRow] = relationship(back_populates="trades")

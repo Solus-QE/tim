@@ -52,28 +52,32 @@ class Settings(BaseSettings):
     # Per-request timeout (seconds) for any single calendar submit/upgrade call.
     ots_submit_timeout_s: float = Field(default=10.0, alias="OTS_SUBMIT_TIMEOUT_S")
 
-    # ---- IBKR ----
-    # The backend driving /ibkr/import:
-    #   "mock"    — deterministic synthetic trades; works with no credentials.
-    #   "sandbox" — connects to TWS / IB Gateway on (ibkr_host:ibkr_port).
-    #               Requires `ib_async` installed and TWS/Gateway running locally
-    #               with API enabled.
-    #   "live"    — same as sandbox but against a live (funded) IBKR account.
-    #               Pre-license we never select this; reserved.
-    ibkr_backend: str = Field(default="mock", alias="IBKR_BACKEND")
-    ibkr_host: str = Field(default="127.0.0.1", alias="IBKR_HOST")
-    # Defaults: 7497 = TWS paper, 7496 = TWS live, 4002 = Gateway paper, 4001 = Gateway live.
-    ibkr_port: int = Field(default=4002, alias="IBKR_PORT")
-    ibkr_client_id: int = Field(default=42, alias="IBKR_CLIENT_ID")
-    ibkr_paper: bool = Field(default=True, alias="IBKR_PAPER")
-    # Optional default account ID to pull executions for. If unset, the sandbox
-    # client uses the first managed account returned by the gateway.
-    ibkr_account: str | None = Field(default=None, alias="IBKR_ACCOUNT")
-    # Connection timeout in seconds for any single TWS/Gateway call.
-    ibkr_timeout_s: float = Field(default=10.0, alias="IBKR_TIMEOUT_S")
-    # Legacy / Client Portal Gateway path (not used by the TWS-API client; kept
-    # for future REST-based integration).
-    ibkr_gateway_url: str | None = Field(default=None, alias="IBKR_GATEWAY_URL")
+    # ---- Alpaca ----
+    # The backend driving /alpaca/import:
+    #   "mock"  — deterministic synthetic trades; works with no credentials.
+    #   "paper" — Alpaca paper Trading API over HTTPS (REST via httpx).
+    #             Requires ALPACA_API_KEY_ID + ALPACA_API_SECRET_KEY.
+    #   "live"  — Alpaca live Trading API. Pre-license we never select this;
+    #             reserved. Post-license the managed path moves to the Alpaca
+    #             Broker API; not built here.
+    # All backends are READ-ONLY — the engine only ever GETs from Alpaca.
+    alpaca_backend: str = Field(default="mock", alias="ALPACA_BACKEND")
+    # Alpaca API credentials. Sent as APCA-API-KEY-ID / APCA-API-SECRET-KEY
+    # headers. Optional so the mock backend works with no credentials.
+    alpaca_api_key_id: str | None = Field(default=None, alias="ALPACA_API_KEY_ID")
+    alpaca_api_secret_key: str | None = Field(default=None, alias="ALPACA_API_SECRET_KEY")
+    # Trading API base URLs. Paper and live differ only by host.
+    alpaca_paper_base_url: str = Field(
+        default="https://paper-api.alpaca.markets", alias="ALPACA_PAPER_BASE_URL"
+    )
+    alpaca_live_base_url: str = Field(
+        default="https://api.alpaca.markets", alias="ALPACA_LIVE_BASE_URL"
+    )
+    # Optional default account id to tag fills with for provenance. If unset we
+    # use the account_number returned by GET /v2/account.
+    alpaca_account: str | None = Field(default=None, alias="ALPACA_ACCOUNT")
+    # Per-request timeout (seconds) for any single Alpaca REST call.
+    alpaca_timeout_s: float = Field(default=10.0, alias="ALPACA_TIMEOUT_S")
 
     model_config = SettingsConfigDict(
         env_file=None,  # we use dotenv ourselves above
@@ -105,7 +109,7 @@ def get_settings() -> Settings:
     s = Settings()  # type: ignore[call-arg]
     # Fail fast in production if the shared secret was never customised.
     # Without this guard, any caller who knew the public default value
-    # could call /chain/build and /ibkr/import.
+    # could call /chain/build and /alpaca/import.
     if s.engine_shared_secret == _DEV_FALLBACK_SECRET and _is_production():
         raise RuntimeError(
             "ENGINE_SHARED_SECRET must be set in production. "

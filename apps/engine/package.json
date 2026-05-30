@@ -2,7 +2,7 @@
   "name": "@tim/engine",
   "version": "0.0.1",
   "private": true,
-  "description": "Python FastAPI engine for trade verification, IBKR integration, and analytics",
+  "description": "Python FastAPI engine for trade verification, Alpaca integration, and analytics",
   "scripts": {
     "dev": "ENGINE_HOST=127.0.0.1 ENGINE_RELOAD=true uv run python -m engine.main",
     "start": "ENGINE_HOST=0.0.0.0 ENGINE_RELOAD=false uv run python -m engine.main",

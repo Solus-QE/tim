@@ -1,19 +1,18 @@
 # @tim/engine
 
-Python service for trade verification, IBKR integration, and performance
+Python service for trade verification, Alpaca integration, and performance
 analytics. FastAPI HTTP surface + the cryptographic hash chain that backs
 every trader profile.
 
 ## Why Python (and not the Next.js app)
 
-- The IBKR Python ecosystem (`ib_insync`, `ibapi`) is materially better
-  than the Node alternatives for an interactive trading API.
 - Crypto / quant libs (numpy, pandas, opentimestamps) are Python-native.
-- Isolates the long-running IBKR session from the web app's deploy cycle.
+- Keeps the broker integration (Alpaca REST over HTTPS) isolated from the
+  web app's deploy cycle behind a narrow internal HTTP surface.
 
 The engine is intentionally narrow: it does not handle auth, UI, payments,
 billing, or email. The Next.js app does all of that and calls this service
-for verification reads and (Phase 1+) IBKR operations.
+for verification reads and (Phase 1+) Alpaca operations.
 
 ## Layout
 
@@ -57,7 +56,7 @@ fake performance as real.
 
 ## What's intentionally not built yet
 
-- IBKR API session lifecycle (Phase 1)
+- Alpaca Broker API integration for managed investor SMA sub-accounts (post-license)
 - Real OpenTimestamps anchoring (off by default; flip `OTS_ANCHORING_ENABLED`)
 - Trade mirroring engine (Phase 3, paper-only)
 - Performance fee accrual + collection (post-license)

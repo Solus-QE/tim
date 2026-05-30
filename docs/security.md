@@ -1,6 +1,6 @@
 # tim — Security posture
 
-Last updated: 2026-05-29.
+Last updated: 2026-05-30.
 
 > The platform's whole product is trust (hash chain, verified track records).
 > Anything that lets an attacker forge requests, scrape data, pollute the
@@ -107,8 +107,8 @@ Custom, no external provider — full mechanism in `docs/architecture.md`
 
 All engine HTTP calls have **per-call timeouts** (`apps/web/src/lib/engine.ts`
 `fetchWithTimeout`): verify/mirror/stress-misc 5s, stress run 10s, stress
-compare 20s, chain build 15s, IBKR import 20s. Prevents a hung engine (TWS
-deadlock, stuck query) from tying up Vercel function slots.
+compare 20s, chain build 15s, Alpaca import 20s. Prevents a hung engine (a
+slow Alpaca API response, stuck query) from tying up Vercel function slots.
 
 ## Checklist: adding a new route
 

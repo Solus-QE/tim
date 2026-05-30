@@ -8,15 +8,16 @@ import { Input } from './ui/input';
 /**
  * Trader onboarding.
  *
- * Trade history comes from IBKR only — the verification thesis of the
+ * Trade history comes from Alpaca only — the verification thesis of the
  * platform is "we read your real broker history, hash it, and pin it." A
  * user-pasted CSV would let anyone fabricate a track record and get a
  * cryptographically valid (but factually meaningless) marketplace listing.
  *
- * Dev/demo onboarding still works without an IBKR account: the engine's
- * IBKR_BACKEND=mock returns deterministic synthetic trades, and the UI
- * clearly labels the source as `mock`. Real onboarding requires
- * IBKR_BACKEND=sandbox + TWS/Gateway (docs/ibkr-setup.md).
+ * Dev/demo onboarding still works without an Alpaca account: the engine's
+ * deterministic `mock` backend returns synthetic trades (no credentials),
+ * and the UI clearly labels the source as `mock`. Real onboarding uses an
+ * Alpaca paper account by setting ALPACA_BACKEND=paper with API keys (see
+ * docs/alpaca-setup.md).
  */
 
 type ImportedTrade = {
@@ -25,12 +26,12 @@ type ImportedTrade = {
   qty: string;
   price: string;
   executed_at: string;
-  ibkr_exec_id: string;
-  ibkr_account: string;
+  alpaca_exec_id: string;
+  alpaca_account: string;
 };
 
-type IbkrPreview = {
-  backend: 'mock' | 'sandbox' | 'live';
+type AlpacaPreview = {
+  backend: 'mock' | 'paper' | 'live';
   accountId: string;
   trades: ImportedTrade[];
 };
@@ -52,17 +53,17 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
   const [strategy, setStrategy] = useState('');
   const [feePct, setFeePct] = useState(20);
 
-  // IBKR import state
-  const [ibkrAccount, setIbkrAccount] = useState('');
-  const [ibkrDays, setIbkrDays] = useState(90);
-  const [ibkrFetching, setIbkrFetching] = useState(false);
-  const [ibkrError, setIbkrError] = useState<string | null>(null);
-  const [ibkrPreview, setIbkrPreview] = useState<IbkrPreview | null>(null);
+  // Alpaca import state
+  const [alpacaAccount, setAlpacaAccount] = useState('');
+  const [alpacaDays, setAlpacaDays] = useState(90);
+  const [alpacaFetching, setAlpacaFetching] = useState(false);
+  const [alpacaError, setAlpacaError] = useState<string | null>(null);
+  const [alpacaPreview, setAlpacaPreview] = useState<AlpacaPreview | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const trades: ImportedTrade[] = ibkrPreview?.trades ?? [];
+  const trades: ImportedTrade[] = alpacaPreview?.trades ?? [];
   const computedSlug = slugTouched ? slug : slugify(displayName);
 
   const canSubmit =
@@ -72,55 +73,55 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
     /^[a-z0-9-]+$/.test(computedSlug) &&
     trades.length > 0;
 
-  async function fetchFromIbkr() {
-    setIbkrError(null);
-    setIbkrFetching(true);
+  async function fetchFromAlpaca() {
+    setAlpacaError(null);
+    setAlpacaFetching(true);
     try {
-      const res = await fetch('/api/trader/ibkr-preview', {
+      const res = await fetch('/api/trader/alpaca-preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          accountId: ibkrAccount.trim() || undefined,
-          days: ibkrDays,
+          accountId: alpacaAccount.trim() || undefined,
+          days: alpacaDays,
         }),
       });
       const body = (await res.json()) as
         | {
             ok: true;
-            backend: 'mock' | 'sandbox' | 'live';
+            backend: 'mock' | 'paper' | 'live';
             accountId: string;
             tradeCount: number;
             trades: ImportedTrade[];
           }
         | { ok: false; error: string };
       if (!res.ok || !body.ok) {
-        setIbkrPreview(null);
-        setIbkrError(
+        setAlpacaPreview(null);
+        setAlpacaError(
           (body as { ok: false; error: string }).error ?? `Request failed (${res.status})`,
         );
         return;
       }
-      setIbkrPreview({
+      setAlpacaPreview({
         backend: body.backend,
         accountId: body.accountId,
         trades: body.trades,
       });
     } catch (err) {
-      setIbkrPreview(null);
-      setIbkrError(err instanceof Error ? err.message : 'Network error.');
+      setAlpacaPreview(null);
+      setAlpacaError(err instanceof Error ? err.message : 'Network error.');
     } finally {
-      setIbkrFetching(false);
+      setAlpacaFetching(false);
     }
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSubmit || !ibkrPreview || trades.length === 0) return;
+    if (!canSubmit || !alpacaPreview || trades.length === 0) return;
     setSubmitting(true);
     setServerError(null);
     try {
       // We send the snapshot summary, NOT the trade array. The server
-      // re-fetches from IBKR directly and refuses to publish if the snapshot
+      // re-fetches from Alpaca directly and refuses to publish if the snapshot
       // doesn't match what the user reviewed (drift detection).
       const res = await fetch('/api/trader/onboard', {
         method: 'POST',
@@ -131,11 +132,11 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
           bio,
           strategyDescription: strategy,
           performanceFeeShare: feePct / 100,
-          ibkrAccountId: ibkrAccount.trim() || undefined,
-          days: ibkrDays,
+          alpacaAccountId: alpacaAccount.trim() || undefined,
+          days: alpacaDays,
           expectedTradeCount: trades.length,
-          expectedFirstExecId: trades[0]!.ibkr_exec_id,
-          expectedLastExecId: trades[trades.length - 1]!.ibkr_exec_id,
+          expectedFirstExecId: trades[0]!.alpaca_exec_id,
+          expectedLastExecId: trades[trades.length - 1]!.alpaca_exec_id,
         }),
       });
       const body = (await res.json()) as { ok?: boolean; slug?: string; error?: string };
@@ -231,21 +232,22 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
           verification thesis: investors trust the chain because the input comes from a
           source we don&apos;t control. User-pasted trade lists would defeat that. In
           dev the engine uses a deterministic <span className="font-mono text-ink">mock</span>{' '}
-          backend so you can see the end-to-end flow without IBKR credentials; flip{' '}
-          <span className="font-mono text-ink">IBKR_BACKEND=sandbox</span> in{' '}
-          <span className="font-mono">.env</span> once TWS/Gateway is configured (see{' '}
-          <span className="font-mono">docs/ibkr-setup.md</span>).
+          backend so you can see the end-to-end flow without credentials; real onboarding
+          uses an Alpaca paper account by setting{' '}
+          <span className="font-mono text-ink">ALPACA_BACKEND=paper</span> with API keys in{' '}
+          <span className="font-mono">.env</span> (see{' '}
+          <span className="font-mono">docs/alpaca-setup.md</span>).
         </p>
 
-        <IbkrSourcePanel
-          account={ibkrAccount}
-          onAccountChange={setIbkrAccount}
-          days={ibkrDays}
-          onDaysChange={setIbkrDays}
-          fetching={ibkrFetching}
-          preview={ibkrPreview}
-          error={ibkrError}
-          onFetch={fetchFromIbkr}
+        <AlpacaSourcePanel
+          account={alpacaAccount}
+          onAccountChange={setAlpacaAccount}
+          days={alpacaDays}
+          onDaysChange={setAlpacaDays}
+          fetching={alpacaFetching}
+          preview={alpacaPreview}
+          error={alpacaError}
+          onFetch={fetchFromAlpaca}
           disabled={submitting}
         />
       </fieldset>
@@ -268,7 +270,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
   );
 }
 
-function IbkrSourcePanel({
+function AlpacaSourcePanel({
   account,
   onAccountChange,
   days,
@@ -284,7 +286,7 @@ function IbkrSourcePanel({
   days: number;
   onDaysChange: (v: number) => void;
   fetching: boolean;
-  preview: IbkrPreview | null;
+  preview: AlpacaPreview | null;
   error: string | null;
   onFetch: () => void;
   disabled?: boolean;
@@ -293,13 +295,13 @@ function IbkrSourcePanel({
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
         <Field
-          label="IBKR account ID"
-          hint="Leave blank to use the first managed account on the configured TWS/Gateway."
+          label="Alpaca account"
+          hint="Leave blank to use the account tied to the configured Alpaca API keys."
         >
           <Input
             value={account}
             onChange={(e) => onAccountChange(e.target.value)}
-            placeholder="DU0000001"
+            placeholder="(optional)"
             disabled={fetching || disabled}
             maxLength={32}
             className="font-mono"
@@ -367,7 +369,7 @@ function IbkrSourcePanel({
                 </thead>
                 <tbody>
                   {preview.trades.slice(0, 20).map((t) => (
-                    <tr key={t.ibkr_exec_id ?? `${t.executed_at}-${t.instrument}`}
+                    <tr key={t.alpaca_exec_id ?? `${t.executed_at}-${t.instrument}`}
                         className="border-t border-ink/5">
                       <td className="p-2 text-ink-subtle">{t.executed_at.slice(0, 10)}</td>
                       <td className="p-2 font-medium font-mono">{t.instrument}</td>

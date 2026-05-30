@@ -90,7 +90,7 @@ Two technical co-founders: a quant and a software engineer.
   marketplace and dashboards, the FastAPI engine, the cryptographic hash
   chain, the security model (CSRF, rate limiting, signed-cookie sessions,
   the engine shared-secret boundary, an append-only admin audit log), and
-  the IBKR integration.
+  the Alpaca integration.
 
 `[Fill founder names, prior companies/roles, and any quant-desk,
 brokerage, or fintech-infra background at submission. If either founder
@@ -144,12 +144,12 @@ failure the product is designed to eliminate.
    drawdown, win rate, and equity-curve reconstruction via FIFO matching
    — all in `Decimal`, never float, because the chain depends on exact
    arithmetic.
-5. **IBKR-only trade ingestion.** Traders connect Interactive Brokers and
-   we pull executions *from the broker*. There is deliberately no
+5. **Alpaca-only trade ingestion.** Traders connect Alpaca and we pull
+   executions *from the broker*. There is deliberately no
    user-pasted-CSV path: a chain over data the trader typed proves only
    that they typed it. A deterministic `mock` backend handles the
-   demo-without-credentials case; a `sandbox` backend connects to
-   TWS/IB Gateway via `ib_async` (read-only — we never place orders).
+   demo-without-credentials case; a `paper` backend reads from the Alpaca
+   Trading API over HTTPS (read-only — we never place orders).
 6. **Marketplace + profiles.** Public trader profiles, a browsable/
    filterable marketplace, leaderboard, how-it-works and regulatory
    disclosure pages, SEO/OG, sitemap.
@@ -244,8 +244,9 @@ both exist; the rails between them don't.
   track record to a public blockchain cheaply and reliably is a last-few-
   years capability. Before it, "verified track record" meant "trust me."
   This is the genuinely new piece and it's the moat.
-- **IBKR Family Advisor / SMA mirroring infrastructure** for retail-scale
-  separately managed accounts is younger than people assume.
+- **Programmatic brokerage APIs for SMA mirroring** (e.g. the Alpaca
+  Broker API) for retail-scale separately managed accounts are younger
+  than people assume.
 - **Programmatic accredited-investor verification** (e.g. Parallel
   Markets) with SEC-defensible records is recent.
 - The **RIA sub-advisor structure** is 50+ years old — but nobody had
@@ -289,12 +290,12 @@ to RIAs. We're the open US version with verification neither has."**
   steady state.* This is a sizing illustration, not a forecast, and it
   assumes the license is in place.
 - **Bottom-up wedge:** the serviceable beachhead is US-based individual
-  algorithmic/systematic traders with a verifiable IBKR track record and
-  a real edge, matched to US accredited investors seeking systematic
+  algorithmic/systematic traders with a verifiable brokerage track record
+  and a real edge, matched to US accredited investors seeking systematic
   exposure outside a hedge-fund wrapper. `[If we have a defensible
-  estimate of the US individual-quant population or IBKR pro-retail
-  segment, insert it here with a source. Otherwise leave this qualitative
-  — do not fabricate a TAM number.]`
+  estimate of the US individual-quant population or the API-broker
+  pro-retail segment, insert it here with a source. Otherwise leave this
+  qualitative — do not fabricate a TAM number.]`
 
 **Keep these defensible.** The $432M is sourced (`docs/competitive.md`).
 The $5T and the 0.1%-capture math are explicitly framed as illustrative

@@ -18,8 +18,8 @@ def _make_round_trip(buy_price: Decimal, sell_price: Decimal, days_offset: int) 
             qty=Decimal("10"),
             price=buy_price,
             executed_at=base + timedelta(days=days_offset),
-            ibkr_exec_id=f"buy_{days_offset}",
-            ibkr_account="U1",
+            alpaca_exec_id=f"buy_{days_offset}",
+            alpaca_account="U1",
         ),
         Trade(
             instrument="AAPL",
@@ -27,8 +27,8 @@ def _make_round_trip(buy_price: Decimal, sell_price: Decimal, days_offset: int) 
             qty=Decimal("10"),
             price=sell_price,
             executed_at=base + timedelta(days=days_offset + 1),
-            ibkr_exec_id=f"sell_{days_offset}",
-            ibkr_account="U1",
+            alpaca_exec_id=f"sell_{days_offset}",
+            alpaca_account="U1",
         ),
     ]
 

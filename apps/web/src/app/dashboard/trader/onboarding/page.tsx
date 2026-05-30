@@ -28,11 +28,11 @@ export default async function TraderOnboardingPage() {
             Create your trader profile
           </h1>
           <p className="mt-3 text-ink-muted leading-relaxed">
-            We&apos;ll pull your executions directly from Interactive Brokers, hash and
-            chain them, and create a public, verifiable profile. Broker-sourced only —
-            user-pasted trade lists would defeat the whole verification thesis. New
-            profiles publish in <em>pending_verification</em> status; an admin approves
-            before you appear in the marketplace.
+            We&apos;ll pull your executions directly from Alpaca, hash and chain them, and
+            create a public, verifiable profile. Broker-sourced only — user-pasted trade
+            lists would defeat the whole verification thesis. New profiles publish in{' '}
+            <em>pending_verification</em> status; an admin approves before you appear in
+            the marketplace.
           </p>
           <div className="mt-8">
             <TraderOnboardingForm defaultEmail={user.email} />

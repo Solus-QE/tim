@@ -38,8 +38,8 @@ class TestCanonicalRepr:
             qty=sample_trade.qty,
             price=sample_trade.price,
             executed_at=sample_trade.executed_at,
-            ibkr_exec_id=sample_trade.ibkr_exec_id,
-            ibkr_account=sample_trade.ibkr_account,
+            alpaca_exec_id=sample_trade.alpaca_exec_id,
+            alpaca_account=sample_trade.alpaca_account,
         )
         assert canonical_repr(modified_instrument) != original
 
@@ -49,8 +49,8 @@ class TestCanonicalRepr:
             qty=Decimal("10.00000001"),
             price=sample_trade.price,
             executed_at=sample_trade.executed_at,
-            ibkr_exec_id=sample_trade.ibkr_exec_id,
-            ibkr_account=sample_trade.ibkr_account,
+            alpaca_exec_id=sample_trade.alpaca_exec_id,
+            alpaca_account=sample_trade.alpaca_account,
         )
         assert canonical_repr(modified_qty) != original
 
@@ -60,8 +60,8 @@ class TestCanonicalRepr:
             qty=sample_trade.qty,
             price=Decimal("210.51"),
             executed_at=sample_trade.executed_at,
-            ibkr_exec_id=sample_trade.ibkr_exec_id,
-            ibkr_account=sample_trade.ibkr_account,
+            alpaca_exec_id=sample_trade.alpaca_exec_id,
+            alpaca_account=sample_trade.alpaca_account,
         )
         assert canonical_repr(modified_price) != original
 
@@ -87,8 +87,8 @@ class TestCanonicalRepr:
             qty=sample_trade.qty,
             price=sample_trade.price,
             executed_at=shifted,
-            ibkr_exec_id=sample_trade.ibkr_exec_id,
-            ibkr_account=sample_trade.ibkr_account,
+            alpaca_exec_id=sample_trade.alpaca_exec_id,
+            alpaca_account=sample_trade.alpaca_account,
         )
         assert canonical_repr(modified) == canonical_repr(sample_trade)
 
@@ -100,8 +100,8 @@ class TestCanonicalRepr:
                 qty=Decimal("1"),
                 price=Decimal("100"),
                 executed_at=datetime(2026, 1, 1, 12, 0, 0),  # noqa: DTZ001 - intentional naive
-                ibkr_exec_id=None,
-                ibkr_account=None,
+                alpaca_exec_id=None,
+                alpaca_account=None,
             )
 
     def test_rejects_negative_qty(self) -> None:
@@ -112,8 +112,8 @@ class TestCanonicalRepr:
                 qty=Decimal("-1"),
                 price=Decimal("100"),
                 executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
-                ibkr_exec_id=None,
-                ibkr_account=None,
+                alpaca_exec_id=None,
+                alpaca_account=None,
             )
 
     def test_decimal_precision_does_not_affect_hash(self) -> None:
@@ -126,8 +126,8 @@ class TestCanonicalRepr:
             qty=Decimal("25"),
             price=Decimal("204.64"),
             executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
-            ibkr_exec_id="e",
-            ibkr_account="U",
+            alpaca_exec_id="e",
+            alpaca_account="U",
         )
         padded = Trade(
             instrument="AAPL",
@@ -135,8 +135,8 @@ class TestCanonicalRepr:
             qty=Decimal("25.00000000"),
             price=Decimal("204.64000000"),
             executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
-            ibkr_exec_id="e",
-            ibkr_account="U",
+            alpaca_exec_id="e",
+            alpaca_account="U",
         )
         also_padded = Trade(
             instrument="AAPL",
@@ -144,8 +144,8 @@ class TestCanonicalRepr:
             qty=Decimal("25.00"),
             price=Decimal("204.6400"),
             executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
-            ibkr_exec_id="e",
-            ibkr_account="U",
+            alpaca_exec_id="e",
+            alpaca_account="U",
         )
         assert canonical_repr(base) == canonical_repr(padded)
         assert canonical_repr(base) == canonical_repr(also_padded)
@@ -159,8 +159,8 @@ class TestCanonicalRepr:
             qty=Decimal("25"),
             price=Decimal("204.64"),
             executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
-            ibkr_exec_id="e",
-            ibkr_account="U",
+            alpaca_exec_id="e",
+            alpaca_account="U",
         )
         b = Trade(
             instrument="AAPL",
@@ -168,8 +168,8 @@ class TestCanonicalRepr:
             qty=Decimal("25.00000001"),  # one satoshi more
             price=Decimal("204.64"),
             executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
-            ibkr_exec_id="e",
-            ibkr_account="U",
+            alpaca_exec_id="e",
+            alpaca_account="U",
         )
         assert canonical_repr(a) != canonical_repr(b)
 
@@ -181,8 +181,8 @@ class TestCanonicalRepr:
                 qty=Decimal("1"),
                 price=Decimal("100"),
                 executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
-                ibkr_exec_id=None,
-                ibkr_account=None,
+                alpaca_exec_id=None,
+                alpaca_account=None,
             )
 
 
@@ -253,8 +253,8 @@ class TestVerifyChain:
             qty=sample_trades[0].qty,
             price=sample_trades[0].price + Decimal("0.01"),
             executed_at=sample_trades[0].executed_at,
-            ibkr_exec_id=sample_trades[0].ibkr_exec_id,
-            ibkr_account=sample_trades[0].ibkr_account,
+            alpaca_exec_id=sample_trades[0].alpaca_exec_id,
+            alpaca_account=sample_trades[0].alpaca_account,
         )
         is_valid, mismatch = verify_chain(tampered, list(chain.hashes))
         assert is_valid is False
@@ -271,8 +271,8 @@ class TestVerifyChain:
             qty=sample_trades[1].qty + Decimal("1"),
             price=sample_trades[1].price,
             executed_at=sample_trades[1].executed_at,
-            ibkr_exec_id=sample_trades[1].ibkr_exec_id,
-            ibkr_account=sample_trades[1].ibkr_account,
+            alpaca_exec_id=sample_trades[1].alpaca_exec_id,
+            alpaca_account=sample_trades[1].alpaca_account,
         )
         is_valid, mismatch = verify_chain(tampered, list(chain.hashes))
         assert is_valid is False
@@ -294,8 +294,8 @@ class TestVerifyChain:
             qty=Decimal("1"),
             price=Decimal("1"),
             executed_at=datetime(2026, 2, 1, 12, 0, 0, tzinfo=timezone.utc),
-            ibkr_exec_id="forged",
-            ibkr_account="U1",
+            alpaca_exec_id="forged",
+            alpaca_account="U1",
         )
         is_valid, mismatch = verify_chain([*sample_trades, extra], list(chain.hashes))
         assert is_valid is False
@@ -359,8 +359,8 @@ class TestEndToEndScenario:
             qty=sample_trades[1].qty,
             price=Decimal("999.00"),  # absurd "win"
             executed_at=sample_trades[1].executed_at,
-            ibkr_exec_id=sample_trades[1].ibkr_exec_id,
-            ibkr_account=sample_trades[1].ibkr_account,
+            alpaca_exec_id=sample_trades[1].alpaca_exec_id,
+            alpaca_account=sample_trades[1].alpaca_account,
         )
         forged_chain = build_chain(forged)
 

@@ -133,7 +133,7 @@ export default async function LandingPage() {
             <Foundation
               n="02"
               title="Your money stays your money"
-              body="Allocations run as separately managed accounts in your own IBKR brokerage — no pooling, no fund, withdraw any day. The platform receives execution authority only, never custody. This is the launch structure; pre-license, nothing is allocated yet."
+              body="Allocations run as separately managed accounts in your own Alpaca brokerage — no pooling, no fund, withdraw any day. The platform receives execution authority only, never custody. This is the launch structure; pre-license, nothing is allocated yet."
             />
             <Foundation
               n="03"
@@ -189,7 +189,7 @@ export default async function LandingPage() {
               />
               <TrustSignal
                 title="Your capital never leaves your brokerage"
-                body="At launch, allocations run as separately managed accounts inside your own Interactive Brokers account. No pooling, no fund, no tim custody. You can withdraw any day."
+                body="At launch, allocations run as separately managed accounts inside your own Alpaca account. No pooling, no fund, no tim custody. You can withdraw any day."
               />
               <TrustSignal
                 title="Performance fees only, high-watermark"
@@ -197,7 +197,7 @@ export default async function LandingPage() {
               />
               <TrustSignal
                 title="Accredited investors, real broker, real rails"
-                body="Built for accredited US investors on Interactive Brokers' institutional infrastructure. Accreditation is verified through Parallel Markets. No simulated capital, no prop-firm games."
+                body="Built for accredited US investors on Alpaca's brokerage infrastructure. Accreditation is verified through Parallel Markets. No simulated capital, no prop-firm games."
               />
             </div>
           </div>
@@ -270,7 +270,7 @@ export default async function LandingPage() {
           <div className="grid gap-14 md:gap-20 md:grid-cols-2">
             <SplitColumn
               tag="Traders"
-              title="Get your live IBKR history cryptographically verified."
+              title="Get your live Alpaca history cryptographically verified."
               body="Show your real edge today. When tim is licensed, the legal, compliance, and capital-matching is done for you — you keep trading."
               fee="At launch: you take 20% of profits. Today: free; the verification engine has no fee."
               cta="Join trader waitlist"
@@ -310,11 +310,11 @@ export default async function LandingPage() {
             <div className="md:col-span-8 divide-y divide-line border-y border-line">
               <FAQ
                 q="Is my money safe?"
-                a="Your capital stays in your own brokerage account at Interactive Brokers. tim never has custody. You can withdraw or close positions any time, the same way you would interact with any other brokerage holding."
+                a="Your capital stays in your own brokerage account at Alpaca. tim never has custody. You can withdraw or close positions any time, the same way you would interact with any other brokerage holding."
               />
               <FAQ
                 q="How do you verify a trader's track record?"
-                a="We read their full live execution history through IBKR's API. Every trade is hashed and chained — modifying any historical trade invalidates every later hash. The chain root is anchored to the Bitcoin blockchain via OpenTimestamps."
+                a="We read their full live execution history through Alpaca's API. Every trade is hashed and chained — modifying any historical trade invalidates every later hash. The chain root is anchored to the Bitcoin blockchain via OpenTimestamps."
               />
               <FAQ
                 q="What's the fee structure?"

@@ -1,6 +1,6 @@
 # tim — Codebase map
 
-Last updated: 2026-05-29.
+Last updated: 2026-05-30.
 
 > **Purpose:** the file-level "where does X live" map. When you come back to
 > this repo cold, read this instead of re-scanning the tree. `architecture.md`
@@ -12,11 +12,11 @@ Last updated: 2026-05-29.
 | Path | What |
 |---|---|
 | `apps/web/` | Next.js 15 app (App Router, TS). User-facing surfaces + all DB writes. |
-| `apps/engine/` | Python 3.12 FastAPI engine. Hash chain, mirror, IBKR, Stress Lab. |
+| `apps/engine/` | Python 3.12 FastAPI engine. Hash chain, mirror, Alpaca, Stress Lab. |
 | `packages/db/` | Prisma schema (source of truth) + Prisma client singleton. |
 | `infra/` | `docker-compose.yml` — local Postgres 16. |
 | `scripts/` | `setup.mjs` (the `pnpm setup` one-shot). |
-| `docs/` | This map, architecture, security, stress-lab, regulatory, competitive, yc-pitch, ibkr-setup. |
+| `docs/` | This map, architecture, security, stress-lab, regulatory, competitive, yc-pitch, alpaca-setup. |
 | `.claude/skills/` | Workflow skills (add-api-route, change-db-schema, add-stress-regime, verify-engine-page). |
 | `.env` (untracked) | Shared by web + engine. `.env.example` documents every var. |
 
@@ -33,7 +33,7 @@ Last updated: 2026-05-29.
 | Path | What |
 |---|---|
 | `engine/main.py` | FastAPI app factory: body-size cap middleware, CORS allow-list, router includes. `run()` binds :8000. |
-| `engine/config.py` | `get_settings()` (pydantic-settings); reads root `.env`; prod fail-fast on dev engine secret; IBKR backend config. |
+| `engine/config.py` | `get_settings()` (pydantic-settings); reads root `.env`; prod fail-fast on dev engine secret; Alpaca backend config. |
 | `engine/verification/hash_chain.py` | **Load-bearing.** `canonical_repr`, `hash_trade`, `build_chain`, `verify_chain`, `merkle_root`. Version tag `tim/v1`. |
 | `engine/verification/anchor.py` | OpenTimestamps wrapper (anchor a chain root to Bitcoin; flag-gated by `OTS_ANCHORING_ENABLED`). |
 | `engine/mirror/replay.py` | `replay_for_investor(trades, allocation_usd, …)`. FIFO; investor PnL = trader PnL × ratio (exactly linear). |
@@ -43,7 +43,7 @@ Last updated: 2026-05-29.
 | `engine/stress/policy.py` | `BehaviorPolicy.from_dna()`, `decide_action()` (6-step decision tree), `derive_trailing_metrics()`. |
 | `engine/stress/simulator.py` | `simulate(dna, path)` → `StressResult`. Calibration constants (alpha decay, slippage, SIM_START_EQUITY). |
 | `engine/stress/personas.py` | Investor Persona Lens — 4 deterministic archetypes reading a `StressResult`. |
-| `engine/ibkr/client.py` | `MockIBKRClient` (default, no creds) + `SandboxIBKRClient` (lazy `ib_async`, readonly TWS/Gateway). |
+| `engine/alpaca/client.py` | `MockAlpacaClient` (default, no creds) + `AlpacaHTTPClient` (httpx, paper/live Trading API, read-only). |
 | `engine/db/models.py` | **SQLAlchemy mirror** of `schema.prisma`. Hand-kept in sync. |
 | `engine/db/session.py` | `get_session()` context manager (the single committer). |
 | `engine/tools/seed_mock_trader.py` | `pnpm seed:trader` — seeds demo traders + chain + anchor. |
@@ -56,7 +56,7 @@ Last updated: 2026-05-29.
 | `verification.py` | `GET /verify/{slug}` | public, read-only |
 | `chain.py` | `POST /chain/build` | shared secret |
 | `mirror.py` | `GET /mirror/{slug}` | public, read-only |
-| `ibkr.py` | `POST /ibkr/import` | shared secret |
+| `alpaca.py` | `POST /alpaca/import` | shared secret |
 | `stress.py` | `GET /stress/regimes`, `POST /stress/{run,compare,interview}` | public, rate-limited |
 | `_auth.py` | `require_engine_secret()` — constant-time `Bearer` check | (helper) |
 | `_rate_limit.py` | `rate_limit(request, bucket=, limit=, window_s=)` | (helper) |
@@ -69,7 +69,7 @@ Last updated: 2026-05-29.
 
 `test_hash_chain.py` (the chain invariants — must always pass),
 `test_anchor.py`, `test_performance.py`, `test_mirror.py`,
-`test_ibkr_client.py`, `test_chain_route.py`, `test_personas.py`,
+`test_alpaca_client.py`, `test_chain_route.py`, `test_personas.py`,
 `test_stress_compare.py`, `test_config_guards.py` (prod secret fail-fast),
 `test_route_security.py`. The engine CI job runs **without Postgres**, so the
 DB-touching route paths are only exercised by running the app live.
@@ -102,7 +102,7 @@ DB-touching route paths are only exercised by running the app live.
 | Path | Purpose |
 |---|---|
 | `auth/sign-in`, `auth/sign-out`, `auth/magic-link`, `auth/magic-link/redeem` | Auth flows. |
-| `trader/onboard`, `trader/ibkr-preview` | Trader onboarding (IBKR-only; server re-fetch). |
+| `trader/onboard`, `trader/alpaca-preview` | Trader onboarding (Alpaca-only; server re-fetch). |
 | `investor` | Investor profile upsert. |
 | `intent`, `intent/activate`, `intent/withdraw`, `intent/loi` | Allocation intents + LOI lifecycle. |
 | `watchlist` | Investor watchlist toggle. |

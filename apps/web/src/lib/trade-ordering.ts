@@ -13,8 +13,9 @@
  *
  * The sort key, in order:
  *   1. `executed_at` ascending (parsed as a timestamp).
- *   2. `ibkr_exec_id` ascending, with a missing/null id treated as the empty
- *      string — so an empty id sorts before any non-empty id.
+ *   2. `alpaca_exec_id` ascending (Alpaca fill IDs), with a missing/null id
+ *      treated as the empty string — so an empty id sorts before any non-empty
+ *      id.
  *   3. Original input index ascending — a stable tiebreak so two trades that
  *      collide on (timestamp, execId) keep their incoming order.
  */
@@ -22,7 +23,7 @@
 /** Minimal shape the comparator reads. The full element type is preserved. */
 export type ChainSortKey = {
   executed_at: string;
-  ibkr_exec_id?: string | null;
+  alpaca_exec_id?: string | null;
 };
 
 /**
@@ -37,8 +38,8 @@ export function sortTradesForChain<T extends ChainSortKey>(trades: readonly T[])
       const at = new Date(a.t.executed_at).getTime();
       const bt = new Date(b.t.executed_at).getTime();
       if (at !== bt) return at - bt;
-      const aid = a.t.ibkr_exec_id ?? '';
-      const bid = b.t.ibkr_exec_id ?? '';
+      const aid = a.t.alpaca_exec_id ?? '';
+      const bid = b.t.alpaca_exec_id ?? '';
       if (aid !== bid) return aid < bid ? -1 : 1;
       return a.originalIndex - b.originalIndex;
     })

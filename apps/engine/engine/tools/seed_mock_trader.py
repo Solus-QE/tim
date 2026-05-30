@@ -269,8 +269,8 @@ def generate_trades(persona: Persona) -> list[Trade]:
                     qty=qty,
                     price=price,
                     executed_at=cursor,
-                    ibkr_exec_id=None,
-                    ibkr_account=None,
+                    alpaca_exec_id=None,
+                    alpaca_account=None,
                 )
             )
             open_positions[symbol] = (qty, cursor, price)
@@ -291,8 +291,8 @@ def generate_trades(persona: Persona) -> list[Trade]:
                     qty=qty,
                     price=price,
                     executed_at=cursor,
-                    ibkr_exec_id=None,
-                    ibkr_account=None,
+                    alpaca_exec_id=None,
+                    alpaca_account=None,
                 )
             )
 
@@ -343,7 +343,7 @@ def seed_persona(persona: Persona, rebuild: bool) -> tuple[str, int, Decimal]:
                     "is real - you can verify it - but the trades are synthetic. "
                     "No money was managed."
                 ),
-                ibkr_account_ref=None,
+                alpaca_account_ref=None,
                 status=TraderStatus.VERIFIED,
                 is_demo_seed=True,
                 performance_fee_share=persona.performance_fee_share,
@@ -391,8 +391,8 @@ def seed_persona(persona: Persona, rebuild: bool) -> tuple[str, int, Decimal]:
                         qty=trade.qty,
                         price=trade.price,
                         executed_at=trade.executed_at,
-                        ibkr_exec_id=None,
-                        ibkr_account=None,
+                        alpaca_exec_id=None,
+                        alpaca_account=None,
                         recorded_at=now,
                     )
                 )

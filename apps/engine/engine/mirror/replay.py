@@ -5,8 +5,8 @@ Model:
   $100K, matches the analytics module).
 - Investor allocates A dollars. The mirror ratio is r = A / E_trader.
 - For each trader trade of quantity q, the investor account does q * r.
-- Fractional shares are allowed (IBKR Family Advisor supports them and the
-  whole architecture sits on it; we don't truncate).
+- Fractional shares are allowed (Alpaca supports them and the whole
+  architecture sits on it; we don't truncate).
 - Investor PnL on a closed lot = trader_lot_PnL * r exactly. Equity moves
   identically scaled.
 

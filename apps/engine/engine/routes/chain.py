@@ -34,8 +34,8 @@ class TradeInput(BaseModel):
     qty: Decimal
     price: Decimal
     executed_at: datetime
-    ibkr_exec_id: str | None = None
-    ibkr_account: str | None = None
+    alpaca_exec_id: str | None = None
+    alpaca_account: str | None = None
 
     @field_validator("qty", "price", mode="before")
     @classmethod
@@ -109,15 +109,15 @@ def build_chain_endpoint(
     except ValueError as e:
         raise HTTPException(status_code=400, detail="prev_root must be hex") from e
 
-    # Trades must be sorted by (executed_at, ibkr_exec_id) — matches the
+    # Trades must be sorted by (executed_at, alpaca_exec_id) — matches the
     # canonical ordering documented in hash_chain.py. Secondary key by exec_id
-    # (a globally unique IBKR string) is what makes the chain root stable
+    # (a globally unique Alpaca fill id) is what makes the chain root stable
     # across input orderings; original-index would let the same set of fills
     # hash to different roots depending on which order the caller submitted
     # them. Empty exec_id sorts before non-empty (rare; CSV uploads).
     sorted_trades = sorted(
         enumerate(body.trades),
-        key=lambda pair: (pair[1].executed_at, pair[1].ibkr_exec_id or "", pair[0]),
+        key=lambda pair: (pair[1].executed_at, pair[1].alpaca_exec_id or "", pair[0]),
     )
 
     domain_trades: list[Trade] = []
@@ -130,8 +130,8 @@ def build_chain_endpoint(
                     qty=t.qty,
                     price=t.price,
                     executed_at=t.executed_at,
-                    ibkr_exec_id=t.ibkr_exec_id,
-                    ibkr_account=t.ibkr_account,
+                    alpaca_exec_id=t.alpaca_exec_id,
+                    alpaca_account=t.alpaca_account,
                 )
             )
         except ValueError as e:

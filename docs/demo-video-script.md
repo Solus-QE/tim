@@ -36,7 +36,7 @@ them.
 
 **0:08–0:16 — The thesis (cut to a trader profile, KPI strip).**
 > "Here's a trader on the platform. Twelve-month return, Sharpe, max
-> drawdown — all computed from their real Interactive Brokers history.
+> drawdown — all computed from their real Alpaca history.
 > The difference is we don't ask you to trust the numbers. We let you
 > verify them."
 
@@ -79,7 +79,7 @@ something the page renders unless quoted.
 | Time | On-screen (route + real element to highlight) | Voiceover | On-screen text / callout |
 |---|---|---|---|
 | 0:00–0:08 | `/` — landing hero. Headline "A capital marketplace for the algorithmic traders the hedge funds won't take." Slow push-in; let the 3-stat row (Verified traders / Chain-linked trades / Bitcoin anchors) land. | The gap: traders can't manage capital, investors stuck with 2-and-20. | Lower-third: **"tim — verified algorithmic trading, US accredited investors"** |
-| 0:08–0:16 | `/t/demo-quantflow` — trader profile. Hold on the KPI strip: **12-mo return, Sharpe, Sortino, Max drawdown, Win rate, Trades**. DEMO seed strip visible at top. | Here's a trader. Return, Sharpe, drawdown — from real IBKR history. We let you verify them. | Callout box around the KPI strip: **"computed from the verified chain"**. Keep the **DEMO** strip in frame. |
+| 0:08–0:16 | `/t/demo-quantflow` — trader profile. Hold on the KPI strip: **12-mo return, Sharpe, Sortino, Max drawdown, Win rate, Trades**. DEMO seed strip visible at top. | Here's a trader. Return, Sharpe, drawdown — from real Alpaca history. We let you verify them. | Callout box around the KPI strip: **"computed from the verified chain"**. Keep the **DEMO** strip in frame. |
 | 0:16–0:22 | Same profile — scroll to the **VerificationBadge** ("Chain intact" / chain length / root hash) in the Verification section, then click **"Verify chain independently"**. | This is the verify page. Every trade is hash-chained… | Arrow pointing at the badge: **"independent re-verification →"** |
 | 0:22–0:30 | `/verify/demo-quantflow` — the **"Chain intact"** status card (green): **Chain length**, the full **Root hash**, and **Timestamp anchor** row. Then scroll the **Trade list** table (#, Executed, Instrument, Side, Qty, Price, **Hash**). Hover the **"Download proof (JSON)"** button. | …here's the chain root, the chain is intact, anchored to Bitcoin via OpenTimestamps. Download the proof and re-hash it yourself. | Highlight the **Root hash** value; then a callout on the button: **"re-hash it offline"** |
 | 0:30–0:40 | `/marketplace` — the grid of TraderCards; the header count "N verified algorithmic traders." Briefly click a **Sort by** pill (Sharpe / Lowest drawdown) to show ranking is live. | Every trader is verified the same way. Browse by return, Sharpe, drawdown. Capital stays in your brokerage; trades mirror. Performance fee only, high-watermark. | Callout: **"capital stays in the investor's own account"** |
@@ -194,7 +194,7 @@ screens that exist. Four shots.
 > is the marketplace that fixes both."
 
 **0:08–0:18 — Verify page (`/verify/demo-quantflow`), "Chain intact" + root hash.**
-> "Traders connect Interactive Brokers; we verify the track record
+> "Traders connect Alpaca; we verify the track record
 > cryptographically. Every trade is hash-chained and anchored to Bitcoin
 > — anyone can re-derive it. Nobody else does this."
 

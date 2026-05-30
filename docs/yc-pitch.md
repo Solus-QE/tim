@@ -7,7 +7,7 @@ application deadline.
 
 We're building the US platform that lets any talented algorithmic trader
 legally manage outside capital without starting a hedge fund or getting
-an RIA license. Traders connect Interactive Brokers; we verify their
+an RIA license. Traders connect Alpaca; we verify their
 live track record cryptographically. Accredited investors browse
 verified profiles and allocate capital that stays in their own
 brokerage. Trades mirror in real time. Performance fees only, calculated
@@ -37,8 +37,9 @@ US version. We are.
 3. **What the product is.** Three screenshots: a verified profile, the
    marketplace, the verify page showing the hash chain.
 4. **What makes it possible now.** Cryptographic anchoring at retail
-   scale (didn't exist 5 years ago). IBKR Family Advisor (didn't exist
-   10 years ago). Parallel Markets accredited verification (didn't
+   scale (didn't exist 5 years ago). Programmatic brokerage APIs for
+   SMA mirroring (e.g. the Alpaca Broker API) at retail scale (didn't
+   exist 10 years ago). Parallel Markets accredited verification (didn't
    exist 5 years ago). RIA sub-advisor structure (always existed but
    nobody combined them).
 5. **Why us.** Two technical founders. Quant + CS. We can build the

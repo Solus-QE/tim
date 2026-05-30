@@ -1,6 +1,6 @@
 """Shared auth helper for engine routes.
 
-Mutating endpoints (`/chain/build`, `/ibkr/import`) require an internal
+Mutating endpoints (`/chain/build`, `/alpaca/import`) require an internal
 shared secret. We do the comparison with `hmac.compare_digest` so the
 check is constant-time and immune to byte-level timing oracles.
 

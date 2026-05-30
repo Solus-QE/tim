@@ -1,6 +1,6 @@
 # tim — Architecture
 
-Last updated: 2026-05-29.
+Last updated: 2026-05-30.
 
 > **Keep this true.** When you add a service, change auth, add or remove an
 > engine route, or change the schema, update the relevant section here in the
@@ -17,7 +17,7 @@ marketing, auth, marketplace, trader/investor profiles, dashboards, the admin
 queue, and the `/api/*` server routes that act as a BFF in front of the
 engine. The Python FastAPI engine (`apps/engine`) is mostly stateless compute:
 it builds and verifies the cryptographic hash chain, runs the trade-mirroring
-replay, imports executions from IBKR, and runs the Stress Lab behavioral
+replay, imports executions from Alpaca, and runs the Stress Lab behavioral
 simulator. Splitting them lets the engine run on a stable process with its own
 lifecycle while the web app ships fast deploys; sharing one Postgres avoids
 cross-database consistency problems in a financial product.
@@ -44,7 +44,7 @@ cross-database consistency problems in a financial product.
                                    │  - Hash chain build + verify         │
                                    │  - OpenTimestamps anchor (flag-gated)│
                                    │  - Trade-mirror replay               │
-                                   │  - IBKR import (mock default)        │
+                                   │  - Alpaca import (mock default)      │
                                    │  - Stress Lab simulator + personas   │
                                    │  - SQLAlchemy → Postgres (mirrors the│
                                    │    Prisma schema; never migrates)    │
@@ -58,7 +58,7 @@ cross-database consistency problems in a financial product.
 
    External (current vs planned):
      - Resend ............ magic-link email delivery        (live, optional)
-     - IBKR TWS/Gateway .. execution import via ib_async    (sandbox, optional)
+     - Alpaca ............ execution import via Trading API REST (paper/live, optional)
      - OpenTimestamps .... Bitcoin anchoring of chain roots (flag-gated)
      - Parallel Markets .. accredited-investor KYC          (planned)
      - DocuSign .......... letters of intent / IMAs         (planned)
@@ -66,16 +66,18 @@ cross-database consistency problems in a financial product.
 
 ## Why two services
 
-1. **The IBKR Python ecosystem is materially better.** `ib_async` (the
-   maintained successor to `ib_insync`) and the official `ibapi` are
-   battle-tested and well-documented; the Node equivalents are thin wrappers.
-   For trading code we want the better ecosystem.
-2. **The engine has a different lifecycle than the web app.** A marketing copy
-   change should redeploy the Next app in seconds without interrupting an open
-   IBKR socket or a running batch verification.
-3. **The crypto and analytics code is Python-native.** `hashlib`, numpy, and
+Note: the broker integration is **not** one of the reasons. Alpaca is a plain
+HTTPS REST API (Trading API), equally callable from Node — it does not pull us
+toward Python. The two real reasons are:
+
+1. **The crypto and analytics code is Python-native.** `hashlib`, numpy, and
    the OpenTimestamps client are all Python. Porting them to TS would be
-   wheel-reinvention.
+   wheel-reinvention, and the hash chain is the load-bearing trust primitive —
+   we want it in the ecosystem with the mature libraries.
+2. **The engine has a different deploy lifecycle than the web app.** A
+   marketing copy change should redeploy the Next app in seconds without
+   interrupting a running batch verification or anchor job. The engine runs as
+   a stable, longer-lived process; the web app ships fast, frequent deploys.
 
 We do not split further. Auth, billing, marketplace queries, and every DB
 write live in the Next app. Two services is the minimum that works; more would
@@ -146,7 +148,7 @@ header**, compared in constant time (`routes/_auth.py`).
 | GET  | `/verify/{slug}`     | Rebuild the chain from Postgres and verify it       | public, read-only |
 | POST | `/chain/build`       | (Re)build a trader's hash chain from trade rows     | **shared secret** |
 | GET  | `/mirror/{slug}`     | Trade-mirroring replay simulation                   | public, read-only |
-| POST | `/ibkr/import`       | Pull executions from IBKR (mock/sandbox backend)    | **shared secret** |
+| POST | `/alpaca/import`     | Pull executions from Alpaca (mock/paper backend)    | **shared secret** |
 | GET  | `/stress/regimes`    | List the curated regime library                     | public, rate-limited |
 | POST | `/stress/run`        | Run (or cache-hit) one regime + Investor Persona Lens | public, rate-limited |
 | POST | `/stress/compare`    | Run many regimes in one call, ranked + overlaid     | public, rate-limited |
@@ -180,7 +182,7 @@ Defined once in `packages/db/prisma/schema.prisma`, mirrored in
 - **Trader:** `TraderProfile` (status: draft → pending_verification → verified
   / paused / rejected; `isDemoSeed`; `performanceFeeShare`), `Trade` (the
   append-only chain — `chainIndex`, `hash`, `prevHash`, `Decimal` qty/price,
-  `ibkrExecId`), `VerificationAnchor` (OpenTimestamps proof over a chain-root
+  `alpacaExecId`), `VerificationAnchor` (OpenTimestamps proof over a chain-root
   range), `PerformanceSnapshot` (daily derived metrics).
 - **Investor:** `InvestorProfile` (accredited status + Parallel Markets ref),
   `WatchlistItem` (low-friction bookmark).
@@ -209,7 +211,7 @@ High level; for the full file-by-file map see [codebase-map.md](codebase-map.md)
 | OpenTimestamps wrapper | `apps/engine/engine/verification/anchor.py` |
 | Trade-mirror math | `apps/engine/engine/mirror/replay.py` |
 | Stress Lab | `apps/engine/engine/stress/` (`dna`, `paths`, `policy`, `simulator`, `personas`) |
-| IBKR client (mock/sandbox) | `apps/engine/engine/ibkr/client.py` |
+| Alpaca client (mock/paper) | `apps/engine/engine/alpaca/client.py` |
 | Engine HTTP routes | `apps/engine/engine/routes/` |
 | Engine config + secret guard | `apps/engine/engine/config.py` |
 | Auth (sessions, magic link, secret) | `apps/web/src/lib/{auth,magic-link,auth-secret}.ts` |
@@ -253,8 +255,11 @@ we'd have to keep identical would be two.
 
 ## What is intentionally not here yet
 
-- A real IBKR connection in the default path (the `mock` backend is the dev
-  default; `sandbox` requires TWS/Gateway — see `docs/ibkr-setup.md`).
+- A real Alpaca connection in the default path (the `mock` backend is the dev
+  default; `paper` requires Alpaca API keys — see `docs/alpaca-setup.md`).
+- The Alpaca Broker API managed-SMA integration (opening investor sub-accounts
+  under the RIA and mirroring trades into them) — that's the post-license
+  direction, not built yet.
 - A persisted (cross-restart) magic-link consumption table.
 - A server-side session/revocation table.
 - Background job scheduling, accredited KYC (Parallel Markets), e-signature

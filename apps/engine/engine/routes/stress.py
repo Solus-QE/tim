@@ -126,8 +126,8 @@ def _trade_row_to_domain(row: TradeRow) -> Trade:
         qty=row.qty,
         price=row.price,
         executed_at=_ensure_aware(row.executed_at),
-        ibkr_exec_id=row.ibkr_exec_id,
-        ibkr_account=row.ibkr_account,
+        alpaca_exec_id=row.alpaca_exec_id,
+        alpaca_account=row.alpaca_account,
     )
 
 

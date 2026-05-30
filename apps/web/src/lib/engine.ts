@@ -7,7 +7,7 @@ const ENGINE_URL = process.env.ENGINE_URL ?? 'http://localhost:8000';
 
 // Fail fast on a missing engine secret in production. Without this, an
 // unset env would silently fall back to a public default value and any
-// caller knowing that value could mint chain builds / IBKR imports.
+// caller knowing that value could mint chain builds / Alpaca imports.
 function resolveEngineSecret(): string {
   const s = process.env.ENGINE_SHARED_SECRET;
   if (s && s.length > 0) return s;
@@ -21,9 +21,9 @@ function resolveEngineSecret(): string {
 }
 const ENGINE_SECRET = resolveEngineSecret();
 
-// Per-call timeout budgets. Without these a hung engine (TWS deadlock, slow
-// IBKR call, runaway query) hangs the web request and ties up a Vercel
-// function slot. Budgets are generous — typical hot paths are sub-100ms.
+// Per-call timeout budgets. Without these a hung engine (slow broker call,
+// runaway query) hangs the web request and ties up a Vercel function slot.
+// Budgets are generous — typical hot paths are sub-100ms.
 const TIMEOUTS_MS = {
   verify: 5_000,
   mirror: 5_000,
@@ -31,7 +31,7 @@ const TIMEOUTS_MS = {
   stressRun: 10_000, // first cold run derives DNA + simulator pass
   stressCompare: 20_000, // up to N cold sims in one pass (DNA derived once)
   stressMisc: 5_000,
-  ibkrImport: 20_000, // TWS round-trip + execution list pagination
+  alpacaImport: 20_000, // Alpaca activities pagination
 } as const;
 
 /**
@@ -172,8 +172,8 @@ export type ChainInputTrade = {
   qty: string;
   price: string;
   executed_at: string;
-  ibkr_exec_id?: string;
-  ibkr_account?: string;
+  alpaca_exec_id?: string;
+  alpaca_account?: string;
 };
 
 export type ChainBuildHash = {
@@ -222,25 +222,25 @@ export async function buildChain(trades: ChainInputTrade[]): Promise<ChainBuildR
   return (await res.json()) as ChainBuildResponse;
 }
 
-// ----- IBKR import (Phase 1) -------------------------------------------------
+// ----- Alpaca import (Phase 1) -----------------------------------------------
 
-export type IBKRBackend = 'mock' | 'sandbox' | 'live';
+export type AlpacaBackend = 'mock' | 'paper' | 'live';
 
-export type IBKRImportedTrade = {
+export type AlpacaImportedTrade = {
   instrument: string;
   side: 'buy' | 'sell';
   qty: string;
   price: string;
   executed_at: string;
-  ibkr_exec_id: string;
-  ibkr_account: string;
+  alpaca_exec_id: string;
+  alpaca_account: string;
 };
 
-export type IBKRImportResponse = {
-  backend: IBKRBackend;
+export type AlpacaImportResponse = {
+  backend: AlpacaBackend;
   account_id: string;
   trade_count: number;
-  trades: IBKRImportedTrade[];
+  trades: AlpacaImportedTrade[];
 };
 
 // ----- Stress Lab v2 -------------------------------------------------------
@@ -444,20 +444,20 @@ export async function interviewPolicy(opts: {
 }
 
 /**
- * Pull executions for a trader's IBKR account through the engine.
+ * Pull executions for a trader's Alpaca account through the engine.
  *
  * The engine decides which backend serves the request (mock by default,
- * sandbox when IBKR_BACKEND=sandbox and TWS/Gateway is running). The web
- * never talks to IBKR directly — the engine isolates that surface.
+ * paper when ALPACA_BACKEND=paper and API keys are configured). The web
+ * never talks to Alpaca directly — the engine isolates that surface.
  *
  * Requires the engine shared secret, so this is server-side only.
  */
-export async function importFromIBKR(opts: {
+export async function importFromAlpaca(opts: {
   accountId?: string;
   days?: number;
-  backend?: IBKRBackend;
-}): Promise<IBKRImportResponse> {
-  const res = await fetchWithTimeout(`${ENGINE_URL}/ibkr/import`, {
+  backend?: AlpacaBackend;
+}): Promise<AlpacaImportResponse> {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/alpaca/import`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -469,13 +469,13 @@ export async function importFromIBKR(opts: {
       days: opts.days ?? 90,
       backend: opts.backend ?? null,
     }),
-    // IBKR import isn't cacheable (account state changes constantly).
+    // Alpaca import isn't cacheable (account state changes constantly).
     cache: 'no-store',
-    timeoutMs: TIMEOUTS_MS.ibkrImport,
-    label: 'engine ibkr import',
+    timeoutMs: TIMEOUTS_MS.alpacaImport,
+    label: 'engine alpaca import',
   });
   if (!res.ok) {
-    throw new Error(`engine ibkr import failed: ${res.status} ${await res.text()}`);
+    throw new Error(`engine alpaca import failed: ${res.status} ${await res.text()}`);
   }
-  return (await res.json()) as IBKRImportResponse;
+  return (await res.json()) as AlpacaImportResponse;
 }

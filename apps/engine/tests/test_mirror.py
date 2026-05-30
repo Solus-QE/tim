@@ -36,8 +36,8 @@ def _make_trade(
         qty=qty,
         price=price,
         executed_at=base + timedelta(days=days_offset),
-        ibkr_exec_id=f"{instrument}_{side.value}_{days_offset}",
-        ibkr_account="UTEST",
+        alpaca_exec_id=f"{instrument}_{side.value}_{days_offset}",
+        alpaca_account="UTEST",
     )
 
 

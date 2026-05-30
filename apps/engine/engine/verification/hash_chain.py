@@ -2,8 +2,8 @@
 
 Design notes:
 
-- Trades are ordered by (executed_at, ibkr_exec_id). IBKR exec IDs are
-  monotonic per session but we sort by executed_at first so the ordering
+- Trades are ordered by (executed_at, alpaca_exec_id). Alpaca fill IDs are
+  globally unique but we sort by executed_at first so the ordering
   reflects market reality, not API reporting order.
 - The chain is *append-only*. Once a trade is hashed and the chain root
   is published (anchored), inserting, removing, or modifying any prior
@@ -15,7 +15,7 @@ Design notes:
   produce identical bytes for the same trade.
 - Decimal quantities and prices are serialized as their exact string
   representations (no binary float). This avoids the 0.1+0.2 = 0.30000004
-  class of bug and lets us hash quantities that came from IBKR's decimal
+  class of bug and lets us hash quantities that came from Alpaca's decimal
   feed without loss.
 
 The same canonical_repr() is the contract any future verifier (TS in the
@@ -61,8 +61,8 @@ class Trade:
     qty: Decimal
     price: Decimal
     executed_at: datetime
-    ibkr_exec_id: str | None
-    ibkr_account: str | None
+    alpaca_exec_id: str | None
+    alpaca_account: str | None
 
     def __post_init__(self) -> None:
         if not self.instrument:
@@ -77,8 +77,8 @@ class Trade:
         # equivalent canonical bytes from a different trade.
         for name, value in (
             ("instrument", self.instrument),
-            ("ibkr_exec_id", self.ibkr_exec_id),
-            ("ibkr_account", self.ibkr_account),
+            ("alpaca_exec_id", self.alpaca_exec_id),
+            ("alpaca_account", self.alpaca_account),
         ):
             if value is not None and "\x00" in value:
                 raise ValueError(f"Trade.{name} may not contain NUL bytes")
@@ -119,7 +119,7 @@ def canonical_repr(trade: Trade) -> bytes:
     """Deterministic byte representation of a Trade.
 
     Fields, in fixed order: version, instrument, side, qty, price,
-    executed_at, ibkr_exec_id, ibkr_account. None values become the empty
+    executed_at, alpaca_exec_id, alpaca_account. None values become the empty
     string. Fields are joined with a NUL separator and the whole blob is
     length-prefixed so it cannot be confused with anything else.
     """
@@ -130,8 +130,8 @@ def canonical_repr(trade: Trade) -> bytes:
         _decimal_bytes(trade.qty),
         _decimal_bytes(trade.price),
         _timestamp_bytes(trade.executed_at),
-        (trade.ibkr_exec_id or "").encode("utf-8"),
-        (trade.ibkr_account or "").encode("utf-8"),
+        (trade.alpaca_exec_id or "").encode("utf-8"),
+        (trade.alpaca_account or "").encode("utf-8"),
     )
     body = _SEP.join(fields)
     # Length prefix prevents extension attacks across concatenated trades.
@@ -175,7 +175,7 @@ def build_chain(trades: list[Trade], prev_root: str = GENESIS_HASH) -> ChainResu
     """Compute the hash chain for an ordered list of trades.
 
     If `prev_root` is provided, the chain extends from an existing root
-    (this is how we batch new IBKR trades into an already-anchored chain).
+    (this is how we batch new Alpaca trades into an already-anchored chain).
     """
     if not trades:
         return ChainResult(hashes=(), root=prev_root)

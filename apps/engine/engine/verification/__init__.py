@@ -1,7 +1,7 @@
 """Cryptographic verification of trader track records.
 
 The premise: anyone can claim a track record. Nobody else can prove one.
-This module turns a sequence of executed trades (read from IBKR) into a
+This module turns a sequence of executed trades (read from Alpaca) into a
 tamper-evident hash chain anchored to a public timestamping service
 (OpenTimestamps -> Bitcoin). Once anchored, any retroactive edit to a
 historical trade is mathematically detectable: the chain breaks.

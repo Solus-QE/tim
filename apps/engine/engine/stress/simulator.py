@@ -38,7 +38,7 @@ from engine.stress.policy import (
 
 SIM_START_EQUITY = 100_000.0
 # Round-trip transaction cost (entries + exits) as a fraction of notional.
-# 10 bps per fill is generous-but-defensible for retail equities through IBKR;
+# 10 bps per fill is generous-but-defensible for retail equities through Alpaca;
 # in stress regimes spreads widen, so the simulator scales this up with vol.
 TRANSACTION_COST_BPS = 0.001
 # In stress regimes, the trader's calibrated edge (per_day_alpha) does not

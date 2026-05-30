@@ -25,7 +25,9 @@ services:
       timeout: 5s
       retries: 5
 
-  # Phase 1: uncomment when we wire up real-time IBKR trade events.
+  # Phase 1: uncomment when we need a shared cache / queue (e.g. rate-limit
+  # state, background jobs). Alpaca itself is a hosted REST API — there is no
+  # broker service to run locally.
   # redis:
   #   image: redis:7-alpine
   #   container_name: tim-redis

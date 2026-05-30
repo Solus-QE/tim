@@ -229,7 +229,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
                 <h2 className="text-xl font-semibold tracking-tight mb-3">Mirrored trade ledger</h2>
                 <p className="text-sm text-ink-muted mb-4">
                   Every executed trade in the trader&apos;s chain, scaled to your allocation.
-                  Quantities are fractional (we&apos;ll route via IBKR Family Advisor at launch).
+                  Quantities are fractional (we&apos;ll route via the Alpaca Broker API at launch).
                 </p>
                 <div className="overflow-hidden rounded-lg border border-ink/10">
                   <table className="w-full text-sm">

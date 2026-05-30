@@ -18,7 +18,7 @@ A monorepo with two services and one Postgres:
 - **`apps/web`** — Next.js 15 + TypeScript. Marketing site, marketplace,
   trader profiles, verification page, subscribe API.
 - **`apps/engine`** — Python 3.12 + FastAPI. Cryptographic chain
-  verification, performance analytics, IBKR integration (Phase 1).
+  verification, performance analytics, Alpaca integration (Phase 1).
 - **`packages/db`** — Prisma schema (the source of truth) + typed client.
 
 Read [`docs/architecture.md`](docs/architecture.md) for the why.
@@ -121,11 +121,12 @@ uv run pyright
 - Email waitlist API and form (saves to Postgres).
 - Seed script generating multi-persona demo traders with full hash chains
   and snapshots. Clearly labeled DEMO in the UI.
-- IBKR integration: engine `IBKRClient` with a deterministic `mock`
-  backend (default, works with no credentials) and a `sandbox` backend
-  that connects to TWS / IB Gateway via `ib_async`. Onboarding pulls
-  trades from IBKR only — no user-pasted CSV path, because that would
-  defeat the verification thesis. See `docs/ibkr-setup.md`.
+- Alpaca integration: engine `MockAlpacaClient` (default, works with no
+  credentials, deterministic per account) plus an `AlpacaHTTPClient` that
+  reads the Alpaca Trading API over HTTPS (via `httpx`) for the `paper`
+  and `live` backends — read-only, no orders ever placed. Onboarding pulls
+  trades from Alpaca only — no user-pasted CSV path, because that would
+  defeat the verification thesis. See `docs/alpaca-setup.md`.
 - Trade-mirroring simulation: engine `/mirror/{slug}` replay, web
   `/dashboard/mirror` side-by-side dashboard, subscribe action.
 - Admin queue at `/admin/traders` for approving new traders.

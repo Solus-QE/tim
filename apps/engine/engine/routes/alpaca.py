@@ -1,15 +1,14 @@
-"""IBKR import endpoint.
+"""Alpaca import endpoint.
 
-POST /ibkr/import — fetch a list of executions for the configured account.
+POST /alpaca/import — fetch a list of executions for the configured account.
 
 The endpoint is *stateless from the DB's perspective*: it returns trades to
 the caller, which is expected to feed them into POST /chain/build and then
-persist the resulting hashes itself (the same pipeline used for CSV uploads).
-Splitting fetch from persist keeps the engine's responsibility narrow and
-matches the rest of the architecture.
+persist the resulting hashes itself. Splitting fetch from persist keeps the
+engine's responsibility narrow and matches the rest of the architecture.
 
 Auth: the same ENGINE_SHARED_SECRET used by /chain/build. The web's
-/api/trader/ibkr-preview holds the secret server-side so the browser never
+/api/trader/alpaca-preview holds the secret server-side so the browser never
 sees it.
 """
 
@@ -22,24 +21,26 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from engine.ibkr import (
-    IBKRBackendUnavailable,
-    IBKRConnectError,
-    get_ibkr_client,
+from engine.alpaca import (
+    AlpacaBackendUnavailable,
+    AlpacaConnectError,
+    get_alpaca_client,
 )
 from engine.routes._auth import require_engine_secret
 
-router = APIRouter(prefix="/ibkr", tags=["ibkr"])
+router = APIRouter(prefix="/alpaca", tags=["alpaca"])
 
 
 class ImportRequest(BaseModel):
-    # Optional override; if not set we use IBKR_ACCOUNT or the first managed account.
+    # Optional override; if not set we use ALPACA_ACCOUNT or the account
+    # reported by GET /v2/account.
     account_id: str | None = Field(default=None, max_length=64)
     # How many calendar days of history to pull. Clamped server-side.
     days: int = Field(default=90, ge=1, le=365 * 2)
-    # Optional override; if unset we use IBKR_BACKEND. Useful for explicit demo flows
-    # ("force mock even though sandbox is configured") but normal callers leave it null.
-    backend: Literal["mock", "sandbox", "live"] | None = None
+    # Optional override; if unset we use ALPACA_BACKEND. Useful for explicit demo
+    # flows ("force mock even though paper is configured") but normal callers
+    # leave it null.
+    backend: Literal["mock", "paper", "live"] | None = None
 
 
 class ImportTrade(BaseModel):
@@ -48,12 +49,12 @@ class ImportTrade(BaseModel):
     qty: Decimal
     price: Decimal
     executed_at: datetime
-    ibkr_exec_id: str
-    ibkr_account: str
+    alpaca_exec_id: str
+    alpaca_account: str
 
 
 class ImportResponse(BaseModel):
-    backend: Literal["mock", "sandbox", "live"]
+    backend: Literal["mock", "paper", "live"]
     account_id: str
     trade_count: int
     trades: list[ImportTrade]
@@ -67,17 +68,17 @@ def import_executions(
     require_engine_secret(authorization)
 
     try:
-        client = get_ibkr_client(backend_override=body.backend)
-    except IBKRBackendUnavailable as e:
+        client = get_alpaca_client(backend_override=body.backend)
+    except AlpacaBackendUnavailable as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
 
     try:
         result = client.import_executions(account_id=body.account_id, days=body.days)
-    except IBKRBackendUnavailable as e:
-        # E.g. sandbox requested but ib_async missing.
+    except AlpacaBackendUnavailable as e:
+        # E.g. paper/live requested but API credentials missing.
         raise HTTPException(status_code=503, detail=str(e)) from e
-    except IBKRConnectError as e:
-        # TWS / Gateway unreachable. 502 — upstream failure.
+    except AlpacaConnectError as e:
+        # Alpaca REST API unreachable / returned an error. 502 — upstream failure.
         raise HTTPException(status_code=502, detail=str(e)) from e
 
     return ImportResponse(
@@ -91,8 +92,8 @@ def import_executions(
                 qty=t.qty,
                 price=t.price,
                 executed_at=t.executed_at,
-                ibkr_exec_id=t.ibkr_exec_id,
-                ibkr_account=t.ibkr_account,
+                alpaca_exec_id=t.alpaca_exec_id,
+                alpaca_account=t.alpaca_account,
             )
             for t in result.trades
         ],

@@ -77,7 +77,7 @@ export async function POST(req: Request) {
   field in `intent/route.ts`).
 - **Reach the engine only via `lib/engine.ts`** (`verifyTrader`,
   `getMirrorReplay`, `runStress`, `compareStress`, `buildChain`,
-  `importFromIBKR`, …). It attaches the shared secret for mutating calls and
+  `importFromAlpaca`, …). It attaches the shared secret for mutating calls and
   a per-call timeout. Never `fetch(ENGINE_URL...)` directly in a route.
 - **Admin actions write an audit row in the same transaction** as the change
   (append-only `admin_audit`, so the log can't drift from the status):

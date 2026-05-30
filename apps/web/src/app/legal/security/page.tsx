@@ -68,7 +68,7 @@ export default function SecurityPage() {
             <p>
               Every public POST route is rate-limited per IP (and per signed-in user
               for authed routes). Sign-in, subscribe, intent upserts, LOI requests,
-              and the IBKR preview all have per-window caps. Sensitive admin actions
+              and the Alpaca preview all have per-window caps. Sensitive admin actions
               are logged with the actor identity and the prior state.
             </p>
           </Section>
@@ -93,7 +93,7 @@ export default function SecurityPage() {
             </p>
             <p>
               At launch we add: KYC artifacts via Parallel Markets (held by them),
-              signed LOIs / IMAs via DocuSign (held by them), and IBKR account
+              signed LOIs / IMAs via DocuSign (held by them), and Alpaca account
               references (not credentials).
             </p>
           </Section>

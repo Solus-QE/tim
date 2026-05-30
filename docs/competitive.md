@@ -43,9 +43,9 @@ For 15+ years. Reasons:
 2. **Trust technology didn't exist.** Cryptographic timestamping at
    public-blockchain scale only became cheap and reliable in the last
    few years. Before that, "verified track record" meant "we promise."
-3. **The IBKR Family Advisor product is recent.** The institutional
-   infrastructure for SMA-style mirroring at retail scale is younger
-   than people realize.
+3. **Programmatic brokerage APIs for SMA mirroring are recent.** The
+   infrastructure for SMA-style mirroring at retail scale — e.g. the
+   Alpaca Broker API — is younger than people realize.
 4. **Existing players are the wrong size.** A hedge fund doesn't build
    this because it'd cannibalize their fee structure. A retail broker
    doesn't build it because they don't have RIA appetite. It needed an
@@ -75,4 +75,4 @@ For 15+ years. Reasons:
 - [Tradetron Marketplace](https://tradetron.tech/market-place)
 - [TradersPost vs Collective2](https://traderspost.io/compare/traderspost-vs-collective2)
 - [SEC Information About RIAs](https://www.sec.gov/data-research/sec-markets-data/information-about-registered-investment-advisers-exempt-reporting-advisers)
-- [IBKR Family Advisor Account](https://www.interactivebrokers.com/campus/glossary-terms/family-advisor-account/)
+- [Alpaca Broker API](https://alpaca.markets/docs/broker/)

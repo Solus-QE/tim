@@ -1,7 +1,7 @@
 [project]
 name = "tim-engine"
 version = "0.0.1"
-description = "tim trade verification, IBKR integration, and analytics engine"
+description = "tim trade verification, Alpaca integration, and analytics engine"
 requires-python = ">=3.11"
 readme = "README.md"
 dependencies = [
