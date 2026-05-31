@@ -21,6 +21,7 @@ DB-free engine suite.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import pytest
@@ -52,7 +53,7 @@ _CHAIN_ROOT = "a" * 64
 
 
 @pytest.fixture
-def sqlite_session() -> Session:
+def sqlite_session() -> Iterator[Session]:
     """A session over an in-memory SQLite DB with just the stress_reports table.
 
     FK targets (trader/regime/dna) aren't created; SQLite doesn't enforce FKs
@@ -60,7 +61,9 @@ def sqlite_session() -> Session:
     the stress_reports table and its unique constraint.
     """
     engine = create_engine("sqlite://", future=True)
-    StressReportRow.__table__.create(engine)
+    # `__table__` is a Table at runtime; the SQLAlchemy stubs type it as the
+    # broader FromClause, which has no `.create`. Suppress the false positive.
+    StressReportRow.__table__.create(engine)  # type: ignore[attr-defined]
     with Session(engine, future=True) as session:
         yield session
 

@@ -200,8 +200,10 @@ def test_verify_against_a_real_block_header(ots_enabled, sample_trades) -> None:
     def bad(height: int) -> "_Header":
         return _Header(b"\x00" * 32)
 
-    assert verify_proof(proof, block_header_lookup=good) is True
-    assert verify_proof(proof, block_header_lookup=bad) is False
+    # `good`/`bad` return a minimal duck-typed block-header stub (only the
+    # fields verify_proof reads); pyright wants the concrete CBlockHeader.
+    assert verify_proof(proof, block_header_lookup=good) is True  # type: ignore[arg-type]
+    assert verify_proof(proof, block_header_lookup=bad) is False  # type: ignore[arg-type]
 
 
 # --------------------------------------------------------------------------
