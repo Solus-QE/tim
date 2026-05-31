@@ -14,8 +14,21 @@ chain-keyed cache is sound and re-views are free.
 The chain is sacrosanct. Stress reads it; it never writes.
 """
 
+from engine.stress.adversary import (
+    DEFAULT_ADVERSARY,
+    ResilienceResult,
+    assess_resilience,
+)
 from engine.stress.dna import StrategyDNA, derive_dna
-from engine.stress.paths import MarketPath, get_path, list_paths
+from engine.stress.paths import (
+    CustomRegimeSpec,
+    MarketPath,
+    build_custom_path,
+    canonical_custom_spec,
+    custom_regime_id,
+    get_path,
+    list_paths,
+)
 from engine.stress.personas import (
     PersonaPanel,
     PersonaVerdict,
@@ -29,21 +42,30 @@ from engine.stress.policy import (
     derive_trailing_metrics,
 )
 from engine.stress.simulator import (
+    AdversaryProfile,
     StressEvent,
     StressResult,
     simulate,
 )
 
 __all__ = [
+    "DEFAULT_ADVERSARY",
     "Action",
+    "AdversaryProfile",
     "BehaviorPolicy",
+    "CustomRegimeSpec",
     "MarketPath",
     "MarketState",
     "PersonaPanel",
     "PersonaVerdict",
+    "ResilienceResult",
     "StrategyDNA",
     "StressEvent",
     "StressResult",
+    "assess_resilience",
+    "build_custom_path",
+    "canonical_custom_spec",
+    "custom_regime_id",
     "decide_action",
     "derive_dna",
     "derive_trailing_metrics",

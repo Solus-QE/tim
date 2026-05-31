@@ -22,7 +22,6 @@ better than they reason about distributions.
 
 from __future__ import annotations
 
-import statistics
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -125,6 +124,19 @@ class StressResult:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class AdversaryProfile:
+    """An execution-cost adversary: a competitor who knows the policy's playbook
+    and withdraws liquidity on its fills — worst on forced (stop-loss) exits,
+    the most predictable. Modeled purely as extra per-fill cost (a fraction of
+    traded notional), so it only touches the simulator's existing slippage path
+    and stays deterministic. `simulate(adversary=None)` is a no-op (the default),
+    so baseline runs are byte-identical to before this existed."""
+
+    fill_bps: float  # extra cost per fill as a fraction of notional (0.0015 = 15 bps)
+    stop_penalty: float = 3.0  # multiplier on forced stop-loss exits
+
+
 def _max_drawdown_and_recovery(curve: list[float]) -> tuple[float, int | None]:
     """Compute peak-to-trough max DD and days to recover from worst trough.
 
@@ -218,17 +230,36 @@ def _compose_narrative(
     return body + policy_note + disclaimer
 
 
+def _fill_cost_bps(adversary: AdversaryProfile | None, action: Action) -> float:
+    """Per-fill execution cost as a fraction of notional: the base transaction
+    cost, plus any adversarial surcharge. A playbook-aware competitor fades the
+    policy's fills hardest on forced stop-loss exits (the most predictable to
+    front-run). Returns the base cost unchanged when there's no adversary."""
+    if adversary is None:
+        return TRANSACTION_COST_BPS
+    extra = adversary.fill_bps
+    if action.kind == "exit" and "stop loss" in action.reason.lower():
+        extra *= adversary.stop_penalty
+    return TRANSACTION_COST_BPS + extra
+
+
 def simulate(
     dna: StrategyDNA,
     path: MarketPath,
     policy: BehaviorPolicy | None = None,
     start_equity: float = SIM_START_EQUITY,
+    adversary: AdversaryProfile | None = None,
 ) -> StressResult:
     """Run the policy over the path. Deterministic.
 
     `policy` may be supplied explicitly (for testing); by default it's
     derived from the DNA. Either way the same (dna, path) yields the
     same `StressResult`.
+
+    `adversary`, when supplied, adds a per-fill execution cost on the policy's
+    own trades (see `AdversaryProfile`) — used by the resilience analysis to
+    measure how much edge survives a playbook-aware competitor. None (default)
+    leaves the run identical to the no-adversary baseline.
     """
     if policy is None:
         policy = BehaviorPolicy.from_dna(dna, sim_start_equity=start_equity)
@@ -314,7 +345,11 @@ def simulate(
         # that depend on tight execution to be profitable.
         if action.notional_delta != 0:
             stress_multiplier = 1.0 + max(0.0, (realized_vol - 0.01) / 0.01)
-            slippage = abs(action.notional_delta) * TRANSACTION_COST_BPS * stress_multiplier
+            slippage = (
+                abs(action.notional_delta)
+                * _fill_cost_bps(adversary, action)
+                * stress_multiplier
+            )
             equity = max(0.0, equity - slippage)
 
         # Apply the action.

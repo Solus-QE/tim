@@ -1,6 +1,6 @@
 # tim — Stress Lab (Phase 5a)
 
-Last updated: 2026-05-29.
+Last updated: 2026-05-31.
 
 > Behavioral simulation of how a trader's *verified* strategy would behave
 > under market regimes they haven't traded through. **Read-only over the hash
@@ -84,6 +84,8 @@ good shape:
 | `GET /stress/regimes` | — | List the library. |
 | `POST /stress/run` | `stress:run` 30/min | One regime; bundles the trader's actual recorded curve for overlay + the persona panel (free, on cached results). |
 | `POST /stress/compare` | `stress:compare` 15/min | Many regimes in one call; derives DNA once, loops via the shared helper. Capped at 32 ids; unknown ids dropped (not 400); omitted ⇒ full library. |
+| `POST /stress/custom` | `stress:custom` 12/min | A user-defined synthetic regime (drift + vol + shocks). **Ephemeral** — built from params, simulated, returned; nothing persisted (see below). Always a cold sim. |
+| `POST /stress/resilience` | `stress:resilience` 20/min | Adversarial resilience for one curated regime: baseline vs adversarial run (see below). Ephemeral; two sims. |
 | `POST /stress/interview` | `stress:interview` 60/min | Ask the policy how it would react to a hypothetical day (MiroFish-style interview, deterministic). |
 
 Shared helpers: `_resolve_dna_row` + `_get_or_run_report` (cache-hit or
@@ -131,11 +133,66 @@ deterministic and LLM-free — finance needs auditability and a content-keyed
 cache more than per-query LLM reasoning. `/stress/interview` borrows the
 interview-an-agent pattern with the same constraint.
 
+## Custom regimes (Phase 5b — shipped)
+
+Users define a synthetic regime — annualized drift + vol, a horizon, and
+optional single-day shocks — and the same `BehaviorPolicy` is replayed against
+it. The path primitives live in `paths.py`:
+`canonical_custom_spec()` (clamps every field into a safe, calibrated range —
+it *clamps*, never rejects, so an over-eager slider can't 400 the page),
+`custom_regime_id()` (a content hash of the path-shaping params only, so
+name/description don't change identity), and `build_custom_path()` (reuses the
+same `_gbm_path` + `_inject_shocks` primitives the curated regimes use). The
+spec dataclass is `CustomRegimeSpec`. Bounds: days 20–504, |drift| ≤ 150%, vol
+2–150%, ≤ 12 shocks of ≤ ±40% each.
+
+**Ephemeral by design — this deviates from the original backlog note** ("stored
+as a `Regime` row"). Persisting arbitrary user-defined regimes from a *public*
+endpoint means unbounded growth of the shared `regimes` / `stress_reports`
+tables plus FK/race management — a mild DoS surface. Instead `/stress/custom`
+builds the path, runs `simulate` + `evaluate_panel` on the fly, and returns;
+**nothing is written**. The sim is deterministic, so recompute (sub-second,
+rate-limited) is cheap and the result is stable for the same inputs. The
+`curated` flag stays available for a future *admin-curated* custom-regime path
+(promote a spec to a stored row visible to everyone). Web surface: a client
+builder (`custom-regime-builder.tsx`) pushes params into the `/t/[slug]/stress`
+URL (`?custom=1&mu=&sigma=&days=&shocks=&cname=`); the server component runs the
+custom sim and reuses every existing render block. Tests:
+`apps/engine/tests/test_stress_custom.py`.
+
+## Adversarial resilience (Phase 5b — shipped)
+
+The roadmap's "adversarial agents," implemented as an **execution-cost stress**,
+not a vulnerability scan. `assess_resilience(dna, path)` in
+`engine/stress/adversary.py` runs the policy over a regime **twice** — a normal
+baseline and a run against an `AdversaryProfile` (defined in `simulator.py`) that
+adds per-fill cost on the policy's own fills, heaviest on forced stop-loss exits
+(the most predictable to front-run). The only simulator change is a
+`_fill_cost_bps` hook; `simulate(adversary=None)` is the unchanged baseline.
+
+**Resilience score** = the share (0–100) of the strategy's edge that survives:
+`clamp(adversarial_return / baseline_return, 0, 1) * 100`, or `null` when the
+policy makes no meaningful profit in the regime to begin with (no edge to tax).
+Frequent, churny strategies lose the most; patient/trending ones keep ~75–85%.
+`DEFAULT_ADVERSARY` is calibrated at **8 bps/fill, 3× on stops** — strong enough
+to discriminate, moderate enough not to collapse every regime to 0 (which would
+read as "everyone is fragile" = no signal).
+
+Route `POST /stress/resilience`: curated regimes only (the attack pins to a
+specific path), **ephemeral** (two sims, nothing stored), deterministic. Web: an
+**opt-in** panel on `/t/[slug]/stress` (`?resilience=1` — a "Run resilience test"
+CTA, not shown by default) with a score dial, a baseline-vs-adversarial
+sparkline, and the drag metrics. Framed as a *resilience disclosure, not a
+verdict on the trader*. Tests: `apps/engine/tests/test_adversary.py`.
+
 ## Backlog (Phase 5b — do not start without a trigger)
 
 - Literal historical replay of named events (vs today's calibrated synthesis).
-- Adversarial agents (front-running, liquidity withdrawal at exit time).
-- Custom regime builder (user-specified mu/sigma/shocks stored as a `Regime`
-  row; the `curated` flag already exists for this).
+- **Trader opt-out toggle** for adversarial resilience — the roadmap requires it
+  before real-trader exposure. The panel is opt-in-to-*view* today, but a trader
+  can't yet suppress it; that needs a `TraderProfile` schema column.
+- Adversarial resilience for *custom* regimes (today it's curated-only).
+- Admin-curated custom regimes (promote an ephemeral custom spec to a stored
+  `curated=False` `Regime` row; the flag already exists for this).
 - Optional LLM-driven policy for strategies that need qualitative reasoning
   (premium tier; cached aggressively).

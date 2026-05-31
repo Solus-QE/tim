@@ -69,6 +69,10 @@ model TraderProfile {
   isDemoSeed           Boolean      @default(false)
   /// Performance fee split the trader will receive (e.g. 0.20 = 20%).
   performanceFeeShare  Decimal      @default(0.20) @db.Decimal(5, 4)
+  /// Trader opt-out from adversarial resilience testing. When true, the
+  /// /stress/resilience surface is suppressed for this trader — the roadmap
+  /// requires that a trader can decline the disclosure entirely.
+  adversarialOptOut    Boolean      @default(false)
   createdAt            DateTime     @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime     @updatedAt        @db.Timestamptz(6)
 

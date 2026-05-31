@@ -122,6 +122,9 @@ class TraderProfileRow(Base):
     status: Mapped[TraderStatus] = mapped_column(_pg_enum(TraderStatus, "TraderStatus"), nullable=False)
     is_demo_seed: Mapped[bool] = mapped_column("isDemoSeed", Boolean, nullable=False, default=False)
     performance_fee_share: Mapped[Decimal] = mapped_column("performanceFeeShare", Numeric(5, 4), nullable=False)
+    adversarial_opt_out: Mapped[bool] = mapped_column(
+        "adversarialOptOut", Boolean, nullable=False, default=False
+    )
     created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column("updatedAt", DateTime(timezone=True), nullable=False)
 

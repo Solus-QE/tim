@@ -1,6 +1,6 @@
 # tim — Codebase map
 
-Last updated: 2026-05-30.
+Last updated: 2026-05-31.
 
 > **Purpose:** the file-level "where does X live" map. When you come back to
 > this repo cold, read this instead of re-scanning the tree. `architecture.md`
@@ -39,9 +39,10 @@ Last updated: 2026-05-30.
 | `engine/mirror/replay.py` | `replay_for_investor(trades, allocation_usd, …)`. FIFO; investor PnL = trader PnL × ratio (exactly linear). |
 | `engine/analytics/performance.py` | Equity curve + Sharpe/Sortino/max-DD/win-rate metrics over a chain. |
 | `engine/stress/dna.py` | `derive_dna(trades, slug, chain_root)` → `StrategyDNA` (behavior fingerprint, JSONB-stored). |
-| `engine/stress/paths.py` | The 6 regime factories + `_REGISTRY`; `list_paths()`, `get_path()`. Add regimes here. |
+| `engine/stress/paths.py` | The 6 regime factories + `_REGISTRY`; `list_paths()`, `get_path()`. Add regimes here. Also the custom-regime builder primitives (`canonical_custom_spec`, `build_custom_path`, `custom_regime_id`, `CustomRegimeSpec`). |
 | `engine/stress/policy.py` | `BehaviorPolicy.from_dna()`, `decide_action()` (6-step decision tree), `derive_trailing_metrics()`. |
-| `engine/stress/simulator.py` | `simulate(dna, path)` → `StressResult`. Calibration constants (alpha decay, slippage, SIM_START_EQUITY). |
+| `engine/stress/simulator.py` | `simulate(dna, path)` → `StressResult`. Calibration constants (alpha decay, slippage, SIM_START_EQUITY). Also `AdversaryProfile` + the `_fill_cost_bps` hook for adversarial resilience. |
+| `engine/stress/adversary.py` | `assess_resilience(dna, path)` → `ResilienceResult`; baseline vs adversarial run + the resilience score. `DEFAULT_ADVERSARY` (8 bps/fill, 3× stops). |
 | `engine/stress/personas.py` | Investor Persona Lens — 4 deterministic archetypes reading a `StressResult`. |
 | `engine/alpaca/client.py` | `MockAlpacaClient` (default, no creds) + `AlpacaHTTPClient` (httpx, paper/live Trading API, read-only). |
 | `engine/db/models.py` | **SQLAlchemy mirror** of `schema.prisma`. Hand-kept in sync. |
@@ -57,7 +58,7 @@ Last updated: 2026-05-30.
 | `chain.py` | `POST /chain/build` | shared secret |
 | `mirror.py` | `GET /mirror/{slug}` | public, read-only |
 | `alpaca.py` | `POST /alpaca/import` | shared secret |
-| `stress.py` | `GET /stress/regimes`, `POST /stress/{run,compare,interview}` | public, rate-limited |
+| `stress.py` | `GET /stress/regimes`, `POST /stress/{run,compare,custom,resilience,interview}` | public, rate-limited |
 | `_auth.py` | `require_engine_secret()` — constant-time `Bearer` check | (helper) |
 | `_rate_limit.py` | `rate_limit(request, bucket=, limit=, window_s=)` | (helper) |
 
@@ -70,8 +71,9 @@ Last updated: 2026-05-30.
 `test_hash_chain.py` (the chain invariants — must always pass),
 `test_anchor.py`, `test_performance.py`, `test_mirror.py`,
 `test_alpaca_client.py`, `test_chain_route.py`, `test_personas.py`,
-`test_stress_compare.py`, `test_config_guards.py` (prod secret fail-fast),
-`test_route_security.py`. The engine CI job runs **without Postgres**, so the
+`test_stress_compare.py`, `test_stress_custom.py`, `test_adversary.py`, `test_config_guards.py`
+(prod secret fail-fast), `test_route_security.py`. The engine CI job runs
+**without Postgres**, so the
 DB-touching route paths are only exercised by running the app live.
 
 ## apps/web (Next.js)
@@ -131,7 +133,7 @@ DB-touching route paths are only exercised by running the app live.
 
 Domain: `trader-card`, `verification-badge`, `performance-chart`,
 `instrument-breakdown`, `mirror-equity-chart`, `stress-chart`,
-`stress-compare-chart`, `investor-overlay`, `express-interest`,
+`stress-compare-chart`, `investor-overlay`, `custom-regime-builder`, `express-interest`,
 `watch-button`, forms (`sign-in-form`, `investor-onboarding-form`,
 `trader-onboarding-form`, `loi-sign-form`, `waitlist-form`), chrome
 (`site-header`, `site-footer`, `admin-nav`, `admin-*-row`,

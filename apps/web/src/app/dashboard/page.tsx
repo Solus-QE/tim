@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ResilienceOptOutToggle } from '@/components/resilience-opt-out-toggle';
 import { fmtPct, fmtPctUnsigned, fmtRatio, fmtUsd } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -110,6 +111,7 @@ export default async function DashboardPage() {
                     slug={traderProfile.publicSlug}
                     status={traderProfile.status}
                     metrics={traderProfile.performanceSnapshots[0]}
+                    optOut={traderProfile.adversarialOptOut}
                   />
                 ) : (
                   <div className="space-y-3">
@@ -430,6 +432,7 @@ function TraderSummary({
   slug,
   status,
   metrics,
+  optOut,
 }: {
   name: string;
   slug: string;
@@ -440,6 +443,7 @@ function TraderSummary({
     maxDrawdown: unknown;
     tradeCount: number;
   } | undefined;
+  optOut: boolean;
 }) {
   return (
     <div className="space-y-3 text-sm">
@@ -470,6 +474,7 @@ function TraderSummary({
           </div>
         </div>
       )}
+      <ResilienceOptOutToggle initialOptOut={optOut} />
     </div>
   );
 }

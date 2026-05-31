@@ -25,6 +25,7 @@ P10/P90, just "this is what happens day-by-day."
 
 from __future__ import annotations
 
+import hashlib
 import math
 import random
 from dataclasses import dataclass
@@ -373,3 +374,154 @@ def get_path(regime_id: str) -> MarketPath | None:
         if path.regime_id == regime_id:
             return path
     return None
+
+
+# ----------------------------------------------------------------------------
+# Custom regimes — user-parameterized synthetic paths (Phase 5b).
+# ----------------------------------------------------------------------------
+#
+# A custom regime is an ephemeral what-if: the user supplies an annualized
+# drift + vol, a horizon, and optional one-day shocks, and we build a single
+# deterministic MarketPath from them — same contract as the curated library.
+# Unlike curated regimes these are NOT persisted; the engine route computes the
+# simulation on the fly and stores nothing (a public endpoint shouldn't accrete
+# arbitrary rows in the shared regimes / stress_reports tables). The parameters
+# are therefore bounded *here* so one run stays cheap and stays in the range
+# where the simulator's calibration constants still mean something.
+
+# Bounds are clamped, not rejected, so a slider that overshoots never 400s the
+# page. CUSTOM_MAX_DAYS matches the longest curated path (two trading years).
+CUSTOM_MIN_DAYS = 20
+CUSTOM_MAX_DAYS = 504
+CUSTOM_MAX_ABS_MU = 1.5  # annualized drift in [-150%, +150%]
+CUSTOM_MIN_SIGMA = 0.02
+CUSTOM_MAX_SIGMA = 1.50  # annualized vol up to 150% — deep-crisis territory
+CUSTOM_MAX_SHOCKS = 12
+CUSTOM_MAX_ABS_SHOCK = 0.40  # a single-day injected move can't exceed +/-40%
+
+
+@dataclass(frozen=True, slots=True)
+class CustomRegimeSpec:
+    """A validated, canonical custom-regime parameter set.
+
+    Build via `canonical_custom_spec` so every field is clamped into range and
+    the derived `regime_id` is stable for identical path-shaping inputs.
+    """
+
+    mu: float
+    sigma: float
+    days: int
+    shocks: tuple[tuple[int, float], ...]
+    demean: bool
+    name: str
+    description: str
+
+    @property
+    def regime_id(self) -> str:
+        return custom_regime_id(self)
+
+
+def _clamp(value: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, value))
+
+
+def _default_custom_description(
+    mu: float, sigma: float, days: int, shocks: tuple[tuple[int, float], ...]
+) -> str:
+    base = (
+        f"User-defined synthetic regime: {mu * 100:+.0f}% annualized drift, "
+        f"{sigma * 100:.0f}% annualized volatility over {days} trading days"
+    )
+    if shocks:
+        base += f", with {len(shocks)} injected shock{'s' if len(shocks) != 1 else ''}"
+    return base + "."
+
+
+def canonical_custom_spec(
+    *,
+    mu: float,
+    sigma: float,
+    days: int,
+    shocks: list[tuple[int, float]] | None = None,
+    demean: bool = True,
+    name: str | None = None,
+    description: str | None = None,
+) -> CustomRegimeSpec:
+    """Clamp raw parameters into the supported range and canonicalize them.
+
+    Clamping (rather than rejecting) keeps an over-eager slider from 400-ing the
+    page. Shocks are clamped per-field, de-duplicated by day (a later entry for
+    the same day wins), capped in count (largest-magnitude kept), and sorted by
+    day for a stable id. `demean` defaults True so the realized drift equals the
+    intended `mu` (see `_gbm_path`) rather than the seed's Gaussian luck — the
+    right default for "give me a regime with +X% drift."
+    """
+    mu_c = _clamp(float(mu), -CUSTOM_MAX_ABS_MU, CUSTOM_MAX_ABS_MU)
+    sigma_c = _clamp(float(sigma), CUSTOM_MIN_SIGMA, CUSTOM_MAX_SIGMA)
+    days_c = int(_clamp(float(days), CUSTOM_MIN_DAYS, CUSTOM_MAX_DAYS))
+
+    cleaned: dict[int, float] = {}
+    for raw_day, raw_mag in shocks or []:
+        d = int(raw_day)
+        if 0 <= d < days_c:
+            cleaned[d] = _clamp(float(raw_mag), -CUSTOM_MAX_ABS_SHOCK, CUSTOM_MAX_ABS_SHOCK)
+    # Keep the largest-magnitude shocks if over the cap, then order by day so
+    # the tuple (and thus the id) is stable regardless of input order.
+    kept = sorted(cleaned.items(), key=lambda kv: (-abs(kv[1]), kv[0]))[:CUSTOM_MAX_SHOCKS]
+    shock_tuple: tuple[tuple[int, float], ...] = tuple(sorted(kept))
+
+    clean_name = (name or "").strip()[:80] or "Custom regime"
+    clean_desc = (description or "").strip()[:240] or _default_custom_description(
+        mu_c, sigma_c, days_c, shock_tuple
+    )
+
+    return CustomRegimeSpec(
+        mu=mu_c,
+        sigma=sigma_c,
+        days=days_c,
+        shocks=shock_tuple,
+        demean=bool(demean),
+        name=clean_name,
+        description=clean_desc,
+    )
+
+
+def custom_regime_id(spec: CustomRegimeSpec) -> str:
+    """Deterministic id from the path-shaping parameters only.
+
+    name/description are excluded because they don't change the simulation, so
+    two specs that produce the same daily-return series share an id — the
+    engine's content-keyed reasoning still holds even though we never persist.
+    """
+    payload = repr(
+        (
+            round(spec.mu, 6),
+            round(spec.sigma, 6),
+            spec.days,
+            tuple((d, round(m, 6)) for d, m in spec.shocks),
+            spec.demean,
+        )
+    )
+    digest = hashlib.sha256(payload.encode()).hexdigest()[:12]
+    return f"custom-{digest}"
+
+
+def build_custom_path(spec: CustomRegimeSpec) -> MarketPath:
+    """Materialize a deterministic MarketPath from a custom spec.
+
+    Reuses the same GBM + shock primitives the curated regimes use. The seed is
+    derived from the regime_id, so the same spec always yields the same path.
+    """
+    seed = int(spec.regime_id.removeprefix("custom-"), 16)
+    returns = _gbm_path(seed=seed, days=spec.days, mu=spec.mu, sigma=spec.sigma, demean=spec.demean)
+    if spec.shocks:
+        returns = _inject_shocks(returns, list(spec.shocks))
+    annotations = [(d, f"Injected shock: {m * 100:+.1f}%") for d, m in spec.shocks]
+    return MarketPath(
+        regime_id=spec.regime_id,
+        name=spec.name,
+        description=spec.description,
+        flavor="synthetic",
+        annotations=annotations,
+        daily_returns=returns,
+    )

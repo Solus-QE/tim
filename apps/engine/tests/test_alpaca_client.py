@@ -17,15 +17,18 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import httpx
 import pytest
 
 from engine.alpaca import (
     AlpacaBackendUnavailable,
+    AlpacaConnectError,
     AlpacaHTTPClient,
     MockAlpacaClient,
     get_alpaca_client,
 )
 from engine.alpaca.client import (
+    _FILL_PAGE_SIZE,
     _MOCK_DEFAULT_ACCOUNT,
     _normalize_alpaca_side,
     _parse_alpaca_time,
@@ -326,3 +329,105 @@ def test_normalize_alpaca_side() -> None:
     assert _normalize_alpaca_side("sell_short") == "sell"
     assert _normalize_alpaca_side("hold") is None
     assert _normalize_alpaca_side(None) is None
+
+
+# -----------------------------------------------------------------------------
+# HTTP backend network path (mocked transport — no live Alpaca)
+# -----------------------------------------------------------------------------
+#
+# The fill parser is exercised purely above. These cover the one remaining
+# non-trivial path: the paginated GET loop and how upstream failures surface.
+# We inject an httpx.MockTransport so no real network is touched. The client
+# imports httpx lazily and constructs `httpx.Client(base_url=, headers=,
+# timeout=)`, so patching httpx.Client to add our transport leaves its own
+# kwargs intact.
+
+
+def _http_fill(i: int) -> dict:
+    """A FILL activity with a strictly-increasing transaction_time (so chain
+    order is well-defined) and a unique id (the pagination cursor)."""
+    return {
+        "id": f"fill-{i:04d}",
+        "activity_type": "FILL",
+        "transaction_time": f"2024-02-{(i // 24) + 1:02d}T{i % 24:02d}:00:00Z",
+        "type": "fill",
+        "price": "100.00",
+        "qty": "1",
+        "side": "buy" if i % 2 == 0 else "sell",
+        "symbol": "AAPL",
+        "order_id": f"order-{i}",
+    }
+
+
+def test_http_paginates_and_resolves_account(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two-page FILL feed: a full first page advances the cursor, a short
+    second page terminates the loop. The account number comes from GET
+    /v2/account when no override is supplied, and trades come back sorted."""
+    get_settings.cache_clear()
+    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKTEST")
+    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "secret")
+
+    second_page = 5
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path == "/v2/account":
+            return httpx.Response(200, json={"account_number": "PA9TEST"})
+        if request.url.path == "/v2/account/activities/FILL":
+            if request.url.params.get("page_token") is None:
+                fills = [_http_fill(i) for i in range(_FILL_PAGE_SIZE)]
+            else:
+                fills = [_http_fill(_FILL_PAGE_SIZE + i) for i in range(second_page)]
+            return httpx.Response(200, json=fills)
+        return httpx.Response(404, json={"message": "unexpected path"})
+
+    transport = httpx.MockTransport(handler)
+    real_client_cls = httpx.Client
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kw: real_client_cls(transport=transport, **kw)
+    )
+    try:
+        result = AlpacaHTTPClient("paper").import_executions(account_id=None, days=30)
+    finally:
+        get_settings.cache_clear()
+
+    assert result.backend == "paper"
+    # Account number resolved from GET /v2/account when no override is given.
+    assert result.account_id == "PA9TEST"
+    # Both pages accumulated.
+    assert len(result.trades) == _FILL_PAGE_SIZE + second_page
+    assert all(t.alpaca_account == "PA9TEST" for t in result.trades)
+    # Returned sorted by executed_at.
+    times = [t.executed_at for t in result.trades]
+    assert times == sorted(times)
+
+    # The second FILL page carried the last id of the first page as its cursor.
+    fill_calls = [r for r in requests if r.url.path == "/v2/account/activities/FILL"]
+    assert len(fill_calls) == 2
+    assert fill_calls[0].url.params.get("page_token") is None
+    assert fill_calls[1].url.params.get("page_token") == f"fill-{_FILL_PAGE_SIZE - 1:04d}"
+
+
+def test_http_maps_upstream_error_to_connect_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A non-2xx from Alpaca surfaces as AlpacaConnectError (the route maps it
+    to a 502), never a raw httpx error leaking out of the client."""
+    get_settings.cache_clear()
+    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKTEST")
+    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "secret")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"message": "unauthorized"})
+
+    transport = httpx.MockTransport(handler)
+    real_client_cls = httpx.Client
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kw: real_client_cls(transport=transport, **kw)
+    )
+    try:
+        with pytest.raises(AlpacaConnectError):
+            AlpacaHTTPClient("paper").import_executions(account_id=None, days=30)
+    finally:
+        get_settings.cache_clear()

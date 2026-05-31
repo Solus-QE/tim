@@ -30,6 +30,8 @@ const TIMEOUTS_MS = {
   build: 15_000, // includes a network OTS call when anchoring is enabled
   stressRun: 10_000, // first cold run derives DNA + simulator pass
   stressCompare: 20_000, // up to N cold sims in one pass (DNA derived once)
+  stressCustom: 10_000, // always a cold sim — custom regimes are never cached
+  stressResilience: 15_000, // two sims (baseline + adversarial) per call
   stressMisc: 5_000,
   alpacaImport: 20_000, // Alpaca activities pagination
 } as const;
@@ -354,6 +356,109 @@ export async function runStress(opts: {
     throw new Error(`engine stress run failed: ${res.status} ${await res.text()}`);
   }
   return (await res.json()) as StressRunResponse;
+}
+
+// ----- Stress Lab: custom (user-defined) regime ----------------------------
+
+/** A user-defined synthetic regime run. Same `results` shape as `runStress`,
+ *  but ephemeral on the engine — built from the supplied parameters, simulated,
+ *  and returned without persisting (so there's no report_id / cached flag). */
+export type StressCustomResponse = {
+  trader_slug: string;
+  chain_root: string;
+  regime_id: string;
+  name: string;
+  description: string;
+  days: number;
+  results: StressRunResponse['results'];
+  trader_actual_curve: number[];
+  trader_actual_total_return: number;
+  narrative: string;
+  personas: PersonaPanel;
+  generated_at: string;
+};
+
+/**
+ * Run the trader's behavioral policy against a regime the viewer defines
+ * (annualized drift + vol + optional one-day shocks). Deterministic and
+ * ephemeral — the engine clamps the parameters into a safe range, builds the
+ * path, simulates, and returns; nothing is stored. Public, like the other
+ * stress reads.
+ */
+export async function runCustomStress(opts: {
+  traderSlug: string;
+  mu: number;
+  sigma: number;
+  days: number;
+  shocks?: { day: number; magnitude: number }[];
+  name?: string;
+  description?: string;
+}): Promise<StressCustomResponse> {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/stress/custom`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      trader_slug: opts.traderSlug,
+      mu: opts.mu,
+      sigma: opts.sigma,
+      days: opts.days,
+      shocks: (opts.shocks ?? []).map((s) => ({ day: s.day, magnitude: s.magnitude })),
+      name: opts.name ?? null,
+      description: opts.description ?? null,
+    }),
+    cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.stressCustom,
+    label: 'engine stress custom',
+  });
+  if (!res.ok) {
+    throw new Error(`engine stress custom failed: ${res.status} ${await res.text()}`);
+  }
+  return (await res.json()) as StressCustomResponse;
+}
+
+// ----- Stress Lab: adversarial resilience ----------------------------------
+
+/** How much of a strategy's edge survives a playbook-aware competitor that
+ *  fades its fills. `resilience_score` is the 0-100 share of edge retained, or
+ *  null when the policy makes no meaningful profit in this regime to tax. */
+export type StressResilienceResponse = {
+  trader_slug: string;
+  chain_root: string;
+  regime_id: string;
+  regime_name: string;
+  resilience_score: number | null;
+  baseline_return: number;
+  adversarial_return: number;
+  cost_drag: number;
+  fill_count: number;
+  stop_exit_count: number;
+  baseline_curve: number[];
+  adversarial_curve: number[];
+  narrative: string;
+  generated_at: string;
+};
+
+/**
+ * Assess adversarial resilience for one curated regime: a baseline run vs a run
+ * against an execution-cost adversary. Deterministic and ephemeral (two sims,
+ * nothing stored). Public, like the other stress reads.
+ */
+export async function assessResilience(opts: {
+  traderSlug: string;
+  regimeId: string;
+}): Promise<StressResilienceResponse> {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/stress/resilience`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ trader_slug: opts.traderSlug, regime_id: opts.regimeId }),
+    cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.stressResilience,
+    label: 'engine stress resilience',
+  });
+  if (!res.ok) {
+    throw new Error(`engine stress resilience failed: ${res.status} ${await res.text()}`);
+  }
+  return (await res.json()) as StressResilienceResponse;
 }
 
 // ----- Stress Lab: multi-regime comparison ---------------------------------

@@ -5,19 +5,50 @@ import { prisma } from '@/lib/db';
 import {
   listStressRegimes,
   runStress,
+  runCustomStress,
+  assessResilience,
   type PersonaVerdict,
   type StressRegime,
+  type StressRunResponse,
+  type StressResilienceResponse,
 } from '@/lib/engine';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { DemoSeedBanner } from '@/components/demo-seed-banner';
 import { StressChart } from '@/components/stress-chart';
 import { InvestorOverlay } from '@/components/investor-overlay';
+import {
+  CustomRegimeBuilder,
+  type CustomRegimeInitial,
+} from '@/components/custom-regime-builder';
 import { Button } from '@/components/ui/button';
 import { fmtPct, fmtPctUnsigned } from '@/lib/utils';
 
 type Params = { slug: string };
-type SearchParams = Promise<{ regime?: string }>;
+type SearchParams = Promise<{
+  regime?: string;
+  // Opt-in adversarial resilience panel for the active curated regime.
+  resilience?: string;
+  // Custom-regime params (?custom=1&mu=&sigma=&days=&shocks=&cname=).
+  custom?: string;
+  mu?: string;
+  sigma?: string;
+  days?: string;
+  shocks?: string;
+  cname?: string;
+}>;
+
+/** The render shape both runStress and runCustomStress feed. The engine returns
+ *  an identical `results` payload for each, so one set of render blocks serves
+ *  both a curated regime and a user-defined one. */
+type RenderRun = {
+  cached: boolean;
+  results: StressRunResponse['results'];
+  trader_actual_curve: number[];
+  trader_actual_total_return: number;
+  narrative: string;
+  personas: StressRunResponse['personas'];
+};
 
 export const dynamic = 'force-dynamic';
 
@@ -58,7 +89,9 @@ export default async function StressPage({
   searchParams: SearchParams;
 }) {
   const { slug } = await params;
-  const { regime: regimeParam } = await searchParams;
+  const sp = await searchParams;
+  const regimeParam = sp.regime;
+  const isCustom = sp.custom === '1';
 
   const trader = await prisma.traderProfile.findUnique({
     where: { publicSlug: slug },
@@ -72,19 +105,78 @@ export default async function StressPage({
   } catch (err) {
     regimesError = err instanceof Error ? err.message : 'engine unavailable';
   }
-  const activeRegime =
-    regimes.find((r) => r.id === regimeParam) ?? regimes[0] ?? null;
+  // A curated regime is only "active" when we're not in custom mode.
+  const activeRegime = isCustom
+    ? null
+    : (regimes.find((r) => r.id === regimeParam) ?? regimes[0] ?? null);
 
-  let runResult: Awaited<ReturnType<typeof runStress>> | null = null;
+  // Parse a custom-regime spec out of the URL when custom mode is on.
+  const customSpec = isCustom ? parseCustomSpec(sp) : null;
+  const customInitial: CustomRegimeInitial | null = customSpec
+    ? {
+        muPct: customSpec.mu * 100,
+        sigmaPct: customSpec.sigma * 100,
+        days: customSpec.days,
+        shocks: customSpec.shocks.map((s) => ({ day: s.day, pct: s.magnitude * 100 })),
+        name: customSpec.name ?? '',
+      }
+    : null;
+
+  let runResult: RenderRun | null = null;
   let runError: string | null = null;
-  if (activeRegime) {
+  let customMeta: { name: string; description: string } | null = null;
+
+  if (customSpec) {
     try {
-      runResult = await runStress({
+      const c = await runCustomStress({
         traderSlug: slug,
-        regimeId: activeRegime.id,
+        mu: customSpec.mu,
+        sigma: customSpec.sigma,
+        days: customSpec.days,
+        shocks: customSpec.shocks,
+        name: customSpec.name,
       });
+      runResult = {
+        cached: false,
+        results: c.results,
+        trader_actual_curve: c.trader_actual_curve,
+        trader_actual_total_return: c.trader_actual_total_return,
+        narrative: c.narrative,
+        personas: c.personas,
+      };
+      customMeta = { name: c.name, description: c.description };
     } catch (err) {
       runError = err instanceof Error ? err.message : 'engine unavailable';
+    }
+  } else if (activeRegime) {
+    try {
+      const r = await runStress({ traderSlug: slug, regimeId: activeRegime.id });
+      runResult = {
+        cached: r.cached,
+        results: r.results,
+        trader_actual_curve: r.trader_actual_curve,
+        trader_actual_total_return: r.trader_actual_total_return,
+        narrative: r.narrative,
+        personas: r.personas,
+      };
+    } catch (err) {
+      runError = err instanceof Error ? err.message : 'engine unavailable';
+    }
+  }
+
+  // Heading / overlay label: the custom name, else the curated regime name.
+  const displayName = customMeta?.name ?? activeRegime?.name ?? 'this regime';
+
+  // Adversarial resilience (opt-in via ?resilience=1, curated regimes only):
+  // a baseline-vs-adversarial run showing how much edge survives a competitor
+  // who knows the playbook. Independent of the main run; its own two sims.
+  let resilience: StressResilienceResponse | null = null;
+  let resilienceError: string | null = null;
+  if (!isCustom && activeRegime && sp.resilience === '1' && !trader.adversarialOptOut) {
+    try {
+      resilience = await assessResilience({ traderSlug: slug, regimeId: activeRegime.id });
+    } catch (err) {
+      resilienceError = err instanceof Error ? err.message : 'engine unavailable';
     }
   }
 
@@ -182,6 +274,47 @@ export default async function StressPage({
           </section>
         )}
 
+        {/* Custom regime builder — define and run your own synthetic scenario. */}
+        {!regimesError && (
+          <section className="border-b border-line bg-canvas-card/40">
+            <div className="container-wide py-8">
+              <div className="grid gap-8 md:grid-cols-12">
+                <div className="md:col-span-4">
+                  <div className="flex items-center gap-2">
+                    <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+                      Custom regime
+                    </p>
+                    {isCustom && (
+                      <span className="inline-block text-[9px] uppercase tracking-wider px-1.5 py-0.5 border rounded border-accent/30 bg-accent/10 text-accent">
+                        active
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="mt-2 text-lg font-medium tracking-tight text-ink">
+                    Define your own scenario.
+                  </h2>
+                  <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
+                    Set an annualized drift and volatility, a horizon, and any
+                    single-day shocks. The same behavioral policy is replayed
+                    against the path you describe — built on the fly, never stored.
+                  </p>
+                  {isCustom && (
+                    <Link
+                      href={`/t/${slug}/stress` as `/t/${string}/stress`}
+                      className="mt-4 inline-block text-xs text-ink-muted hover:text-ink transition-colors"
+                    >
+                      ← Back to curated regimes
+                    </Link>
+                  )}
+                </div>
+                <div className="md:col-span-8">
+                  <CustomRegimeBuilder slug={slug} initial={customInitial} />
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {runError && <ErrorPanel title="Simulation failed" detail={runError} />}
 
         {runResult && (
@@ -194,7 +327,7 @@ export default async function StressPage({
                     <div className="flex items-baseline justify-between gap-3 pb-5 flex-wrap">
                       <div>
                         <h2 className="text-lg font-medium tracking-tight text-ink">
-                          Policy under {activeRegime?.name}
+                          Policy under {displayName}
                         </h2>
                         <p className="text-sm text-ink-subtle mt-1">
                           <span className="nums text-ink-muted">
@@ -354,6 +487,59 @@ export default async function StressPage({
               </div>
             </section>
 
+            {/* Adversarial resilience — opt-in (?resilience=1), curated regimes only. */}
+            {!isCustom && activeRegime && (
+              <section className="border-b border-line">
+                <div className="container-wide py-12">
+                  <div className="grid gap-12 md:grid-cols-12">
+                    <div className="md:col-span-4">
+                      <h2 className="text-lg font-medium tracking-tight text-ink">
+                        Adversarial resilience
+                      </h2>
+                      <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
+                        How much of the edge survives a competitor who knows the
+                        playbook and fades the policy&apos;s fills — hardest on
+                        forced stop exits. A resilience disclosure, not a verdict
+                        on the trader.
+                      </p>
+                    </div>
+                    <div className="md:col-span-8">
+                      {trader.adversarialOptOut ? (
+                        <p className="text-sm text-ink-subtle italic">
+                          {trader.displayName} has opted out of adversarial resilience
+                          testing.
+                        </p>
+                      ) : resilienceError ? (
+                        <div className="rounded-md border border-danger/30 bg-danger/5 p-4 text-sm">
+                          <p className="font-semibold text-danger">Resilience test failed</p>
+                          <p className="mt-1 text-ink-muted">{resilienceError}</p>
+                        </div>
+                      ) : resilience ? (
+                        <ResiliencePanel data={resilience} />
+                      ) : (
+                        <div className="flex items-center gap-4 flex-wrap">
+                          <Button asChild variant="secondary" size="sm">
+                            <Link
+                              href={
+                                `/t/${slug}/stress?regime=${activeRegime.id}&resilience=1` as `/t/${string}/stress`
+                              }
+                              prefetch={false}
+                            >
+                              Run resilience test
+                            </Link>
+                          </Button>
+                          <span className="text-xs text-ink-subtle">
+                            Re-runs the policy against a playbook-aware competitor.
+                            Deterministic; nothing stored.
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
             {/* Investor-allocation overlay — the simulated path scaled to the
                 viewer's own dollars. Pure linear scaling of the policy curve. */}
             <section className="border-b border-line">
@@ -374,7 +560,7 @@ export default async function StressPage({
                       equityCurve={runResult.results.equity_curve}
                       startingEquity={100_000}
                       feeShare={Number(trader.performanceFeeShare)}
-                      regimeName={activeRegime?.name ?? 'this'}
+                      regimeName={displayName}
                     />
                   </div>
                 </div>
@@ -510,6 +696,170 @@ function pickFeatureEvents(events: { day: number; kind: string; reason: string }
   }
   picked.sort((a, b) => a.day - b.day);
   return picked;
+}
+
+/** Parse the custom-regime URL params into an engine-ready spec, or null when
+ *  the required drift/vol are missing or unparseable. The engine clamps every
+ *  field, so this only needs to be lenient and safe, not authoritative. */
+function parseCustomSpec(sp: {
+  mu?: string;
+  sigma?: string;
+  days?: string;
+  shocks?: string;
+  cname?: string;
+}): {
+  mu: number;
+  sigma: number;
+  days: number;
+  shocks: { day: number; magnitude: number }[];
+  name?: string;
+} | null {
+  const mu = Number(sp.mu);
+  const sigma = Number(sp.sigma);
+  if (!Number.isFinite(mu) || !Number.isFinite(sigma)) return null;
+  const days = Number(sp.days);
+  const shocks = (sp.shocks ?? '')
+    .split(',')
+    .map((pair) => {
+      const [d, m] = pair.split(':');
+      return { day: Number(d), magnitude: Number(m) };
+    })
+    .filter((s) => Number.isFinite(s.day) && Number.isFinite(s.magnitude))
+    .slice(0, 12);
+  return {
+    mu,
+    sigma,
+    days: Number.isFinite(days) ? days : 252,
+    shocks,
+    name: sp.cname,
+  };
+}
+
+function scoreTone(score: number): string {
+  if (score >= 70) return 'text-success';
+  if (score >= 40) return 'text-ink';
+  return 'text-warn';
+}
+
+function ResilienceSparkline({
+  baseline,
+  adversarial,
+}: {
+  baseline: number[];
+  adversarial: number[];
+}) {
+  const all = [...baseline, ...adversarial];
+  if (all.length === 0) return null;
+  const min = Math.min(...all);
+  const max = Math.max(...all);
+  const range = max - min || 1;
+  const W = 320;
+  const H = 80;
+  const toPoints = (arr: number[]) =>
+    arr
+      .map((v, i) => {
+        const x = (i / (arr.length - 1 || 1)) * W;
+        const y = H - ((v - min) / range) * H;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="w-full h-20"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label="Baseline versus adversarial equity curve"
+    >
+      <polyline
+        points={toPoints(baseline)}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="text-ink"
+      />
+      <polyline
+        points={toPoints(adversarial)}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeDasharray="3 2"
+        className="text-danger/70"
+      />
+    </svg>
+  );
+}
+
+function ResiliencePanel({ data }: { data: StressResilienceResponse }) {
+  const score = data.resilience_score;
+  return (
+    <div className="space-y-6">
+      <div className="grid sm:grid-cols-[auto_1fr] gap-6 items-center">
+        <div className="text-center sm:text-left shrink-0">
+          {score === null ? (
+            <>
+              <p className="text-3xl font-medium nums text-ink-muted leading-none">N/A</p>
+              <p className="mt-2 text-xs text-ink-subtle max-w-[11rem]">
+                No meaningful edge to tax in this regime.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className={`text-5xl font-medium nums leading-none ${scoreTone(score)}`}>
+                {score}
+                <span className="text-2xl text-ink-subtle">/100</span>
+              </p>
+              <p className="mt-2 text-xs text-ink-subtle">edge retained under attack</p>
+            </>
+          )}
+        </div>
+        <div>
+          <ResilienceSparkline
+            baseline={data.baseline_curve}
+            adversarial={data.adversarial_curve}
+          />
+          <div className="mt-2 flex items-center gap-4 text-xs text-ink-subtle">
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className="inline-block w-5 h-px bg-ink" /> Baseline
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className="inline-block w-5 h-px border-t border-dashed border-danger/70"
+              />{' '}
+              Under attack
+            </span>
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-line border border-line">
+        <Metric
+          label="Baseline return"
+          value={fmtPct(data.baseline_return)}
+          tone={data.baseline_return >= 0 ? 'positive' : 'negative'}
+        />
+        <Metric
+          label="Under attack"
+          value={fmtPct(data.adversarial_return)}
+          tone={data.adversarial_return >= 0 ? 'positive' : 'negative'}
+        />
+        <Metric
+          label="Edge taxed away"
+          value={fmtPctUnsigned(Math.max(0, data.cost_drag), 1)}
+          tone="negative"
+        />
+        <Metric
+          label="Fills faded"
+          value={
+            data.stop_exit_count > 0
+              ? `${data.fill_count} · ${data.stop_exit_count} stops`
+              : `${data.fill_count}`
+          }
+        />
+      </div>
+      <p className="text-ink leading-relaxed text-[15px]">{data.narrative}</p>
+    </div>
+  );
 }
 
 function Metric({

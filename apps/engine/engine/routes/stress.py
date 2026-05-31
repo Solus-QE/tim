@@ -3,6 +3,11 @@
   GET  /stress/regimes              — list available regime paths
   POST /stress/run                  — run a behavioral simulation, cached
                                        by (trader, regime, chain_root)
+  POST /stress/compare              — run several regimes in one pass
+  POST /stress/custom               — run a user-defined synthetic regime;
+                                       ephemeral (built from params, not stored)
+  POST /stress/resilience           — adversarial resilience: how much edge
+                                       survives a playbook-aware competitor
   POST /stress/interview            — ask the policy how it would react
                                        to a hypothetical market move
 
@@ -37,9 +42,11 @@ from engine.stress import (
     MarketPath,
     MarketState,
     StrategyDNA,
+    assess_resilience,
+    build_custom_path,
+    canonical_custom_spec,
     decide_action,
     derive_dna,
-    derive_trailing_metrics,
     evaluate_panel,
     get_path,
     list_paths,
@@ -443,6 +450,223 @@ def run_stress(request: Request, body: RunRequest) -> RunResponse:
             generated_at=_ensure_aware(report.generated_at),
             personas=result_dict["personas"],
         )
+
+
+# ---- POST /stress/custom --------------------------------------------------
+# Run the trader's behavioral policy against a regime the *user* defines
+# (annualized drift + vol + optional one-day shocks). Unlike /run and /compare
+# this is ephemeral: the MarketPath is built from the supplied parameters,
+# simulated on the fly, and returned — nothing is written to regimes /
+# stress_reports. The simulation is deterministic, so identical parameters
+# always reproduce the same result; we accept the (rate-limited, sub-second)
+# recompute cost in exchange for not letting a public endpoint accrete
+# arbitrary rows in the shared tables. Parameters are clamped server-side in
+# `canonical_custom_spec`, so an out-of-range slider is corrected, not rejected.
+
+
+class ShockInput(BaseModel):
+    # A single-day additive return shock at `day` (0-indexed within the path).
+    day: int = Field(ge=0, le=1000)
+    magnitude: float = Field(ge=-0.95, le=0.95)
+
+
+class CustomRunRequest(BaseModel):
+    trader_slug: str = Field(min_length=1, max_length=80)
+    # Annualized drift / vol. Permissive Pydantic bounds; the real (tighter)
+    # clamp into the calibrated range happens in canonical_custom_spec.
+    mu: float = Field(ge=-3.0, le=3.0)
+    sigma: float = Field(gt=0.0, le=3.0)
+    days: int = Field(default=252, ge=1, le=1000)
+    shocks: list[ShockInput] = Field(default_factory=list, max_length=64)
+    name: str | None = Field(default=None, max_length=80)
+    description: str | None = Field(default=None, max_length=240)
+
+
+class CustomRunResponse(BaseModel):
+    trader_slug: str
+    chain_root: str
+    regime_id: str
+    name: str
+    description: str
+    days: int
+    results: dict[str, Any]
+    trader_actual_curve: list[float]
+    trader_actual_total_return: float
+    narrative: str
+    personas: dict[str, Any]
+    generated_at: datetime
+
+
+@router.post("/custom", response_model=CustomRunResponse)
+def run_custom_stress(request: Request, body: CustomRunRequest) -> CustomRunResponse:
+    """Run a behavioral simulation against a user-defined synthetic regime.
+
+    Ephemeral and deterministic: same parameters → same result, nothing stored.
+    """
+    # Always a cold sim (never cached), so the tightest of the stress caps.
+    rate_limit(request, bucket="stress:custom", limit=12, window_s=60)
+    validate_trader_slug(body.trader_slug)
+
+    # Clamp + canonicalize, then build the deterministic path. Done before any
+    # DB work so a bad parameter set is cheap to reject.
+    spec = canonical_custom_spec(
+        mu=body.mu,
+        sigma=body.sigma,
+        days=body.days,
+        shocks=[(s.day, s.magnitude) for s in body.shocks],
+        name=body.name,
+        description=body.description,
+    )
+    path = build_custom_path(spec)
+
+    with get_session() as session:
+        trader = session.scalar(
+            select(TraderProfileRow).where(TraderProfileRow.public_slug == body.trader_slug)
+        )
+        if trader is None:
+            raise HTTPException(status_code=404, detail="trader not found")
+
+        rows = (
+            session.scalars(
+                select(TradeRow)
+                .where(TradeRow.trader_id == trader.id)
+                .order_by(TradeRow.chain_index.asc())
+            )
+            .all()
+        )
+        if not rows:
+            raise HTTPException(
+                status_code=409, detail="trader has no trades; nothing to stress"
+            )
+
+        trades = [_trade_row_to_domain(r) for r in rows]
+        chain = build_chain(trades, prev_root=GENESIS_HASH)
+        chain_root = chain.root
+        trader_actual = _trader_actual_curve(trades)
+        trader_actual_return = (
+            (trader_actual[-1] - trader_actual[0]) / trader_actual[0] if trader_actual else 0.0
+        )
+        dna = derive_dna(trades, body.trader_slug, chain_root)
+
+    # Pure compute, outside the session — custom regimes persist nothing.
+    result_dict = simulate(dna, path).to_dict()
+    result_dict["personas"] = evaluate_panel(result_dict).to_dict()
+
+    return CustomRunResponse(
+        trader_slug=body.trader_slug,
+        chain_root=chain_root,
+        regime_id=spec.regime_id,
+        name=spec.name,
+        description=spec.description,
+        days=int(result_dict.get("days", 0)),
+        results=result_dict,
+        trader_actual_curve=trader_actual,
+        trader_actual_total_return=trader_actual_return,
+        narrative=str(result_dict.get("narrative", "")),
+        personas=result_dict["personas"],
+        generated_at=datetime.now(UTC),
+    )
+
+
+# ---- POST /stress/resilience ----------------------------------------------
+# Adversarial resilience: re-run the policy against a competitor that fades its
+# fills (worst on forced stop exits) and report how much of the edge survives. A
+# disclosure framed as a resilience score, never a vulnerability list. Ephemeral
+# and deterministic — two cheap sims, nothing persisted.
+
+
+class ResilienceRequest(BaseModel):
+    trader_slug: str = Field(min_length=1, max_length=80)
+    regime_id: str = Field(min_length=1, max_length=64)
+
+
+class ResilienceResponse(BaseModel):
+    trader_slug: str
+    chain_root: str
+    regime_id: str
+    regime_name: str
+    # Share (0-100) of the strategy's edge that survives the adversary; null
+    # when the policy makes no meaningful profit in this regime to begin with.
+    resilience_score: int | None
+    baseline_return: float
+    adversarial_return: float
+    cost_drag: float
+    fill_count: int
+    stop_exit_count: int
+    baseline_curve: list[float]
+    adversarial_curve: list[float]
+    narrative: str
+    generated_at: datetime
+
+
+@router.post("/resilience", response_model=ResilienceResponse)
+def run_resilience(request: Request, body: ResilienceRequest) -> ResilienceResponse:
+    """Assess how much of the policy's edge survives a playbook-aware adversary.
+
+    Curated regimes only (the attack is pinned to a specific path). Runs a
+    baseline and an adversarial simulation and returns the comparison.
+    Deterministic; nothing is stored.
+    """
+    # Two sims per call (baseline + adversarial), so a per-IP cap that sits
+    # between /run (cached, lighter) and /compare (many regimes).
+    rate_limit(request, bucket="stress:resilience", limit=20, window_s=60)
+    validate_trader_slug(body.trader_slug)
+    path = get_path(body.regime_id)
+    if path is None:
+        raise HTTPException(status_code=400, detail=f"unknown regime: {body.regime_id}")
+
+    with get_session() as session:
+        trader = session.scalar(
+            select(TraderProfileRow).where(TraderProfileRow.public_slug == body.trader_slug)
+        )
+        if trader is None:
+            raise HTTPException(status_code=404, detail="trader not found")
+        if trader.adversarial_opt_out:
+            # The trader has declined adversarial resilience testing entirely.
+            # Defense-in-depth: the web already hides the surface, but the engine
+            # is publicly reachable, so it must refuse here too.
+            raise HTTPException(
+                status_code=403,
+                detail="this trader has opted out of adversarial resilience testing",
+            )
+
+        rows = (
+            session.scalars(
+                select(TradeRow)
+                .where(TradeRow.trader_id == trader.id)
+                .order_by(TradeRow.chain_index.asc())
+            )
+            .all()
+        )
+        if not rows:
+            raise HTTPException(
+                status_code=409, detail="trader has no trades; nothing to stress"
+            )
+
+        trades = [_trade_row_to_domain(r) for r in rows]
+        chain = build_chain(trades, prev_root=GENESIS_HASH)
+        chain_root = chain.root
+        dna = derive_dna(trades, body.trader_slug, chain_root)
+
+    # Pure compute outside the session — resilience persists nothing.
+    result = assess_resilience(dna, path)
+
+    return ResilienceResponse(
+        trader_slug=body.trader_slug,
+        chain_root=chain_root,
+        regime_id=path.regime_id,
+        regime_name=result.regime_name,
+        resilience_score=result.resilience_score,
+        baseline_return=result.baseline_return,
+        adversarial_return=result.adversarial_return,
+        cost_drag=result.cost_drag,
+        fill_count=result.fill_count,
+        stop_exit_count=result.stop_exit_count,
+        baseline_curve=result.baseline_curve,
+        adversarial_curve=result.adversarial_curve,
+        narrative=result.narrative,
+        generated_at=datetime.now(UTC),
+    )
 
 
 # ---- POST /stress/compare -------------------------------------------------
