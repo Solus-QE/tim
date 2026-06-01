@@ -71,7 +71,13 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["PLR0915", "S101"]
+"engine/alpaca/client.py" = ["PLR0911"]
+"engine/stress/dna.py" = ["PLR0912", "PLR0915"]
+"engine/stress/personas.py" = ["PLR0911"]
+"engine/stress/policy.py" = ["PLR0911"]
+"engine/stress/simulator.py" = ["PLR0912", "PLR0915"]
+"engine/verification/anchor.py" = ["PLC0415"]
+"tests/**" = ["E402", "PLC0415", "PLR0915", "PT011", "PT018", "RUF059", "S101"]
 
 [tool.pyright]
 include = ["engine", "tests"]

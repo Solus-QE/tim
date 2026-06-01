@@ -1,6 +1,6 @@
 # tim — Codebase map
 
-Last updated: 2026-05-31.
+Last updated: 2026-06-01.
 
 > **Purpose:** the file-level "where does X live" map. When you come back to
 > this repo cold, read this instead of re-scanning the tree. `architecture.md`
@@ -24,7 +24,7 @@ Last updated: 2026-05-31.
 
 | Path | What |
 |---|---|
-| `prisma/schema.prisma` | **Source of truth** for the schema + migrations. 13 models (see architecture.md data model). |
+| `prisma/schema.prisma` | **Source of truth** for the schema + migrations. 15 models (see architecture.md data model). |
 | `src/client.ts` | Prisma client singleton via `globalThis` (avoids dev hot-reload connection storms). |
 | `src/index.ts` | Re-exports the client + generated types as `@tim/db`. |
 
@@ -103,7 +103,7 @@ DB-touching route paths are only exercised by running the app live.
 
 | Path | Purpose |
 |---|---|
-| `auth/sign-in`, `auth/sign-out`, `auth/magic-link`, `auth/magic-link/redeem` | Auth flows. |
+| `auth/sign-in`, `auth/sign-out`, `auth/magic-link`, `auth/magic-link/redeem` | Auth flows; magic-link redeem persists `magic_link_consumed`. |
 | `trader/onboard`, `trader/alpaca-preview` | Trader onboarding (Alpaca-only; server re-fetch). |
 | `investor` | Investor profile upsert. |
 | `intent`, `intent/activate`, `intent/withdraw`, `intent/loi` | Allocation intents + LOI lifecycle. |
@@ -119,7 +119,7 @@ DB-touching route paths are only exercised by running the app live.
 | File | What |
 |---|---|
 | `auth.ts` | Session cookies: `getSession`, `requireSession`, `requireAdmin`, `setSessionCookie`, `upsertUser`. |
-| `magic-link.ts` | `issueMagicLinkToken`, `consumeMagicLinkToken` (single-use), `deliverMagicLink` (Resend→webhook→console). |
+| `magic-link.ts` | `issueMagicLinkToken`, `verifyMagicLinkToken`, `consumeMagicLinkToken` (Postgres-backed single-use), `deliverMagicLink` (Resend→webhook→console). |
 | `auth-secret.ts` | Central `AUTH_SECRET` resolver (≥32 chars in prod). |
 | `csrf.ts` | `isSameOrigin`, `originRejectedResponse`. |
 | `rate-limit.ts` | `rateLimit`, `clientIdFromRequest`, `rateLimitResponse`. |
@@ -141,13 +141,15 @@ Domain: `trader-card`, `verification-badge`, `performance-chart`,
 
 ### Web tests (`apps/web/tests/`, run by `pnpm test`)
 
-`route-guards.test.mjs`, `admin-guards.test.mjs`, `auth-session.test.mjs`
+`route-guards.test.mjs`, `admin-guards.test.mjs`, `auth-session.test.mjs`,
+`magic-link.test.mjs`
 (`node:test` + `tsx`). They test the pure guards from `lib/route-guards.ts`
-and the session pack/unpack, because the routes themselves need a live DB.
+plus session and magic-link token invariants, because the routes themselves
+need a live DB.
 
 ## Running locally
 
-`pnpm dev` runs web (:3000) + engine, but the engine dev script binds **:8000**
-while `.env` points web at **:8765** — engine-backed pages silently error until
-reconciled. See the **verify-engine-page** skill. `pnpm typecheck`, `pnpm test`
+`pnpm dev` runs web (:3000) + engine (:8000). `.env.example` points
+`ENGINE_URL` at `http://localhost:8000`; if you change `ENGINE_PORT`, change
+`ENGINE_URL` with it. Run `pnpm lint`, `pnpm typecheck`, and `pnpm test`
 before pushing.

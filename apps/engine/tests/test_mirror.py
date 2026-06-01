@@ -9,7 +9,7 @@ The invariants we care about:
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -29,7 +29,7 @@ def _make_trade(
     price: Decimal,
     days_offset: int,
 ) -> Trade:
-    base = datetime(2026, 1, 1, 14, 30, 0, tzinfo=timezone.utc)
+    base = datetime(2026, 1, 1, 14, 30, 0, tzinfo=UTC)
     return Trade(
         instrument=instrument,
         side=side,
@@ -164,5 +164,5 @@ def test_mirror_floor_is_one_dollar_inclusive() -> None:
 
     assert _MIN_ALLOCATION_USD == 1.0
     # Guard is `allocation < _MIN_ALLOCATION_USD`: exactly $1 is NOT rejected.
-    assert not (1.0 < _MIN_ALLOCATION_USD)
-    assert 0.9999 < _MIN_ALLOCATION_USD  # just below is rejected
+    assert not (_MIN_ALLOCATION_USD > 1.0)
+    assert _MIN_ALLOCATION_USD > 0.9999  # just below is rejected

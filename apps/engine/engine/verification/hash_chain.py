@@ -42,7 +42,7 @@ _SEP = b"\x00"
 _VERSION_TAG = b"tim/v1"
 
 
-class TradeSide(str, enum.Enum):
+class TradeSide(enum.StrEnum):
     BUY = "buy"
     SELL = "sell"
 

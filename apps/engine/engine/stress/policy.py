@@ -92,18 +92,18 @@ class BehaviorPolicy:
         model.
     """
 
-    base_notional_pct: float  # 0.0–1.0, fraction of equity per active day
-    activity_rate: float  # 0.0–1.0, fraction of days active
+    base_notional_pct: float  # 0.0-1.0, fraction of equity per active day
+    activity_rate: float  # 0.0-1.0, fraction of days active
     target_hold_days: float
     profit_target_pct: float  # exit threshold above entry
     stop_loss_pct: float  # exit threshold below entry (positive number)
-    vol_sensitivity: float  # 0.0–1.0, higher = more aggressive trimming
-    drawdown_aversion: float  # 0.0–1.0, higher = sit out more in DD
+    vol_sensitivity: float  # 0.0-1.0, higher = more aggressive trimming
+    drawdown_aversion: float  # 0.0-1.0, higher = sit out more in DD
     beta: float  # market-exposure coefficient applied to today's return
     per_day_alpha: float  # expected daily edge above market, post-cost
 
     @classmethod
-    def from_dna(cls, dna: StrategyDNA, sim_start_equity: float = 100_000.0) -> "BehaviorPolicy":
+    def from_dna(cls, dna: StrategyDNA, sim_start_equity: float = 100_000.0) -> BehaviorPolicy:
         """Distill statistical DNA into actionable rules. Deterministic.
 
         Notional sizing here is *confidence-based*, not a literal copy of
@@ -273,16 +273,18 @@ def decide_action(policy: BehaviorPolicy, state: MarketState) -> Action:
         vol_factor = max(1.0, state.realized_vol / 0.01)  # ≥1 in stress
         effective_stop = policy.stop_loss_pct * vol_factor
 
-        if state.days_since_entry >= policy.target_hold_days * 0.8:
-            if state.trailing_return_10d >= policy.profit_target_pct:
-                return Action(
-                    kind="exit",
-                    notional_delta=-state.open_notional,
-                    reason=(
-                        f"Hit profit target ({state.trailing_return_10d * 100:+.1f}% "
-                        f"over last 10 days, target {policy.profit_target_pct * 100:.1f}%)."
-                    ),
-                )
+        if (
+            state.days_since_entry >= policy.target_hold_days * 0.8
+            and state.trailing_return_10d >= policy.profit_target_pct
+        ):
+            return Action(
+                kind="exit",
+                notional_delta=-state.open_notional,
+                reason=(
+                    f"Hit profit target ({state.trailing_return_10d * 100:+.1f}% "
+                    f"over last 10 days, target {policy.profit_target_pct * 100:.1f}%)."
+                ),
+            )
         if state.trailing_return_10d <= -effective_stop:
             return Action(
                 kind="exit",
@@ -300,7 +302,7 @@ def decide_action(policy: BehaviorPolicy, state: MarketState) -> Action:
     # spike. Check activity rate; the policy is sparse.
     # Use a deterministic day-of-year heuristic so the same path produces
     # the same entry days — no RNG inside the simulator.
-    days_per_trade = max(1, int(round(1.0 / policy.activity_rate)))
+    days_per_trade = max(1, round(1.0 / policy.activity_rate))
     if state.day % days_per_trade != 0:
         return Action(kind="hold", notional_delta=0.0, reason="Idle day (within activity cadence).")
 

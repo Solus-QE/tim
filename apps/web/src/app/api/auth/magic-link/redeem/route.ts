@@ -7,14 +7,15 @@
  * generic error code so we never disclose which validity check failed.
  *
  * GET is appropriate here because the link is delivered by email and
- * users click it; the consumed-token store + tight TTL prevents the
- * usual GET-side-effects concerns (replay, browser prefetch).
+ * users click it; the persisted consumed-token store + tight TTL prevents
+ * the usual GET-side-effects concerns (replay, browser prefetch).
  */
 
 import { NextResponse } from 'next/server';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
-import { consumeMagicLinkToken } from '@/lib/magic-link';
-import { setSessionCookie, upsertUser } from '@/lib/auth';
+import { consumeMagicLinkToken, verifyMagicLinkToken } from '@/lib/magic-link';
+import { setSessionCookie, upsertUserWithClient } from '@/lib/auth';
+import { prisma } from '@/lib/db';
 
 const RL = { limit: 30, windowMs: 60_000 } as const;
 
@@ -36,15 +37,21 @@ export async function GET(req: Request) {
     return redirectNoStore(new URL('/sign-in?error=link_invalid', url));
   }
 
-  const consumed = consumeMagicLinkToken(token);
-  if (!consumed) {
+  const verified = verifyMagicLinkToken(token);
+  if (!verified) {
     return redirectNoStore(new URL('/sign-in?error=link_invalid', url));
   }
 
   try {
-    const user = await upsertUser(consumed.email, consumed.role);
+    const user = await prisma.$transaction(async (tx) => {
+      await consumeMagicLinkToken(tx, verified);
+      return upsertUserWithClient(tx, verified.email, verified.role);
+    });
     await setSessionCookie(user.id);
   } catch (err) {
+    if (isConsumedTokenConflict(err)) {
+      return redirectNoStore(new URL('/sign-in?error=link_invalid', url));
+    }
     console.error('magic link upsert failed', err);
     return redirectNoStore(new URL('/sign-in?error=server', url));
   }
@@ -59,4 +66,13 @@ function redirectNoStore(target: URL): NextResponse {
   const res = NextResponse.redirect(target);
   res.headers.set('Cache-Control', 'no-store');
   return res;
+}
+
+function isConsumedTokenConflict(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const maybe = err as { code?: unknown; meta?: { modelName?: unknown; target?: unknown } };
+  if (maybe.code !== 'P2002') return false;
+  if (maybe.meta?.modelName === 'MagicLinkConsumed') return true;
+  const target = maybe.meta?.target;
+  return Array.isArray(target) && target.includes('signatureHash');
 }

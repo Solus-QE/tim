@@ -114,8 +114,8 @@ uv run pyright
 - Performance analytics: total return, Sharpe, Sortino, max drawdown,
   win rate, equity curve reconstruction via FIFO matching.
 - Prisma schema covering users, trader profiles, investor profiles,
-  trades, anchors, snapshots, allocation intents, LOIs, and the
-  email waitlist.
+  trades, anchors, snapshots, allocation intents, LOIs, magic-link
+  replay guards, admin audit rows, and the email waitlist.
 - Next.js marketing site: landing, how-it-works, /t/[slug] trader
   profile, /verify/[slug] proof page, /legal/regulatory disclosure.
 - Email waitlist API and form (saves to Postgres).
@@ -142,7 +142,8 @@ uv run pyright
 
 ## What is not built yet
 
-- User auth flows (cookie auth works; Clerk swap is single-file when needed)
+- External auth provider / password auth (custom cookie sessions and
+  Postgres-backed magic links are live)
 - Accredited-investor verification via Parallel Markets (Phase 2)
 - LOI signing via DocuSign (Phase 2)
 - Background jobs for chain rebuild + anchoring (Phase 3+)

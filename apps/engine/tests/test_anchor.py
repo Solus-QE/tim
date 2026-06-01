@@ -194,10 +194,10 @@ def test_verify_against_a_real_block_header(ots_enabled, sample_trades) -> None:
             self.hashMerkleRoot = root
             self.nTime = 1_600_000_000
 
-    def good(height: int) -> "_Header":
+    def good(height: int) -> _Header:
         return _Header(merkleroots[0])
 
-    def bad(height: int) -> "_Header":
+    def bad(height: int) -> _Header:
         return _Header(b"\x00" * 32)
 
     # `good`/`bad` return a minimal duck-typed block-header stub (only the

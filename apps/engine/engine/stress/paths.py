@@ -179,11 +179,11 @@ def _covid_2020() -> MarketPath:
       - Late March to August: V-shaped recovery back to highs
     """
     days = 130  # mid-Feb 2020 through mid-Aug 2020
-    # Phase 1: pre-crash calm (days 0–7), mild grind up
+    # Phase 1: pre-crash calm (days 0-7), mild grind up
     pre = _gbm_path(seed=20200219, days=8, mu=0.18, sigma=0.10)
-    # Phase 2: the crash (days 8–30), brutal vol
+    # Phase 2: the crash (days 8-30), brutal vol
     crash = _gbm_path(seed=20200223, days=23, mu=-3.6, sigma=1.10)
-    # Phase 3: recovery (days 31–129). De-meaned (kills the seed's spurious
+    # Phase 3: recovery (days 31-129). De-meaned (kills the seed's spurious
     # drift; the raw seed=20200401 draws averaged ~-0.28 sigma) and then
     # endpoint-anchored so the documented V-shaped recovery actually returns
     # to pre-crash levels. Without the anchor the recovery drift (mu=0.65 over
@@ -194,7 +194,7 @@ def _covid_2020() -> MarketPath:
     # makes it read like spring 2020) is preserved.
     recovery = _gbm_path(seed=20200401, days=days - 31, mu=0.65, sigma=0.30, demean=True)
     # Shocks split by phase so the recovery can be anchored in isolation. The
-    # crash-region shocks (days 8–30) bite the crash; the lone recovery-region
+    # crash-region shocks (days 8-30) bite the crash; the lone recovery-region
     # shock (day 50, an early-April relief rally) rides inside the recovery
     # segment and is absorbed by the anchor.
     crash_shocks: list[tuple[int, float]] = [
@@ -295,7 +295,7 @@ def _bull_1995_99() -> MarketPath:
     path = _gbm_path(seed=42_1995, days=days, mu=0.26, sigma=0.13, demean=True)
     return MarketPath(
         regime_id="bull-1995-99",
-        name="Secular bull (1995–99 stylized)",
+        name="Secular bull (1995-99 stylized)",
         description=(
             "Persistent upward trend at +26% annualized with 13% realized vol. "
             "Stresses strategies that rely on mean reversion or that size "

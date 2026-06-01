@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -17,7 +17,7 @@ def sample_trade() -> Trade:
         side=TradeSide.BUY,
         qty=Decimal("10"),
         price=Decimal("210.50"),
-        executed_at=datetime(2026, 1, 15, 14, 30, 0, tzinfo=timezone.utc),
+        executed_at=datetime(2026, 1, 15, 14, 30, 0, tzinfo=UTC),
         alpaca_exec_id="exec_123",
         alpaca_account="U1234567",
     )
@@ -32,7 +32,7 @@ def sample_trades() -> list[Trade]:
             side=TradeSide.BUY,
             qty=Decimal("10"),
             price=Decimal("210.00"),
-            executed_at=datetime(2026, 1, 1, 14, 30, 0, tzinfo=timezone.utc),
+            executed_at=datetime(2026, 1, 1, 14, 30, 0, tzinfo=UTC),
             alpaca_exec_id="e1",
             alpaca_account="U1",
         ),
@@ -41,7 +41,7 @@ def sample_trades() -> list[Trade]:
             side=TradeSide.SELL,
             qty=Decimal("10"),
             price=Decimal("215.00"),
-            executed_at=datetime(2026, 1, 8, 15, 0, 0, tzinfo=timezone.utc),
+            executed_at=datetime(2026, 1, 8, 15, 0, 0, tzinfo=UTC),
             alpaca_exec_id="e2",
             alpaca_account="U1",
         ),
@@ -50,7 +50,7 @@ def sample_trades() -> list[Trade]:
             side=TradeSide.BUY,
             qty=Decimal("5"),
             price=Decimal("440.00"),
-            executed_at=datetime(2026, 1, 10, 13, 0, 0, tzinfo=timezone.utc),
+            executed_at=datetime(2026, 1, 10, 13, 0, 0, tzinfo=UTC),
             alpaca_exec_id="e3",
             alpaca_account="U1",
         ),

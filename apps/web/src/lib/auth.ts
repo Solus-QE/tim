@@ -24,7 +24,7 @@ import { redirect } from 'next/navigation';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
 import { authSecret } from './auth-secret';
-import type { User, UserRole } from '@tim/db';
+import type { Prisma, User, UserRole } from '@tim/db';
 
 // In production we use the `__Host-` prefix. Browsers enforce extra rules for
 // `__Host-`-prefixed cookies: must be `Secure`, must use `Path=/`, and must
@@ -96,6 +96,8 @@ export type Session = {
   user: User;
 };
 
+type UserWriter = Pick<Prisma.TransactionClient, 'user'>;
+
 /** Read the current signed-in user from the request cookies. */
 export async function getSession(): Promise<Session | null> {
   const store = await cookies();
@@ -153,12 +155,20 @@ export async function clearSessionCookie(): Promise<void> {
  *  the natural key. If ADMIN_EMAIL matches, the user is promoted to admin
  *  regardless of the role they claimed in the sign-in form. */
 export async function upsertUser(email: string, role: UserRole): Promise<User> {
+  return upsertUserWithClient(prisma, email, role);
+}
+
+export async function upsertUserWithClient(
+  db: UserWriter,
+  email: string,
+  role: UserRole,
+): Promise<User> {
   const normalized = email.trim().toLowerCase();
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const effectiveRole: UserRole = adminEmail && normalized === adminEmail ? 'admin' : role;
 
   const syntheticClerkId = `email:${normalized}`;
-  return prisma.user.upsert({
+  return db.user.upsert({
     where: { email: normalized },
     create: {
       email: normalized,

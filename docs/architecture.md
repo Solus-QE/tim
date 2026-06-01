@@ -1,6 +1,6 @@
 # tim — Architecture
 
-Last updated: 2026-05-30.
+Last updated: 2026-06-01.
 
 > **Keep this true.** When you add a service, change auth, add or remove an
 > engine route, or change the schema, update the relevant section here in the
@@ -119,8 +119,10 @@ is custom and lives in three files under `apps/web/src/lib/`:
   (email is the natural key; an email matching `ADMIN_EMAIL` is auto-promoted
   to `admin`).
 - **`magic-link.ts`** — sign-in tokens. HMAC-signed `v1.<emailB64>.<role>.<issuedAt>.<sig>`,
-  15-minute TTL, single-use (enforced in-process via a Map keyed by signature;
-  the next iteration is a `magic_link_consumed` table so it survives restarts).
+  15-minute TTL, future-issue rejection, single-use via a Postgres insert into
+  `magic_link_consumed` keyed by `SHA-256(signature)`. Redemption verifies the
+  token first, then writes the consumed marker and upserts the user in one
+  Prisma transaction so replay fails across restarts and scaled web instances.
   Delivery cascade: Resend REST API (if `RESEND_API_KEY`+`MAIL_FROM`) →
   generic webhook (if `MAGIC_LINK_WEBHOOK_URL`) → dev-console log. Production
   **never** logs the link.
@@ -178,7 +180,7 @@ Defined once in `packages/db/prisma/schema.prisma`, mirrored in
 `apps/engine/engine/db/models.py`. Grouped by concern:
 
 - **Core:** `User` (role enum trader/investor/admin; `clerkId` vestigial — see
-  Auth above).
+  Auth above), `MagicLinkConsumed` (persistent magic-link replay guard).
 - **Trader:** `TraderProfile` (status: draft → pending_verification → verified
   / paused / rejected; `isDemoSeed`; `performanceFeeShare`), `Trade` (the
   append-only chain — `chainIndex`, `hash`, `prevHash`, `Decimal` qty/price,
@@ -260,7 +262,6 @@ we'd have to keep identical would be two.
 - The Alpaca Broker API managed-SMA integration (opening investor sub-accounts
   under the RIA and mirroring trades into them) — that's the post-license
   direction, not built yet.
-- A persisted (cross-restart) magic-link consumption table.
 - A server-side session/revocation table.
 - Background job scheduling, accredited KYC (Parallel Markets), e-signature
   (DocuSign), billing — all post-license or later-phase.

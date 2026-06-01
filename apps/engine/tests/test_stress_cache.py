@@ -44,7 +44,7 @@ from engine.stress import derive_dna, get_path
 # Teach SQLite to materialize the Postgres JSONB columns as JSON so the real
 # StressReportRow table can be created and round-tripped in-memory.
 @compiles(JSONB, "sqlite")
-def _compile_jsonb_sqlite(element, compiler, **kw):  # noqa: ANN001, ANN201
+def _compile_jsonb_sqlite(element, compiler, **kw):
     return compiler.visit_JSON(element, **kw)
 
 
@@ -243,7 +243,7 @@ def test_concurrent_insert_race_does_not_raise(sqlite_session: Session) -> None:
     real_scalar = sqlite_session.scalar
     state = {"first": True}
 
-    def _blind_first_scalar(stmt, *a, **k):  # noqa: ANN001, ANN202
+    def _blind_first_scalar(stmt, *a, **k):
         if state["first"]:
             state["first"] = False
             return None  # pretend the row isn't there yet (cold cache view)

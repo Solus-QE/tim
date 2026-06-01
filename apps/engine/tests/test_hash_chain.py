@@ -6,7 +6,7 @@ any of them go red, our trust model is broken.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -72,7 +72,8 @@ class TestCanonicalRepr:
         datetime for the same moment are equal. What we care about: a Trade
         constructed from either tz produces the same canonical bytes.
         """
-        from datetime import timedelta, timezone as tz
+        from datetime import timedelta
+        from datetime import timezone as tz
 
         # Same instant, expressed in a different timezone offset.
         offset = tz(timedelta(hours=-5))
@@ -99,7 +100,7 @@ class TestCanonicalRepr:
                 side=TradeSide.BUY,
                 qty=Decimal("1"),
                 price=Decimal("100"),
-                executed_at=datetime(2026, 1, 1, 12, 0, 0),  # noqa: DTZ001 - intentional naive
+                executed_at=datetime(2026, 1, 1, 12, 0, 0),
                 alpaca_exec_id=None,
                 alpaca_account=None,
             )
@@ -111,7 +112,7 @@ class TestCanonicalRepr:
                 side=TradeSide.BUY,
                 qty=Decimal("-1"),
                 price=Decimal("100"),
-                executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+                executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
                 alpaca_exec_id=None,
                 alpaca_account=None,
             )
@@ -125,7 +126,7 @@ class TestCanonicalRepr:
             side=TradeSide.BUY,
             qty=Decimal("25"),
             price=Decimal("204.64"),
-            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
             alpaca_exec_id="e",
             alpaca_account="U",
         )
@@ -134,7 +135,7 @@ class TestCanonicalRepr:
             side=TradeSide.BUY,
             qty=Decimal("25.00000000"),
             price=Decimal("204.64000000"),
-            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
             alpaca_exec_id="e",
             alpaca_account="U",
         )
@@ -143,7 +144,7 @@ class TestCanonicalRepr:
             side=TradeSide.BUY,
             qty=Decimal("25.00"),
             price=Decimal("204.6400"),
-            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
             alpaca_exec_id="e",
             alpaca_account="U",
         )
@@ -158,7 +159,7 @@ class TestCanonicalRepr:
             side=TradeSide.BUY,
             qty=Decimal("25"),
             price=Decimal("204.64"),
-            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
             alpaca_exec_id="e",
             alpaca_account="U",
         )
@@ -167,7 +168,7 @@ class TestCanonicalRepr:
             side=TradeSide.BUY,
             qty=Decimal("25.00000001"),  # one satoshi more
             price=Decimal("204.64"),
-            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+            executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
             alpaca_exec_id="e",
             alpaca_account="U",
         )
@@ -180,7 +181,7 @@ class TestCanonicalRepr:
                 side=TradeSide.BUY,
                 qty=Decimal("1"),
                 price=Decimal("100"),
-                executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+                executed_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
                 alpaca_exec_id=None,
                 alpaca_account=None,
             )
@@ -293,7 +294,7 @@ class TestVerifyChain:
             side=TradeSide.BUY,
             qty=Decimal("1"),
             price=Decimal("1"),
-            executed_at=datetime(2026, 2, 1, 12, 0, 0, tzinfo=timezone.utc),
+            executed_at=datetime(2026, 2, 1, 12, 0, 0, tzinfo=UTC),
             alpaca_exec_id="forged",
             alpaca_account="U1",
         )

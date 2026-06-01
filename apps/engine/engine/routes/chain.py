@@ -45,7 +45,7 @@ class TradeInput(BaseModel):
         if isinstance(v, (int, float, str)):
             try:
                 return Decimal(str(v))
-            except InvalidOperation as e:  # noqa: PERF203 - rare path, clarity wins
+            except InvalidOperation as e:
                 raise ValueError(f"invalid decimal: {v!r}") from e
         raise ValueError(f"unsupported type for decimal: {type(v).__name__}")
 

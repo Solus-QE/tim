@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from engine.verification.hash_chain import Trade, TradeSide
@@ -255,6 +255,4 @@ def _trailing_period_return(
 
 
 def _days(n: int):
-    from datetime import timedelta
-
     return timedelta(days=n)

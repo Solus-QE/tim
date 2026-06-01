@@ -282,7 +282,7 @@ def simulate(
     last_vol = 0.01
 
     # Surface any annotations the path itself flagged (e.g., "Lehman bankruptcy").
-    annotation_by_day = {day: label for day, label in path.annotations}
+    annotation_by_day = dict(path.annotations)
 
     for day_idx in range(days):
         today_return = path.daily_returns[day_idx]
@@ -419,12 +419,11 @@ def simulate(
                         notional_after=open_notional,
                     )
                 )
-        else:
-            # hold — just count the position-day.
-            if open_notional > 0:
-                days_since_entry += 1
+        # hold — just count the position-day.
+        elif open_notional > 0:
+            days_since_entry += 1
 
-        # Cap notional at 2× equity to prevent runaway leverage in edge cases.
+        # Cap notional at 2x equity to prevent runaway leverage in edge cases.
         open_notional = min(open_notional, equity * 2.0)
 
         # Surface path-level annotations now (Lehman day, etc.).

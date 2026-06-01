@@ -1,0 +1,190 @@
+# Notes for future agent sessions
+
+This file is mirrored byte-for-byte as `CLAUDE.md` and `AGENTS.md` so
+Claude Code and Codex get the same project instructions. `CLAUDE.md` is
+the canonical source: edit it first, then run `pnpm agent-docs:sync` to
+regenerate `AGENTS.md`. `pnpm test` runs `pnpm agent-docs:check`, which
+fails if the two files drift. Keep it short and load-bearing. The first
+paragraph is the "if you read nothing else" summary.
+
+## What this project is
+
+**tim** is a pre-launch US marketplace connecting profitable algorithmic
+traders with accredited investors. The platform mirrors trades across
+Separately Managed Accounts (SMAs) under an RIA umbrella. Two services:
+a Next.js 15 web app (`apps/web`) and a Python FastAPI engine
+(`apps/engine`), sharing one Postgres via Prisma + SQLAlchemy. We are
+pre-license — no real money moves, no real allocations execute. The hash
+chain, marketplace, dashboards, mirror simulation, and admin queue are
+all live; the legal gate is what's pending.
+
+## Read first
+
+In order, ideally:
+
+1. **[`docs/roadmap.md`](docs/roadmap.md)** — the canonical plan. Phases
+   0–5 including the Stress Lab spec. **This is the source of truth for
+   what to build next.** If a user asks "what's the plan," this is it.
+2. [`docs/architecture.md`](docs/architecture.md) — service map, the real
+   auth model, the engine HTTP surface, the data model, why two services +
+   one DB.
+3. [`docs/codebase-map.md`](docs/codebase-map.md) — file-level map of where
+   every feature lives. **Read this instead of re-scanning the tree when
+   you come back cold.**
+4. [`docs/regulatory.md`](docs/regulatory.md) — what we can and can't
+   legally do pre-license. **Treat this as a hard constraint.**
+5. [`docs/competitive.md`](docs/competitive.md) — who else exists, why
+   they aren't us. Useful when a user asks about positioning.
+6. [`docs/yc-pitch.md`](docs/yc-pitch.md) — draft application copy.
+
+Topic deep-dives (read when you touch that area):
+[`docs/security.md`](docs/security.md) (guards, auth, the route checklist),
+[`docs/stress-lab.md`](docs/stress-lab.md) (the behavioral simulator),
+[`docs/alpaca-setup.md`](docs/alpaca-setup.md) (paper-trading setup).
+
+Then if you're touching code:
+
+7. `apps/engine/engine/verification/hash_chain.py` — the cryptographic
+   core. **Load-bearing.** Every test in
+   `apps/engine/tests/test_hash_chain.py` must keep passing.
+8. `apps/engine/engine/mirror/replay.py` — the trade-mirroring math.
+9. `apps/web/src/app/t/[slug]/page.tsx` — the public trader profile.
+10. `apps/web/src/app/dashboard/mirror/[traderSlug]/page.tsx` — the
+   side-by-side mirror dashboard (Phase 3 centerpiece).
+
+There are also workflow skills in `.claude/skills/` (add-api-route,
+change-db-schema, add-stress-regime, verify-engine-page) that auto-surface
+for those tasks.
+
+## What's already built (do not rebuild)
+
+- Phase 0: monorepo, schema, hash chain, OpenTimestamps anchor, landing,
+  trader profile, /verify page, FastAPI engine.
+- Phase 1A–C: marketplace, leaderboard, FAQ, featured-traders teaser,
+  SEO + OG images, cookie auth (HMAC-signed sessions, `AUTH_SECRET`,
+  Postgres-backed single-use magic-link path), dashboard, investor onboarding, trader onboarding
+  (Alpaca-only), express-interest with aggregate demand signal, watchlist,
+  sitemap, robots.
+- Phase 1 — Alpaca integration: engine `apps/engine/engine/alpaca/` with a
+  `MockAlpacaClient` (default, works with no credentials, deterministic
+  per account) and an `AlpacaHTTPClient` (httpx → Alpaca Trading API over
+  HTTPS, read-only, for the paper/live backends). Engine route
+  `POST /alpaca/import`. Web BFF `/api/trader/alpaca-preview`. Trader
+  onboarding is **Alpaca-only** — the earlier CSV-paste path was removed
+  because user-pasted trade lists defeat the verification thesis (a chain
+  over data we didn't pull from a broker proves only that the trader
+  pasted what they pasted, not that the trades happened). The
+  deterministic `mock` backend handles the demo-without-credentials case.
+  Setup walkthrough lives in `docs/alpaca-setup.md`.
+- Phase 3: trade mirroring simulation (engine `/mirror/{slug}` + web
+  `/dashboard/mirror`), Subscribe action, admin role + queue at
+  `/admin/traders`, default new traders to `pending_verification`.
+- Phase 5a (partial): Stress Lab — StrategyDNA + curated regimes +
+  deterministic behavioral simulator + cached `stress_reports`. Plus
+  **Investor Persona Lens**: four deterministic archetypes (Capital
+  Preserver, Growth Seeker, Risk-Parity Allocator, Regime Skeptic)
+  render verdicts on the same cached `StressResult`. Surfaced as a
+  panel on `/t/[slug]/stress`. The spread itself is the headline; a
+  split is never presented as a recommendation. MiroFish-adjacent —
+  multi-agent *reading* of a shared world state, all deterministic,
+  no LLM. Lives in `apps/engine/engine/stress/personas.py`. Plus a
+  **multi-regime comparison** (`POST /stress/compare` →
+  `/t/[slug]/stress/compare`: every regime overlaid on one progress
+  axis + a ranked matrix) and an **investor-allocation overlay** on the
+  single-regime page (the simulated curve scaled to the viewer's
+  dollars — a pure linear scaling, since mirroring is exactly
+  proportional). Both reuse the cached `stress_reports`; the
+  run/compare cache+persist path is shared via `_get_or_run_report`.
+
+## Conventions to follow
+
+**Money & decimals.** All trade quantities, prices, USD amounts use
+`Decimal` (Python) or strings/numbers carefully (TS). Never `float` for
+money. The hash chain depends on this.
+
+**The hash chain is sacrosanct.** Reads only. Tampering or post-hoc
+edits invalidates everything. Phase 5 Stress Lab reads the chain to
+extract a "StrategyDNA" — it never writes to it.
+
+**Demo data must be labeled.** Anything seeded carries
+`is_demo_seed=True` and the UI renders a "DEMO" banner. We never
+present synthetic performance as real.
+
+**Pre-license guardrails.** Trader onboarding defaults to
+`pending_verification`. Admin approves. No money-moving APIs exist; if
+the user asks for one, push back and surface the regulatory constraint.
+
+**Two-service split.** Web owns DB writes. Engine is mostly stateless
+compute (build chain, verify chain, mirror replay). Mutating engine
+endpoints require the `ENGINE_SHARED_SECRET` header.
+
+**No emojis in code or docs** unless the user explicitly asks. The
+financial tone is deliberate.
+
+**Environment loading.** Prisma and Next.js scripts use `dotenv-cli`
+pointing at the root `.env`. The Python engine reads root `.env` via
+`python-dotenv` in `engine/config.py`. If you add a new script that
+needs `DATABASE_URL`, wrap it with `dotenv -e ../../.env --`.
+
+**Alpaca backend.** `ALPACA_BACKEND=mock` is the dev default — works
+without credentials, deterministic per account, realistic enough for
+demos. Flip to `paper` only after the user has generated Alpaca paper
+API keys (`docs/alpaca-setup.md` — no software to install; Alpaca is a
+hosted REST API). `live` is reserved and never selected pre-license. The
+client is read-only — it only GETs `/v2/account` and account activities,
+never places orders.
+
+## Dev workflow
+
+```powershell
+pnpm setup       # one-shot: copies .env, pushes schema, seeds demo traders
+pnpm dev         # web (:3000) + engine (:8000)
+pnpm lint        # engine Ruff + web ESLint
+pnpm typecheck   # web + db + engine pyright
+pnpm test        # agent-doc sync check + engine pytest + web node:test
+pnpm agent-docs:sync   # copy CLAUDE.md to AGENTS.md byte-for-byte
+pnpm seed:trader -- --rebuild   # re-seed demo traders
+```
+
+DB is local Postgres via Docker: `docker compose -f infra/docker-compose.yml up -d`.
+
+Engine ports: `pnpm dev` binds the engine on :8000 and `.env.example` points
+web at `http://localhost:8000`. If you change `ENGINE_PORT`, change
+`ENGINE_URL` at the same time.
+
+Admin login: any email matching `ADMIN_EMAIL` in `.env` auto-promotes to
+`role=admin` on sign-in. Currently configured as `admin@tim.local`.
+
+## What's next (high level — see roadmap.md for detail)
+
+- **Phase 4**: YC application package + outreach. Real-trader onboarding,
+  press kit, founder demo video. **This is the next active phase.**
+- **Phase 5a**: Stress Lab (behavioral simulator + curated regime library).
+  Specced in roadmap. Do not start without an explicit trigger.
+- **Post-license**: Alpaca Broker API managed SMAs, performance fee
+  collection, multi-broker.
+
+## What to push back on if a user asks
+
+- "Let's add an AI matchmaker to pick traders for investors." → No.
+  Regulatory third-rail. See roadmap.md Phase 5 "Why this isn't applied
+  to investor matching."
+- "Let's auto-verify user-onboarded traders so they show up faster." →
+  No. That's why the admin queue exists. The chain is verifiable
+  immediately at `/verify/[slug]`; only marketplace *discoverability* is
+  gated.
+- "Let's mark demo data as real to make the demo look better." → Hard
+  no. Trust is the whole product.
+- "Let's add a money-moving endpoint just for testing." → No real money
+  paths pre-license, period. Stub / simulation only.
+
+## When to update these files
+
+Update CLAUDE.md, then run `pnpm agent-docs:sync`, when:
+- A new phase ships and changes "what's already built."
+- A new convention becomes load-bearing (e.g. we switch ORMs).
+- The roadmap shifts in a way that changes "what's next."
+
+Don't update for routine code changes. These files are orientation, not
+changelog. Never hand-edit `AGENTS.md` differently from `CLAUDE.md`;
+`pnpm agent-docs:check` must keep them byte-for-byte identical.

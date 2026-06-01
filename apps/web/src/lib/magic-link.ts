@@ -5,28 +5,29 @@
  * and issue timestamp. The signature is computed over those three fields
  * so the receiver can verify integrity without DB state.
  *
- * Single-use is enforced in-process: a token is marked consumed in a
- * Map keyed by signature when it's first redeemed. This is enough for a
- * pre-launch single-instance deploy; the next iteration is a `magic_link_consumed`
- * table keyed by signature so consumption survives restarts and scales horizontally.
+ * Single-use is enforced in Postgres: redemption inserts a row into
+ * `magic_link_consumed` keyed by SHA-256(signature). That unique constraint
+ * makes replay fail even after a restart or across horizontally scaled web
+ * instances, while avoiding storage of the full bearer token.
  *
  * Tokens expire in 15 minutes — both via signature timestamp and the
  * server-side TTL check on redemption.
  */
 
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { authSecret } from './auth-secret';
+import type { Prisma } from '@tim/db';
 
 const TOKEN_VERSION = 'v1';
 const TOKEN_TTL_MS = 15 * 60 * 1000;
-
-// Consumed tokens. Keyed by signature so an attacker who learned the token
-// shape can't re-use it. Evicted lazily.
-const CONSUMED = new Map<string, number>();
-const MAX_CONSUMED_ENTRIES = 10_000;
+const MAX_FUTURE_SKEW_MS = 60_000;
 
 function sign(payload: string): string {
   return createHmac('sha256', authSecret()).update(payload).digest('base64url');
+}
+
+function signatureHash(signature: string): string {
+  return createHash('sha256').update(signature).digest('hex');
 }
 
 export type MagicLinkRole = 'trader' | 'investor';
@@ -47,11 +48,19 @@ export type ConsumedMagicLink = {
   role: MagicLinkRole;
 };
 
-/** Verify + single-use-consume a token. Returns null on any failure
- *  (bad signature, expired, replayed). Failure modes are not distinguished
- *  in the response — the caller shows a generic "invalid or expired link"
- *  message either way. */
-export function consumeMagicLinkToken(token: string): ConsumedMagicLink | null {
+export type VerifiedMagicLink = ConsumedMagicLink & {
+  signatureHash: string;
+  expiresAt: Date;
+};
+
+type MagicLinkConsumptionWriter = Pick<Prisma.TransactionClient, 'magicLinkConsumed'>;
+
+/** Verify a token without mutating state. Returns null on malformed input,
+ *  bad signature, expiry, or a wildly future issue timestamp. */
+export function verifyMagicLinkToken(
+  token: string,
+  nowMs = Date.now(),
+): VerifiedMagicLink | null {
   const parts = token.split('.');
   if (parts.length !== 5) return null;
   const [version, emailEncoded, role, issuedAt, sig] = parts;
@@ -69,29 +78,9 @@ export function consumeMagicLinkToken(token: string): ConsumedMagicLink | null {
   }
 
   const issuedAtMs = parseInt(issuedAt, 36);
-  if (!Number.isFinite(issuedAtMs)) return null;
-  if (Date.now() - issuedAtMs > TOKEN_TTL_MS) return null;
-
-  // Single-use: if we've seen this signature already, reject.
-  if (CONSUMED.has(sig)) return null;
-
-  // Lazy GC. First drop any entries that have expired anyway — once a token's
-  // TTL has elapsed it can't pass the validity check above, so its slot in
-  // the map is dead weight. Only if pruning the expired entries doesn't free
-  // enough room do we evict the oldest live ones to bound memory.
-  if (CONSUMED.size >= MAX_CONSUMED_ENTRIES) {
-    const cutoff = Date.now() - TOKEN_TTL_MS;
-    for (const [k, ts] of CONSUMED) {
-      if (ts < cutoff) CONSUMED.delete(k);
-    }
-    if (CONSUMED.size >= MAX_CONSUMED_ENTRIES) {
-      const entries = [...CONSUMED.entries()].sort((a, b) => a[1] - b[1]);
-      for (const [k] of entries.slice(0, Math.floor(MAX_CONSUMED_ENTRIES / 4))) {
-        CONSUMED.delete(k);
-      }
-    }
-  }
-  CONSUMED.set(sig, Date.now());
+  if (!Number.isFinite(issuedAtMs) || issuedAtMs <= 0) return null;
+  if (nowMs - issuedAtMs > TOKEN_TTL_MS) return null;
+  if (issuedAtMs - nowMs > MAX_FUTURE_SKEW_MS) return null;
 
   let email: string;
   try {
@@ -99,8 +88,29 @@ export function consumeMagicLinkToken(token: string): ConsumedMagicLink | null {
   } catch {
     return null;
   }
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail) return null;
 
-  return { email, role: role as MagicLinkRole };
+  return {
+    email: normalizedEmail,
+    role: role as MagicLinkRole,
+    signatureHash: signatureHash(sig),
+    expiresAt: new Date(issuedAtMs + TOKEN_TTL_MS),
+  };
+}
+
+/** Persist the single-use marker for an already-verified token. Duplicate
+ *  signature hashes are replay attempts and surface as Prisma P2002. */
+export async function consumeMagicLinkToken(
+  db: MagicLinkConsumptionWriter,
+  token: VerifiedMagicLink,
+): Promise<void> {
+  await db.magicLinkConsumed.create({
+    data: {
+      signatureHash: token.signatureHash,
+      expiresAt: token.expiresAt,
+    },
+  });
 }
 
 /**

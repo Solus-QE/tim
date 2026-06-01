@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from engine.analytics import compute_metrics
@@ -10,7 +10,7 @@ from engine.verification import Trade, TradeSide
 
 
 def _make_round_trip(buy_price: Decimal, sell_price: Decimal, days_offset: int) -> list[Trade]:
-    base = datetime(2026, 1, 1, 14, 30, 0, tzinfo=timezone.utc)
+    base = datetime(2026, 1, 1, 14, 30, 0, tzinfo=UTC)
     return [
         Trade(
             instrument="AAPL",

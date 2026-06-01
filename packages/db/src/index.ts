@@ -2,6 +2,7 @@ export * from './client';
 export type {
   User,
   UserRole,
+  MagicLinkConsumed,
   TraderProfile,
   TraderStatus,
   Trade,

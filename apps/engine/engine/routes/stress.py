@@ -18,6 +18,7 @@ on `stress_reports` makes re-views cheap.
 
 from __future__ import annotations
 
+import secrets
 from datetime import UTC, datetime
 from typing import Any
 
@@ -893,8 +894,6 @@ def interview_policy(request: Request, body: InterviewRequest) -> InterviewRespo
 
 
 # ---- helpers ---------------------------------------------------------------
-
-import secrets
 
 
 def _cuid() -> str:

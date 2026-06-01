@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 
+import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
@@ -123,8 +124,6 @@ app = create_app()
 
 def run() -> None:
     """Console-script entrypoint."""
-    import uvicorn
-
     # Load the shared .env before reading runtime overrides like ENGINE_PORT.
     get_settings()
 

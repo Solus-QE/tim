@@ -247,7 +247,7 @@ These are the files whose content matters most; everything else is conventional 
 |---|---|
 | OpenTimestamps client requires network access during dev | Make anchoring an explicit step; verification works offline. Tests use a fixture proof. |
 | Next.js + Python sharing one DB causes migration coordination headaches | Prisma owns the schema; the Python service is read-mostly. Migrations always run from Next; Python regenerates SQLAlchemy models from the live schema. |
-| Magic-link single-use is in-process (lost on restart) | Fine for a single-instance pre-launch deploy; promote to a `magic_link_consumed` table before scaling horizontally. |
+| Magic-link replay across restarts / scaled web instances | Persist consumed markers in `magic_link_consumed` keyed by `SHA-256(signature)`; shipped 2026-06-01. |
 | Windows path issues in monorepo tooling | `pnpm` and `uv` handle this well. We test on the user's actual Windows env. |
 | User accidentally believes seeded mock data is real | Mock profile is clearly marked `DEMO — NOT A REAL TRADER` in UI and in URL slug. |
 

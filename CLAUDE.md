@@ -1,8 +1,11 @@
-# Notes for future Claude sessions
+# Notes for future agent sessions
 
-This file is auto-loaded by Claude Code at the start of every session in
-this repo. Keep it short and load-bearing. The first paragraph is the
-"if you read nothing else" summary.
+This file is mirrored byte-for-byte as `CLAUDE.md` and `AGENTS.md` so
+Claude Code and Codex get the same project instructions. `CLAUDE.md` is
+the canonical source: edit it first, then run `pnpm agent-docs:sync` to
+regenerate `AGENTS.md`. `pnpm test` runs `pnpm agent-docs:check`, which
+fails if the two files drift. Keep it short and load-bearing. The first
+paragraph is the "if you read nothing else" summary.
 
 ## What this project is
 
@@ -59,7 +62,7 @@ for those tasks.
   trader profile, /verify page, FastAPI engine.
 - Phase 1A–C: marketplace, leaderboard, FAQ, featured-traders teaser,
   SEO + OG images, cookie auth (HMAC-signed sessions, `AUTH_SECRET`,
-  magic-link path), dashboard, investor onboarding, trader onboarding
+  Postgres-backed single-use magic-link path), dashboard, investor onboarding, trader onboarding
   (Alpaca-only), express-interest with aggregate demand signal, watchlist,
   sitemap, robots.
 - Phase 1 — Alpaca integration: engine `apps/engine/engine/alpaca/` with a
@@ -136,17 +139,18 @@ never places orders.
 ```powershell
 pnpm setup       # one-shot: copies .env, pushes schema, seeds demo traders
 pnpm dev         # web (:3000) + engine (:8000)
-pnpm typecheck   # web + db
-pnpm test        # engine pytest + web node:test — all must pass
+pnpm lint        # engine Ruff + web ESLint
+pnpm typecheck   # web + db + engine pyright
+pnpm test        # agent-doc sync check + engine pytest + web node:test
+pnpm agent-docs:sync   # copy CLAUDE.md to AGENTS.md byte-for-byte
 pnpm seed:trader -- --rebuild   # re-seed demo traders
 ```
 
 DB is local Postgres via Docker: `docker compose -f infra/docker-compose.yml up -d`.
 
-Engine port gotcha: `pnpm dev` binds the engine on :8000, but `.env` points
-web at :8765 — so verify/mirror/stress pages silently render their error
-branch until reconciled. Start the engine on the port `ENGINE_URL` names (or
-align them). See the `verify-engine-page` skill.
+Engine ports: `pnpm dev` binds the engine on :8000 and `.env.example` points
+web at `http://localhost:8000`. If you change `ENGINE_PORT`, change
+`ENGINE_URL` at the same time.
 
 Admin login: any email matching `ADMIN_EMAIL` in `.env` auto-promotes to
 `role=admin` on sign-in. Currently configured as `admin@tim.local`.
@@ -174,12 +178,13 @@ Admin login: any email matching `ADMIN_EMAIL` in `.env` auto-promotes to
 - "Let's add a money-moving endpoint just for testing." → No real money
   paths pre-license, period. Stub / simulation only.
 
-## When to update this file
+## When to update these files
 
-Update CLAUDE.md when:
+Update CLAUDE.md, then run `pnpm agent-docs:sync`, when:
 - A new phase ships and changes "what's already built."
 - A new convention becomes load-bearing (e.g. we switch ORMs).
 - The roadmap shifts in a way that changes "what's next."
 
-Don't update for routine code changes. This file is orientation, not
-changelog.
+Don't update for routine code changes. These files are orientation, not
+changelog. Never hand-edit `AGENTS.md` differently from `CLAUDE.md`;
+`pnpm agent-docs:check` must keep them byte-for-byte identical.

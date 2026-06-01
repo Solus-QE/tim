@@ -1,6 +1,6 @@
 # tim — Security posture
 
-Last updated: 2026-05-30.
+Last updated: 2026-06-01.
 
 > The platform's whole product is trust (hash chain, verified track records).
 > Anything that lets an attacker forge requests, scrape data, pollute the
@@ -43,8 +43,9 @@ Custom, no external provider — full mechanism in `docs/architecture.md`
   timing-safe compare, cuid-bounded `userId`, future-issue rejection,
   `httpOnly` + `sameSite=lax` + `Secure` in prod.
 - **Magic link** (`apps/web/src/lib/magic-link.ts`): HMAC-signed, 15-min TTL,
-  single-use (in-process; next step is a `magic_link_consumed` table).
-  Delivery never logs the link in prod. Link anchored to
+  future-issue rejection, single-use via the `magic_link_consumed` table
+  (`SHA-256(signature)` unique key, no full bearer token stored). Delivery
+  never logs the link in prod. Link anchored to
   `NEXT_PUBLIC_APP_URL`, not the request Host header (defends against Host
   header injection redirecting magic links to an attacker origin).
 - **Direct (non-magic-link) sign-in** is off in prod unless
@@ -87,6 +88,9 @@ Custom, no external provider — full mechanism in `docs/architecture.md`
   rows survive user deletion, written atomically with the status change via
   `prisma.$transaction`. One indexed SELECT answers "who approved this trader,
   and when?"
+- **Magic-link redemptions write `magic_link_consumed`** atomically with user
+  upsert, so a replayed email link fails across restarts and horizontally
+  scaled web instances.
 - **Error boundary** `apps/web/src/app/error.tsx` hides stack traces; shows a
   digest for support correlation.
 

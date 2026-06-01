@@ -6,6 +6,7 @@ service and the Next.js app share the same DATABASE_URL etc.
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -96,8 +97,6 @@ def _is_production() -> bool:
     same setting works whether the operator templates it from FastAPI
     convention or Next-style convention.
     """
-    import os
-
     for var in ("PYTHON_ENV", "APP_ENV", "ENVIRONMENT"):
         if os.environ.get(var, "").lower() == "production":
             return True

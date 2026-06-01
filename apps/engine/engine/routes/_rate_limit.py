@@ -35,16 +35,21 @@ class _Counter:
 _STORE: dict[str, _Counter] = {}
 _LOCK = threading.Lock()
 _SWEEP_EVERY = 1024
-_ops_since_sweep = 0
+
+
+@dataclass(slots=True)
+class _SweepState:
+    ops_since_sweep: int = 0
+
+
+_SWEEP_STATE = _SweepState()
 
 
 def _sweep(now: float) -> None:
     """Drop up to 64 expired entries — cheap, bounded, no full-scan."""
-    checked = 0
-    for key, value in list(_STORE.items()):
+    for checked, (key, value) in enumerate(list(_STORE.items()), start=1):
         if value.reset_at <= now:
             _STORE.pop(key, None)
-        checked += 1
         if checked >= 64:
             break
 
@@ -75,14 +80,13 @@ def rate_limit(request: Request, *, bucket: str, limit: int, window_s: float) ->
     derived from request headers, not anything the caller supplies in the
     body — so the limit can't be trivially bypassed by tweaking JSON.
     """
-    global _ops_since_sweep
     now = time.monotonic()
     key = f"{bucket}::{_client_id(request)}"
 
     with _LOCK:
-        _ops_since_sweep += 1
-        if _ops_since_sweep >= _SWEEP_EVERY:
-            _ops_since_sweep = 0
+        _SWEEP_STATE.ops_since_sweep += 1
+        if _SWEEP_STATE.ops_since_sweep >= _SWEEP_EVERY:
+            _SWEEP_STATE.ops_since_sweep = 0
             _sweep(now)
 
         existing = _STORE.get(key)

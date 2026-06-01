@@ -15,7 +15,6 @@ from __future__ import annotations
 import enum
 from datetime import datetime
 from decimal import Decimal
-
 from typing import Any
 
 from sqlalchemy import (
@@ -41,13 +40,13 @@ class Base(DeclarativeBase):
 # stores them as native enum types created by Prisma migrations.
 
 
-class UserRole(str, enum.Enum):
+class UserRole(enum.StrEnum):
     TRADER = "trader"
     INVESTOR = "investor"
     ADMIN = "admin"
 
 
-class TraderStatus(str, enum.Enum):
+class TraderStatus(enum.StrEnum):
     DRAFT = "draft"
     PENDING_VERIFICATION = "pending_verification"
     VERIFIED = "verified"
@@ -55,12 +54,12 @@ class TraderStatus(str, enum.Enum):
     REJECTED = "rejected"
 
 
-class TradeSideDb(str, enum.Enum):
+class TradeSideDb(enum.StrEnum):
     BUY = "buy"
     SELL = "sell"
 
 
-class AccreditedStatus(str, enum.Enum):
+class AccreditedStatus(enum.StrEnum):
     UNVERIFIED = "unverified"
     PENDING = "pending"
     VERIFIED = "verified"
@@ -68,7 +67,7 @@ class AccreditedStatus(str, enum.Enum):
     REJECTED = "rejected"
 
 
-class AllocationIntentStatus(str, enum.Enum):
+class AllocationIntentStatus(enum.StrEnum):
     INTEREST = "interest"
     LOI_REQUESTED = "loi_requested"
     LOI_SIGNED = "loi_signed"
@@ -77,7 +76,7 @@ class AllocationIntentStatus(str, enum.Enum):
     CLOSED = "closed"
 
 
-class WaitlistPersona(str, enum.Enum):
+class WaitlistPersona(enum.StrEnum):
     TRADER = "trader"
     INVESTOR = "investor"
     BOTH = "both"
@@ -107,6 +106,25 @@ class UserRow(Base):
     role: Mapped[UserRole] = mapped_column(_pg_enum(UserRole, "UserRole"), nullable=False)
     created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column("updatedAt", DateTime(timezone=True), nullable=False)
+
+
+class MagicLinkConsumedRow(Base):
+    """Persistent single-use marker for web magic-link tokens.
+
+    The web app stores SHA-256(signature), not the full token. The engine does
+    not read this table today, but the mirror stays complete with Prisma.
+    """
+
+    __tablename__ = "magic_link_consumed"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    signature_hash: Mapped[str] = mapped_column("signatureHash", String, unique=True, nullable=False)
+    consumed_at: Mapped[datetime] = mapped_column(
+        "consumedAt", DateTime(timezone=True), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        "expiresAt", DateTime(timezone=True), nullable=False
+    )
 
 
 class TraderProfileRow(Base):
