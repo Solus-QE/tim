@@ -23,21 +23,31 @@ enum UserRole {
   admin
 }
 
-/// Auth identities. We don't store passwords; identity is the email. The
-/// `clerkId` column is vestigial — a synthetic `email:<addr>` value kept from
-/// the original Clerk design (now just a unique key). See docs/architecture.md.
+/// Auth identities. Email is the stable natural key. Password auth is now
+/// first-class, but the magic-link path remains the email-verification and
+/// recovery channel. The `clerkId` column is vestigial — a synthetic
+/// `email:<addr>` value kept from the original Clerk design (now just a
+/// unique key). See docs/architecture.md.
 /// A single user can wear multiple hats (trader + investor) via separate
 /// profile rows; the `role` column captures their *primary* persona.
 model User {
-  id        String   @id @default(cuid())
-  clerkId   String   @unique // vestigial; synthetic "email:<addr>", not a live Clerk link
-  email     String   @unique
-  role      UserRole
-  createdAt DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  id              String    @id @default(cuid())
+  clerkId         String    @unique // vestigial; synthetic "email:<addr>", not a live Clerk link
+  email           String    @unique
+  role            UserRole
+  /// Null for magic-link-only users until they set a password.
+  passwordHash    String?
+  passwordSetAt   DateTime? @db.Timestamptz(6)
+  /// Set by magic-link redemption. Password sign-in requires this so nobody
+  /// can register and use someone else's email address without inbox access.
+  emailVerifiedAt DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(6)
 
   traderProfile   TraderProfile?
   investorProfile InvestorProfile?
+  sessions        UserSession[]
+  totpCredential  TotpCredential?
 
   @@map("users")
 }
@@ -54,6 +64,43 @@ model MagicLinkConsumed {
 
   @@index([expiresAt])
   @@map("magic_link_consumed")
+}
+
+/// Server-side session records. The browser receives the session id and a
+/// one-time random secret; Postgres stores only SHA-256(secret), so database
+/// access alone is not enough to mint a browser session. Logout revokes the
+/// current row immediately.
+model UserSession {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionSecretHash String    @unique
+  userAgent         String?
+  ipHash            String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz(6)
+  lastSeenAt        DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt         DateTime  @db.Timestamptz(6)
+  revokedAt         DateTime? @db.Timestamptz(6)
+
+  @@index([userId, expiresAt])
+  @@index([revokedAt, expiresAt])
+  @@map("user_sessions")
+}
+
+/// TOTP authenticator state. `enabledAt = null` means setup has started but
+/// the user has not confirmed a code yet. The secret is encrypted by the web
+/// app before storage.
+model TotpCredential {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretCiphertext String
+  enabledAt        DateTime? @db.Timestamptz(6)
+  lastUsedCounter  Int?
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@map("totp_credentials")
 }
 
 // -----------------------------------------------------------------------------

@@ -45,9 +45,14 @@ export async function GET(req: Request) {
   try {
     const user = await prisma.$transaction(async (tx) => {
       await consumeMagicLinkToken(tx, verified);
-      return upsertUserWithClient(tx, verified.email, verified.role);
+      return upsertUserWithClient(tx, verified.email, verified.role, {
+        emailVerifiedAt: new Date(),
+      });
     });
-    await setSessionCookie(user.id);
+    await setSessionCookie(user.id, {
+      userAgent: req.headers.get('user-agent'),
+      ipHash: clientIdFromRequest(req),
+    });
   } catch (err) {
     if (isConsumedTokenConflict(err)) {
       return redirectNoStore(new URL('/sign-in?error=link_invalid', url));

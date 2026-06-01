@@ -61,8 +61,9 @@ for those tasks.
 - Phase 0: monorepo, schema, hash chain, OpenTimestamps anchor, landing,
   trader profile, /verify page, FastAPI engine.
 - Phase 1A–C: marketplace, leaderboard, FAQ, featured-traders teaser,
-  SEO + OG images, cookie auth (HMAC-signed sessions, `AUTH_SECRET`,
-  Postgres-backed single-use magic-link path), dashboard, investor onboarding, trader onboarding
+  SEO + OG images, hardened custom auth (email/password, authenticator-app 2FA,
+  HMAC-signed cookies backed by revocable `user_sessions`, `AUTH_SECRET`,
+  Postgres-backed single-use magic-link verification/recovery), dashboard, investor onboarding, trader onboarding
   (Alpaca-only), express-interest with aggregate demand signal, watchlist,
   sitemap, robots.
 - Phase 1 — Alpaca integration: engine `apps/engine/engine/alpaca/` with a

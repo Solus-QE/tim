@@ -94,7 +94,8 @@ DB-touching route paths are only exercised by running the app live.
 | `/dashboard/mirror[/...]` | `dashboard/mirror/…` | Mirror simulation dashboards. |
 | `/dashboard/{trader,investor}/onboarding` | `dashboard/*/onboarding/page.tsx` | Onboarding flows. |
 | `/admin/…` | `admin/{traders,investors,subscriptions}/…` | Admin queue + management (guarded by `requireAdmin`). |
-| `/sign-in`, `/sign-in/verify` | `sign-in/…` | Magic-link sign-in. |
+| `/sign-in`, `/sign-in/verify` | `sign-in/…` | Email/password, registration, magic-link verification/recovery. |
+| `/dashboard/security` | `dashboard/security/page.tsx` | Password, 2FA setup, active sessions. |
 | `/loi/[id]` | `loi/[id]/page.tsx` | Letter-of-intent view/sign. |
 | `/about`, `/press`, `/legal/regulatory`, `/legal/security` | static pages | — |
 | infra | `layout.tsx`, `error.tsx` (hides stack traces), `not-found.tsx`, `sitemap.ts`, `robots.ts`, `opengraph-image.tsx` | — |
@@ -103,7 +104,8 @@ DB-touching route paths are only exercised by running the app live.
 
 | Path | Purpose |
 |---|---|
-| `auth/sign-in`, `auth/sign-out`, `auth/magic-link`, `auth/magic-link/redeem` | Auth flows; magic-link redeem persists `magic_link_consumed`. |
+| `auth/sign-in`, `auth/register`, `auth/sign-out`, `auth/magic-link`, `auth/magic-link/redeem` | Auth flows; password sign-in, registration, session revocation, magic-link redeem persists `magic_link_consumed`. |
+| `account/password`, `account/2fa/{setup,verify,disable}` | Account security flows; password changes revoke other sessions, TOTP secrets are encrypted. |
 | `trader/onboard`, `trader/alpaca-preview` | Trader onboarding (Alpaca-only; server re-fetch). |
 | `investor` | Investor profile upsert. |
 | `intent`, `intent/activate`, `intent/withdraw`, `intent/loi` | Allocation intents + LOI lifecycle. |
@@ -118,7 +120,9 @@ DB-touching route paths are only exercised by running the app live.
 
 | File | What |
 |---|---|
-| `auth.ts` | Session cookies: `getSession`, `requireSession`, `requireAdmin`, `setSessionCookie`, `upsertUser`. |
+| `auth.ts` | Signed session-cookie envelope + DB session lookup/revocation: `getSession`, `requireSession`, `requireAdmin`, `setSessionCookie`, `upsertUser`. |
+| `password.ts` | scrypt password hashing, verification, and password policy. |
+| `totp.ts` | TOTP secret generation/encryption, otpauth URL building, code verification. |
 | `magic-link.ts` | `issueMagicLinkToken`, `verifyMagicLinkToken`, `consumeMagicLinkToken` (Postgres-backed single-use), `deliverMagicLink` (Resend→webhook→console). |
 | `auth-secret.ts` | Central `AUTH_SECRET` resolver (≥32 chars in prod). |
 | `csrf.ts` | `isSameOrigin`, `originRejectedResponse`. |
@@ -135,17 +139,18 @@ Domain: `trader-card`, `verification-badge`, `performance-chart`,
 `instrument-breakdown`, `mirror-equity-chart`, `stress-chart`,
 `stress-compare-chart`, `investor-overlay`, `custom-regime-builder`, `express-interest`,
 `watch-button`, forms (`sign-in-form`, `investor-onboarding-form`,
-`trader-onboarding-form`, `loi-sign-form`, `waitlist-form`), chrome
+`trader-onboarding-form`, `loi-sign-form`, `waitlist-form`,
+`account-security-panel`), chrome
 (`site-header`, `site-footer`, `admin-nav`, `admin-*-row`,
 `admin-delete-user-button`). Primitives: `ui/{button,input,card}`.
 
 ### Web tests (`apps/web/tests/`, run by `pnpm test`)
 
 `route-guards.test.mjs`, `admin-guards.test.mjs`, `auth-session.test.mjs`,
-`magic-link.test.mjs`
+`magic-link.test.mjs`, `password.test.mjs`, `totp.test.mjs`
 (`node:test` + `tsx`). They test the pure guards from `lib/route-guards.ts`
-plus session and magic-link token invariants, because the routes themselves
-need a live DB.
+plus session, magic-link, password-hash, and TOTP invariants, because the
+routes themselves need a live DB.
 
 ## Running locally
 

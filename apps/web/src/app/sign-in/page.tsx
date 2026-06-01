@@ -34,10 +34,10 @@ export default async function SignInPage({
             Sign in to tim.
           </h1>
           <p className="mt-5 text-ink-muted max-w-lg leading-relaxed">
-            Pre-launch sign-in is email-only. The magic-link path verifies you control
-            the inbox; the direct path is dev-only and goes away before money moves.
-            Either way, don&apos;t treat allocation amounts here as anything but
-            non-binding signals.
+            Use email and password for normal access, add an authenticator app
+            from account security, or use a one-time magic link for email
+            verification and recovery. Allocation amounts remain non-binding
+            signals while tim is pre-license.
           </p>
           {error && (
             <div

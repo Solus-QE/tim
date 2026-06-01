@@ -104,6 +104,13 @@ class UserRow(Base):
     clerk_id: Mapped[str] = mapped_column("clerkId", String, unique=True, nullable=False)
     email: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     role: Mapped[UserRole] = mapped_column(_pg_enum(UserRole, "UserRole"), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column("passwordHash", String, nullable=True)
+    password_set_at: Mapped[datetime | None] = mapped_column(
+        "passwordSetAt", DateTime(timezone=True), nullable=True
+    )
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        "emailVerifiedAt", DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column("updatedAt", DateTime(timezone=True), nullable=False)
 
@@ -124,6 +131,65 @@ class MagicLinkConsumedRow(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(
         "expiresAt", DateTime(timezone=True), nullable=False
+    )
+
+
+class UserSessionRow(Base):
+    """Server-side web session records.
+
+    The browser has the session id plus a random secret; the database stores
+    only SHA-256(secret). The engine mirrors this table for schema completeness
+    but does not participate in web auth.
+    """
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        "userId", ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    session_secret_hash: Mapped[str] = mapped_column(
+        "sessionSecretHash", String, unique=True, nullable=False
+    )
+    user_agent: Mapped[str | None] = mapped_column("userAgent", String, nullable=True)
+    ip_hash: Mapped[str | None] = mapped_column("ipHash", String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt", DateTime(timezone=True), nullable=False
+    )
+    last_seen_at: Mapped[datetime] = mapped_column(
+        "lastSeenAt", DateTime(timezone=True), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        "expiresAt", DateTime(timezone=True), nullable=False
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        "revokedAt", DateTime(timezone=True), nullable=True
+    )
+
+
+class TotpCredentialRow(Base):
+    """Encrypted TOTP authenticator state for the web app."""
+
+    __tablename__ = "totp_credentials"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        "userId", ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    secret_ciphertext: Mapped[str] = mapped_column(
+        "secretCiphertext", String, nullable=False
+    )
+    enabled_at: Mapped[datetime | None] = mapped_column(
+        "enabledAt", DateTime(timezone=True), nullable=True
+    )
+    last_used_counter: Mapped[int | None] = mapped_column(
+        "lastUsedCounter", Integer, nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt", DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        "updatedAt", DateTime(timezone=True), nullable=False
     )
 
 

@@ -1,60 +1,35 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { setSessionCookie, upsertUser } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+import { burnPasswordHash, PASSWORD_MAX_LENGTH, verifyPassword } from '@/lib/password';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
 import { directSignInAllowed } from '@/lib/route-guards';
+import { decryptTotpSecret, verifyTotpCode } from '@/lib/totp';
 
 const Body = z.object({
   email: z
     .string()
     .transform((v) => v.trim().toLowerCase())
     .pipe(z.string().email().max(254)),
-  role: z.enum(['trader', 'investor']),
+  password: z.string().max(PASSWORD_MAX_LENGTH).optional(),
+  twoFactorCode: z.string().max(24).optional(),
+  role: z.enum(['trader', 'investor']).optional(),
+  devDirect: z.boolean().optional(),
 });
 
-// Cap unauthenticated requests so an attacker can't spam-create users.
-// 10/minute per IP is generous for a real human filling a sign-in form.
+// Cap unauthenticated requests so an attacker can't spam-create users or
+// brute-force passwords. 10/minute per IP is generous for a real human.
 const RL = { limit: 10, windowMs: 60_000 } as const;
 
-/**
- * Dev/pre-launch sign-in: email + role.
- *
- * Production should:
- *   - Send a magic-link via email (Resend or Postmark)
- *   - OR delegate to Clerk / NextAuth
- *
- * Today we just trust the email. That's acceptable for the waitlist and
- * non-binding LOI surface but MUST harden before this auth has access to
- * any money-moving capability.
- */
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return originRejectedResponse();
 
-  // Hard-disable the direct (no-link-verification) sign-in path in production.
-  // The magic-link path proves the caller controls the inbox; the direct
-  // path trusts the email field verbatim. Acceptable for dev/preview, not
-  // for prod — the operator must explicitly set ALLOW_DIRECT_SIGNIN=1 to
-  // override (use case: pre-launch internal demos on the production build).
-  if (
-    !directSignInAllowed({
-      nodeEnv: process.env.NODE_ENV,
-      allowDirectSignIn: process.env.ALLOW_DIRECT_SIGNIN,
-    })
-  ) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error:
-          'Direct sign-in is disabled in production. Use the magic-link option.',
-      },
-      { status: 403 },
-    );
-  }
-
+  const clientId = clientIdFromRequest(req);
   const rl = rateLimit({
     bucket: 'auth:sign-in',
-    identifier: clientIdFromRequest(req),
+    identifier: clientId,
     ...RL,
   });
   if (!rl.ok) return rateLimitResponse(rl);
@@ -72,15 +47,68 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  const { email, role } = parsed.data;
+  const { email, password, role, devDirect, twoFactorCode } = parsed.data;
+
+  if (!password && devDirect) {
+    return directDevSignIn(email, role, req, clientId);
+  }
+
+  if (!password) {
+    return invalidCredentials();
+  }
 
   try {
-    const user = await upsertUser(email, role);
-    await setSessionCookie(user.id);
-    // `no-store` is important here: the response body contains a redirect
-    // hint and the response headers carry the Set-Cookie for the new
-    // session. An intermediary cache (CDN, browser back-button cache, etc.)
-    // must never replay either of those.
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: { totpCredential: true },
+    });
+
+    if (!user?.passwordHash || !user.emailVerifiedAt) {
+      await burnPasswordHash(password);
+      return invalidCredentials();
+    }
+
+    const passwordOk = await verifyPassword(password, user.passwordHash);
+    if (!passwordOk) {
+      return invalidCredentials();
+    }
+
+    if (user.totpCredential?.enabledAt) {
+      if (!twoFactorCode) {
+        return NextResponse.json(
+          {
+            ok: false,
+            requiresTwoFactor: true,
+            error: 'Enter your six-digit authenticator code.',
+          },
+          { status: 401, headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+
+      const secret = decryptTotpSecret(user.totpCredential.secretCiphertext);
+      if (!secret) {
+        console.error('2FA secret could not be decrypted', { userId: user.id });
+        return NextResponse.json(
+          { ok: false, error: 'Could not verify this sign-in.' },
+          { status: 500, headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+      const verified = verifyTotpCode(secret, twoFactorCode, {
+        minCounterExclusive: user.totpCredential.lastUsedCounter,
+      });
+      if (!verified) {
+        return invalidCredentials();
+      }
+      await prisma.totpCredential.update({
+        where: { userId: user.id },
+        data: { lastUsedCounter: verified.counter },
+      });
+    }
+
+    await setSessionCookie(user.id, {
+      userAgent: req.headers.get('user-agent'),
+      ipHash: clientId,
+    });
     return NextResponse.json(
       { ok: true, redirect: '/dashboard' },
       { headers: { 'Cache-Control': 'no-store' } },
@@ -92,4 +120,51 @@ export async function POST(req: Request) {
       { status: 500, headers: { 'Cache-Control': 'no-store' } },
     );
   }
+}
+
+async function directDevSignIn(
+  email: string,
+  role: 'trader' | 'investor' | undefined,
+  req: Request,
+  clientId: string,
+): Promise<NextResponse> {
+  if (
+    !directSignInAllowed({
+      nodeEnv: process.env.NODE_ENV,
+      allowDirectSignIn: process.env.ALLOW_DIRECT_SIGNIN,
+    })
+  ) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'Direct sign-in is disabled. Use email/password or a magic link.',
+      },
+      { status: 403 },
+    );
+  }
+  if (!role) {
+    return NextResponse.json(
+      { ok: false, error: 'Role is required for dev direct sign-in.' },
+      { status: 400 },
+    );
+  }
+  const user = await upsertUser(email, role);
+  await setSessionCookie(user.id, {
+    userAgent: req.headers.get('user-agent'),
+    ipHash: clientId,
+  });
+  return NextResponse.json(
+    { ok: true, redirect: '/dashboard' },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+
+function invalidCredentials(): NextResponse {
+  return NextResponse.json(
+    {
+      ok: false,
+      error: 'Email, password, or two-factor code is incorrect.',
+    },
+    { status: 401, headers: { 'Cache-Control': 'no-store' } },
+  );
 }

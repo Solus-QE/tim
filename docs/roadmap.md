@@ -46,7 +46,7 @@
 | Trade engine + verification | **Python 3.12 service (FastAPI)** | The crypto/quant libraries (`hashlib`, numpy, the OpenTimestamps client) are Python-native, so the hash chain and analytics live where the mature tooling is. Single-purpose microservice — small surface area. (The Alpaca broker integration is plain REST and doesn't drive this choice.) |
 | DB (primary) | **PostgreSQL 16** via Prisma (Next) + SQLAlchemy 2 (Python) | Transactional core. One schema, both services connect. |
 | Cache / real-time | **Redis** (Upstash) | Pub/sub for trade events, rate-limited queues for Alpaca polls. |
-| Auth | **Custom signed-cookie sessions + magic links** | No external provider. HMAC-signed `__Host-` session cookies + single-use magic-link tokens (`lib/auth.ts`, `lib/magic-link.ts`, `lib/auth-secret.ts`). Clerk/Auth0 were the original plan; pre-license we only need to know who's signed in, so we built our own. See architecture.md. |
+| Auth | **Custom email/password + TOTP + signed sessions + magic links** | No external provider. scrypt password hashes, authenticator-app 2FA, HMAC-signed `__Host-` session cookies backed by revocable `user_sessions`, and single-use magic-link tokens for verification/recovery (`lib/auth.ts`, `lib/password.ts`, `lib/totp.ts`, `lib/magic-link.ts`, `lib/auth-secret.ts`). See architecture.md. |
 | Accredited investor KYC | **Parallel Markets** (sandbox first) | Purpose-built for accredited verification with SEC-defensible records. |
 | E-signatures | **DocuSign** API | LOIs, Investment Management Agreements (when live). Sandbox until needed. |
 | Object storage | **Cloudflare R2** | For uploaded statements, ID docs, signed agreements. S3-API compatible, zero egress fees. |

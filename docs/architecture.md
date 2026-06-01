@@ -29,8 +29,9 @@ cross-database consistency problems in a financial product.
        Browser ──HTTPS───────────► │  Next.js 15 · App Router  (apps/web) │
                                    │  - Marketing, dashboards, marketplace│
                                    │  - Admin queue (/admin/*)            │
-                                   │  - Auth: signed-cookie sessions      │
-                                   │         + single-use magic links     │
+                                   │  - Auth: password + TOTP, signed     │
+                                   │         cookie/session records,      │
+                                   │         single-use magic links       │
                                    │  - /api/* server routes (BFF)        │
                                    │  - Prisma → Postgres (the only writer│
                                    │    of most tables)                   │
@@ -57,7 +58,7 @@ cross-database consistency problems in a financial product.
                                    └───────────────────────────────────────┘
 
    External (current vs planned):
-     - Resend ............ magic-link email delivery        (live, optional)
+     - Resend ............ magic-link / verification email delivery (live, optional)
      - Alpaca ............ execution import via Trading API REST (paper/live, optional)
      - OpenTimestamps .... Bitcoin anchoring of chain roots (flag-gated)
      - Parallel Markets .. accredited-investor KYC          (planned)
@@ -102,22 +103,26 @@ the kind of change the "change DB schema" skill exists to keep in lockstep.)
 ## Auth & sessions
 
 There is **no external auth provider** (no Clerk, no Auth0, no NextAuth). Auth
-is custom and lives in three files under `apps/web/src/lib/`:
+is custom and lives in focused files under `apps/web/src/lib/`:
 
 - **`auth-secret.ts`** — central `AUTH_SECRET` resolver; required ≥32 chars in
-  production (fail-fast). Both files below import the secret from here so they
-  can't drift.
-- **`auth.ts`** — session cookies. An HMAC-SHA256-signed cookie named
-  `__Host-tim_session` in production (`tim_session` in dev so `http://localhost`
-  works). Payload is `v2.<userId>.<issuedAtMs>.<sig>`; the signature covers the
-  timestamp, so expiry can't be edited. 30-day **absolute** expiry enforced
-  both by the cookie `maxAge` and a server-side timestamp check, timing-safe
-  signature compare, the `userId` is bounded to the cuid shape before it ever
-  hits Postgres, and future-dated cookies are rejected. Exposes
-  `getSession()` / `requireSession()` / `requireAdmin()` (admin failure renders
-  404, not 403, so `/admin` is invisible to non-admins) and `upsertUser()`
-  (email is the natural key; an email matching `ADMIN_EMAIL` is auto-promoted
-  to `admin`).
+  production (fail-fast). Session cookies, magic links, password-adjacent 2FA
+  encryption all derive from this one canonical secret.
+- **`auth.ts`** — session cookies plus server-side session records. An
+  HMAC-SHA256-signed cookie named `__Host-tim_session` in production
+  (`tim_session` in dev so `http://localhost` works) carries
+  `v3.<sessionId>.<randomSecret>.<sig>`. Postgres stores only
+  SHA-256(randomSecret) in `user_sessions`; expiry and revocation are enforced
+  server-side, and logout marks the row revoked. Exposes `getSession()` /
+  `requireSession()` / `requireAdmin()` (admin failure renders 404, not 403,
+  so `/admin` is invisible to non-admins) and `upsertUser()` (email is the
+  natural key; an email matching `ADMIN_EMAIL` is auto-promoted to `admin`).
+- **`password.ts`** — password hashing and verification. Uses scrypt with a
+  per-user random salt, a 12-character minimum, a 128-character cap, and dummy
+  hash work on missing users / unset passwords to reduce timing signal.
+- **`totp.ts`** — authenticator-app 2FA. Generates base32 TOTP secrets,
+  encrypts them with AES-256-GCM under an `AUTH_SECRET`-derived key, verifies
+  six-digit TOTP codes, and stores `lastUsedCounter` to block replay.
 - **`magic-link.ts`** — sign-in tokens. HMAC-signed `v1.<emailB64>.<role>.<issuedAt>.<sig>`,
   15-minute TTL, future-issue rejection, single-use via a Postgres insert into
   `magic_link_consumed` keyed by `SHA-256(signature)`. Redemption verifies the
@@ -125,12 +130,11 @@ is custom and lives in three files under `apps/web/src/lib/`:
   Prisma transaction so replay fails across restarts and scaled web instances.
   Delivery cascade: Resend REST API (if `RESEND_API_KEY`+`MAIL_FROM`) →
   generic webhook (if `MAGIC_LINK_WEBHOOK_URL`) → dev-console log. Production
-  **never** logs the link.
+  **never** logs the link. Magic links now serve account verification and
+  recovery; normal access is email/password, with TOTP when enabled.
 
-**Pre-license caveat:** identity is "whoever can receive mail at this address."
-There are no passwords. That is appropriate for a waitlist + non-binding-LOI
-surface and **must be hardened before any money-moving path exists.** In prod,
-direct (non-magic-link) sign-in is locked off unless `ALLOW_DIRECT_SIGNIN=1`.
+Direct (no password, no magic-link) sign-in remains only as a dev/demo escape
+hatch and is locked off in production unless `ALLOW_DIRECT_SIGNIN=1`.
 
 > Note: `User.clerkId` is a **vestigial** column from the original Clerk-based
 > design. It is now filled with a synthetic value (`email:<addr>` for real
@@ -179,8 +183,11 @@ shape:
 Defined once in `packages/db/prisma/schema.prisma`, mirrored in
 `apps/engine/engine/db/models.py`. Grouped by concern:
 
-- **Core:** `User` (role enum trader/investor/admin; `clerkId` vestigial — see
-  Auth above), `MagicLinkConsumed` (persistent magic-link replay guard).
+- **Core:** `User` (role enum trader/investor/admin; password hash and email
+  verification state; `clerkId` vestigial — see Auth above),
+  `UserSession` (revocable DB sessions), `TotpCredential` (encrypted TOTP
+  secret + replay counter), `MagicLinkConsumed` (persistent magic-link replay
+  guard).
 - **Trader:** `TraderProfile` (status: draft → pending_verification → verified
   / paused / rejected; `isDemoSeed`; `performanceFeeShare`), `Trade` (the
   append-only chain — `chainIndex`, `hash`, `prevHash`, `Decimal` qty/price,
@@ -216,7 +223,7 @@ High level; for the full file-by-file map see [codebase-map.md](codebase-map.md)
 | Alpaca client (mock/paper) | `apps/engine/engine/alpaca/client.py` |
 | Engine HTTP routes | `apps/engine/engine/routes/` |
 | Engine config + secret guard | `apps/engine/engine/config.py` |
-| Auth (sessions, magic link, secret) | `apps/web/src/lib/{auth,magic-link,auth-secret}.ts` |
+| Auth (sessions, passwords, TOTP, magic links, secret) | `apps/web/src/lib/{auth,password,totp,magic-link,auth-secret}.ts` |
 | Engine fetch wrapper (timeouts) | `apps/web/src/lib/engine.ts` |
 | Security helpers | `apps/web/src/lib/{csrf,rate-limit,route-guards}.ts` |
 | Web BFF routes | `apps/web/src/app/api/` |
@@ -250,7 +257,7 @@ we'd have to keep identical would be two.
 - `apps/engine` → **Fly.io** (Dockerfile build)
 - Postgres → **Neon** (branched per Vercel preview); local dev is Docker
   (`infra/docker-compose.yml`)
-- Email → **Resend** (already wired for magic links)
+- Email → **Resend** (already wired for magic links / verification)
 - Redis → **Upstash** (when the in-process rate limiter needs to be shared)
 - Background jobs → **Inngest** (chain rebuild + anchor upgrade jobs)
 - Object storage → **Cloudflare R2** (signed LOIs, KYC docs)
@@ -262,7 +269,6 @@ we'd have to keep identical would be two.
 - The Alpaca Broker API managed-SMA integration (opening investor sub-accounts
   under the RIA and mirroring trades into them) — that's the post-license
   direction, not built yet.
-- A server-side session/revocation table.
 - Background job scheduling, accredited KYC (Parallel Markets), e-signature
   (DocuSign), billing — all post-license or later-phase.
 - Multi-broker support.

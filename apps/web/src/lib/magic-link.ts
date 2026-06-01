@@ -43,6 +43,27 @@ export function issueMagicLinkToken(email: string, role: MagicLinkRole): string 
   return `${payload}.${sign(payload)}`;
 }
 
+export function buildMagicLinkUrl(req: Request, token: string): string | null {
+  // Anchor the magic-link URL to the configured public origin and ONLY the
+  // configured public origin in production. Falling back to request-supplied
+  // headers (Origin / Host) is a host-header-injection vector.
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '');
+  let origin: string;
+  if (configured) {
+    origin = configured;
+  } else if (process.env.NODE_ENV === 'production') {
+    console.error(
+      '[magic-link] NEXT_PUBLIC_APP_URL is not set in production; refusing to mint link',
+    );
+    return null;
+  } else {
+    origin =
+      req.headers.get('origin') ||
+      `http://${req.headers.get('host') ?? 'localhost:3000'}`;
+  }
+  return `${origin}/sign-in/verify?token=${encodeURIComponent(token)}`;
+}
+
 export type ConsumedMagicLink = {
   email: string;
   role: MagicLinkRole;

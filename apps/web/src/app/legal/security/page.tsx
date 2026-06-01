@@ -41,15 +41,15 @@ export default function SecurityPage() {
 
           <Section title="Sessions and auth">
             <p>
-              Sessions are HMAC-signed cookies (HTTP-only, sameSite=lax, secure in
-              production). The signing key is rotated only deliberately — rotation
-              invalidates every active session, which is the kill-switch we&apos;d use
-              if a key were exposed.
+              Sessions use HTTP-only HMAC-signed cookies plus server-side session
+              records. The browser receives a session id and a random secret; the
+              database stores only the secret hash, so logout and credential changes
+              can revoke sessions immediately.
             </p>
             <p>
-              Pre-launch auth is email-only and explicitly not designed for
-              money-moving access. Magic-link or OAuth replaces it before any real
-              capital flows.
+              Accounts support email/password sign-in and authenticator-app 2FA.
+              Magic links remain the email-verification and recovery path, and they
+              are single-use with a short expiry.
             </p>
           </Section>
 
@@ -86,10 +86,11 @@ export default function SecurityPage() {
           <Section title="Data we hold">
             <p>
               At present, on the server side: email + role for every signed-in user;
-              display name for investor profiles; bio, strategy text, and verified
-              trades for traders; non-binding allocation intents and self-attested LOI
-              records. Nothing financial — no SSNs, no bank info, no signed agreements
-              with binding force.
+              salted password hashes; encrypted TOTP secrets if enabled; display name
+              for investor profiles; bio, strategy text, and verified trades for
+              traders; non-binding allocation intents and self-attested LOI records.
+              Nothing financial — no SSNs, no bank info, no signed agreements with
+              binding force.
             </p>
             <p>
               At launch we add: KYC artifacts via Parallel Markets (held by them),

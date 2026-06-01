@@ -2,26 +2,20 @@
  * Lightweight session auth for tim.
  *
  * Goals:
- * - Real session semantics: HTTP-only signed cookies, server-side resolution.
+ * - Real session semantics: HTTP-only signed cookies, server-side session
+ *   records, and immediate logout revocation.
  * - No external service dependency (Clerk, Auth0) — pre-license we just need
  *   to know who's signed in so we can save their profile + intents.
  * - Clean abstraction: every page asks for `getSession()`, never touches
  *   cookie internals. Swapping to Clerk later is replacing this file only.
  *
- * Trade-offs accepted at this stage:
- * - No password. We log users in by their email + persona; identity is
- *   "anyone with this email." For a pre-launch waitlist / signed-LOI flow
- *   that's appropriate; we tighten to real magic-link or OAuth before
- *   anything touches money.
- * - Sessions encode an issue time so we can enforce an absolute expiry
- *   even without a server-side session table. Revocation on logout still
- *   relies on the client clearing the cookie; a session table is the next
- *   step before money-moving auth.
+ * Password + TOTP flows live in the API routes and helper modules. This file
+ * deliberately only owns the cookie/session lookup boundary.
  */
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
 import { authSecret } from './auth-secret';
 import type { Prisma, User, UserRole } from '@tim/db';
@@ -36,42 +30,42 @@ import type { Prisma, User, UserRole } from '@tim/db';
 // (the `Secure` requirement on `__Host-` would otherwise drop the cookie).
 const COOKIE_NAME =
   process.env.NODE_ENV === 'production' ? '__Host-tim_session' : 'tim_session';
-const SESSION_VERSION = 'v2';
+const SESSION_VERSION = 'v3';
 // 30 days. The cookie's own maxAge enforces this in the browser; the
-// timestamp encoded into the payload enforces it server-side too, so a
-// cookie copied to another browser past expiry is still rejected.
+// database `expiresAt` enforces it server-side too, so a cookie copied to
+// another browser past expiry is still rejected.
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const LAST_SEEN_WRITE_INTERVAL_MS = 5 * 60 * 1000;
 
-// User ids are Prisma cuids: leading `c` plus 20-30 alphanumerics. We bound
+// Session ids are Prisma cuids: leading `c` plus 20-30 alphanumerics. We bound
 // what we'll even try to look up in Postgres so a forged-but-signed cookie
 // containing a giant or malformed id can't drive a wasteful query path. The
 // HMAC check already gates the cookie; this is defense in depth.
-const USER_ID_RE = /^c[a-z0-9]{20,30}$/;
+const SESSION_ID_RE = /^c[a-z0-9]{20,30}$/;
+const SESSION_SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
 
 function sign(payload: string): string {
   return createHmac('sha256', authSecret()).update(payload).digest('base64url');
 }
 
-function pack(userId: string): string {
-  // payload = version.userId.issuedAtMs — signature covers all three so
-  // the timestamp can't be edited without invalidating the cookie.
-  const issuedAt = Date.now().toString(36);
-  const payload = `${SESSION_VERSION}.${userId}.${issuedAt}`;
+function pack(sessionId: string, secret: string): string {
+  // payload = version.sessionId.secret. The secret is also stored hashed in
+  // Postgres; the HMAC keeps malformed cookies away from the database path.
+  const payload = `${SESSION_VERSION}.${sessionId}.${secret}`;
   return `${payload}.${sign(payload)}`;
 }
 
-function unpack(value: string): string | null {
+function unpack(value: string): { sessionId: string; secret: string } | null {
   // Bound the input before doing crypto work. A valid cookie is well under
   // 200 bytes; a 1MB cookie is an attacker burning our CPU on HMAC verify.
   if (value.length > 512) return null;
   const parts = value.split('.');
   if (parts.length !== 4) return null;
-  const [version, userId, issuedAt, sig] = parts;
-  if (version !== SESSION_VERSION || !userId || !issuedAt || !sig) return null;
-  // Refuse to even check signatures over malformed user ids. The HMAC catches
-  // forgery; this catches "valid signature over garbage" before we hit Postgres.
-  if (!USER_ID_RE.test(userId)) return null;
-  const expected = sign(`${version}.${userId}.${issuedAt}`);
+  const [version, sessionId, secret, sig] = parts;
+  if (version !== SESSION_VERSION || !sessionId || !secret || !sig) return null;
+  if (!SESSION_ID_RE.test(sessionId)) return null;
+  if (!SESSION_SECRET_RE.test(secret)) return null;
+  const expected = sign(`${version}.${sessionId}.${secret}`);
   try {
     const a = Buffer.from(sig, 'base64url');
     const b = Buffer.from(expected, 'base64url');
@@ -80,34 +74,64 @@ function unpack(value: string): string | null {
   } catch {
     return null;
   }
-  // Absolute expiry: reject anything older than SESSION_TTL_MS even if the
-  // signature is valid. Defends against re-using stolen / leaked cookies
-  // past the session lifetime.
-  const issuedAtMs = parseInt(issuedAt, 36);
-  if (!Number.isFinite(issuedAtMs) || issuedAtMs <= 0) return null;
-  if (Date.now() - issuedAtMs > SESSION_TTL_MS) return null;
-  // Reject future-issued cookies: a clock skew of a few seconds is fine, but
-  // a cookie claiming to be issued days in the future is forged or replayed.
-  if (issuedAtMs - Date.now() > 60_000) return null;
-  return userId;
+  return { sessionId, secret };
+}
+
+function hashSessionSecret(secret: string): string {
+  return createHash('sha256').update(secret).digest('hex');
+}
+
+function safeEqualHex(aHex: string, bHex: string): boolean {
+  try {
+    const a = Buffer.from(aHex, 'hex');
+    const b = Buffer.from(bHex, 'hex');
+    return a.length === b.length && timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
 }
 
 export type Session = {
   user: User;
+  sessionId: string;
 };
 
 type UserWriter = Pick<Prisma.TransactionClient, 'user'>;
+type SessionWriter = Pick<Prisma.TransactionClient, 'userSession'>;
+
+export type SessionCookieMetadata = {
+  userAgent?: string | null;
+  ipHash?: string | null;
+};
 
 /** Read the current signed-in user from the request cookies. */
 export async function getSession(): Promise<Session | null> {
   const store = await cookies();
   const cookie = store.get(COOKIE_NAME);
   if (!cookie?.value) return null;
-  const userId = unpack(cookie.value);
-  if (!userId) return null;
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) return null;
-  return { user };
+  const parsed = unpack(cookie.value);
+  if (!parsed) return null;
+
+  const row = await prisma.userSession.findUnique({
+    where: { id: parsed.sessionId },
+    include: { user: true },
+  });
+  if (!row || row.revokedAt) return null;
+  if (row.expiresAt.getTime() <= Date.now()) return null;
+  if (!safeEqualHex(row.sessionSecretHash, hashSessionSecret(parsed.secret))) {
+    return null;
+  }
+
+  if (Date.now() - row.lastSeenAt.getTime() > LAST_SEEN_WRITE_INTERVAL_MS) {
+    await prisma.userSession
+      .update({
+        where: { id: row.id },
+        data: { lastSeenAt: new Date() },
+      })
+      .catch(() => undefined);
+  }
+
+  return { user: row.user, sessionId: row.id };
 }
 
 /** Redirect to sign-in if there's no session. Use in protected pages.
@@ -122,9 +146,23 @@ export async function requireSession(): Promise<Session> {
 }
 
 /** Issue a session cookie for a given user. Called from API route handlers. */
-export async function setSessionCookie(userId: string): Promise<void> {
+export async function setSessionCookie(
+  userId: string,
+  metadata: SessionCookieMetadata = {},
+  db: SessionWriter = prisma,
+): Promise<void> {
+  const secret = randomBytes(32).toString('base64url');
+  const session = await db.userSession.create({
+    data: {
+      userId,
+      sessionSecretHash: hashSessionSecret(secret),
+      userAgent: metadata.userAgent?.slice(0, 255) || null,
+      ipHash: metadata.ipHash || null,
+      expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+    },
+  });
   const store = await cookies();
-  store.set(COOKIE_NAME, pack(userId), {
+  store.set(COOKIE_NAME, pack(session.id, secret), {
     httpOnly: true,
     sameSite: 'lax',
     // `__Host-` prefixed cookies must be Secure; we force this in production.
@@ -138,6 +176,16 @@ export async function setSessionCookie(userId: string): Promise<void> {
 
 export async function clearSessionCookie(): Promise<void> {
   const store = await cookies();
+  const cookie = store.get(COOKIE_NAME);
+  const parsed = cookie?.value ? unpack(cookie.value) : null;
+  if (parsed) {
+    await prisma.userSession
+      .updateMany({
+        where: { id: parsed.sessionId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      })
+      .catch(() => undefined);
+  }
   // Match the attributes we used at set-time so the browser actually
   // overwrites the existing cookie rather than dropping a sibling with
   // different attributes. `Path=/` and the `__Host-` semantics MUST line up.
@@ -162,6 +210,7 @@ export async function upsertUserWithClient(
   db: UserWriter,
   email: string,
   role: UserRole,
+  options: { emailVerifiedAt?: Date } = {},
 ): Promise<User> {
   const normalized = email.trim().toLowerCase();
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -174,11 +223,13 @@ export async function upsertUserWithClient(
       email: normalized,
       clerkId: syntheticClerkId,
       role: effectiveRole,
+      emailVerifiedAt: options.emailVerifiedAt,
     },
     update: {
       // Bake in admin if the email matches; otherwise leave role alone (don't
       // downgrade a previously-promoted admin).
       role: effectiveRole === 'admin' ? 'admin' : undefined,
+      emailVerifiedAt: options.emailVerifiedAt,
     },
   });
 }

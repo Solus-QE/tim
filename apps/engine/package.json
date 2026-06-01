@@ -4,8 +4,8 @@
   "private": true,
   "description": "Python FastAPI engine for trade verification, Alpaca integration, and analytics",
   "scripts": {
-    "dev": "ENGINE_HOST=127.0.0.1 ENGINE_RELOAD=true uv run python -m engine.main",
-    "start": "ENGINE_HOST=0.0.0.0 ENGINE_RELOAD=false uv run python -m engine.main",
+    "dev": "node scripts/run-engine.mjs dev",
+    "start": "node scripts/run-engine.mjs start",
     "test": "uv run pytest",
     "lint": "uv run ruff check .",
     "format": "uv run ruff format .",

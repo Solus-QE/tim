@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ShieldCheck } from 'lucide-react';
 import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { SiteFooter } from '@/components/site-footer';
@@ -78,17 +79,27 @@ export default async function DashboardPage() {
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
-            <h1 className="display text-3xl md:text-4xl leading-[1.05] text-ink">
-              Welcome back.
-            </h1>
-            <p className="mt-4 text-ink-muted text-sm">
-              <span className="nums text-ink-muted">{user.email}</span>
-              <span className="text-ink-subtle mx-2">·</span>
-              Primary role:{' '}
-              <span className="text-ink font-medium capitalize">{user.role}</span>
-              <span className="text-ink-subtle mx-2">·</span>
-              Both trader and investor profiles can live on this account.
-            </p>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h1 className="display text-3xl md:text-4xl leading-[1.05] text-ink">
+                  Welcome back.
+                </h1>
+                <p className="mt-4 text-ink-muted text-sm">
+                  <span className="nums text-ink-muted">{user.email}</span>
+                  <span className="text-ink-subtle mx-2">·</span>
+                  Primary role:{' '}
+                  <span className="text-ink font-medium capitalize">{user.role}</span>
+                  <span className="text-ink-subtle mx-2">·</span>
+                  Both trader and investor profiles can live on this account.
+                </p>
+              </div>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/dashboard/security">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Account security
+                </Link>
+              </Button>
+            </div>
           </div>
         </header>
 

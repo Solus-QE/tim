@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { LogIn, Mail, UserPlus } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 
 type Role = 'trader' | 'investor';
-type Mode = 'direct' | 'magic-link';
+type Mode = 'sign-in' | 'register' | 'magic-link';
 
 type Status =
   | { kind: 'idle' }
@@ -17,8 +18,11 @@ type Status =
 export function SignInForm() {
   const router = useRouter();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [twoFactorCode, setTwoFactorCode] = useState('');
   const [role, setRole] = useState<Role>('investor');
-  const [mode, setMode] = useState<Mode>('direct');
+  const [mode, setMode] = useState<Mode>('sign-in');
+  const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
 
   async function onSubmit(e: React.FormEvent) {
@@ -26,20 +30,26 @@ export function SignInForm() {
     if (status.kind === 'submitting') return;
     setStatus({ kind: 'submitting' });
     try {
-      if (mode === 'direct') {
-        const res = await fetch('/api/auth/sign-in', {
+      if (mode === 'register') {
+        const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, role }),
+          body: JSON.stringify({ email, password, role }),
         });
-        const body = (await res.json()) as { ok?: boolean; redirect?: string; error?: string };
+        const body = (await res.json()) as { ok?: boolean; devLink?: string; error?: string };
         if (!res.ok || !body.ok) {
           setStatus({ kind: 'error', message: body.error ?? `Request failed (${res.status})` });
           return;
         }
-        router.push(body.redirect ?? '/dashboard');
-        router.refresh();
-      } else {
+        setStatus({
+          kind: 'success',
+          message: 'Check your email to verify the account and finish signing in.',
+          devLink: body.devLink,
+        });
+        return;
+      }
+
+      if (mode === 'magic-link') {
         const res = await fetch('/api/auth/magic-link', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -52,11 +62,34 @@ export function SignInForm() {
         }
         setStatus({
           kind: 'success',
-          message:
-            'Check your email for a sign-in link. The link expires in 15 minutes and works once.',
+          message: 'Check your email for a sign-in link. The link expires in 15 minutes.',
           devLink: body.devLink,
         });
+        return;
       }
+
+      const res = await fetch('/api/auth/sign-in', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, twoFactorCode }),
+      });
+      const body = (await res.json()) as {
+        ok?: boolean;
+        redirect?: string;
+        requiresTwoFactor?: boolean;
+        error?: string;
+      };
+      if (body.requiresTwoFactor) {
+        setNeedsTwoFactor(true);
+        setStatus({ kind: 'idle' });
+        return;
+      }
+      if (!res.ok || !body.ok) {
+        setStatus({ kind: 'error', message: body.error ?? `Request failed (${res.status})` });
+        return;
+      }
+      router.push(body.redirect ?? '/dashboard');
+      router.refresh();
     } catch (err) {
       setStatus({
         kind: 'error',
@@ -65,17 +98,42 @@ export function SignInForm() {
     }
   }
 
+  const usesPassword = mode === 'sign-in' || mode === 'register';
+  const usesRole = mode === 'register' || mode === 'magic-link';
+
+  function selectMode(next: Mode) {
+    setMode(next);
+    setNeedsTwoFactor(false);
+    setTwoFactorCode('');
+    setStatus({ kind: 'idle' });
+  }
+
   return (
     <form onSubmit={onSubmit} noValidate>
-      <div className="flex items-center gap-1 mb-3 text-xs">
-        <RolePill active={role === 'investor'} onClick={() => setRole('investor')}>
-          I&apos;m an investor
-        </RolePill>
-        <RolePill active={role === 'trader'} onClick={() => setRole('trader')}>
-          I&apos;m a trader
-        </RolePill>
+      <div className="mb-5 grid grid-cols-3 rounded-md border border-line bg-canvas-alt p-1 text-xs">
+        <ModeButton active={mode === 'sign-in'} onClick={() => selectMode('sign-in')}>
+          Sign in
+        </ModeButton>
+        <ModeButton active={mode === 'register'} onClick={() => selectMode('register')}>
+          Create account
+        </ModeButton>
+        <ModeButton active={mode === 'magic-link'} onClick={() => selectMode('magic-link')}>
+          Magic link
+        </ModeButton>
       </div>
-      <label className="text-sm font-medium block mb-1" htmlFor="email">
+
+      {usesRole && (
+        <div className="mb-3 flex items-center gap-1 text-xs">
+          <RolePill active={role === 'investor'} onClick={() => setRole('investor')}>
+            Investor
+          </RolePill>
+          <RolePill active={role === 'trader'} onClick={() => setRole('trader')}>
+            Trader
+          </RolePill>
+        </div>
+      )}
+
+      <label className="mb-1 block text-sm font-medium" htmlFor="email">
         Email
       </label>
       <Input
@@ -88,31 +146,72 @@ export function SignInForm() {
         onChange={(e) => setEmail(e.target.value)}
         disabled={status.kind === 'submitting'}
       />
+
+      {usesPassword && (
+        <>
+          <label className="mb-1 mt-4 block text-sm font-medium" htmlFor="password">
+            Password
+          </label>
+          <Input
+            id="password"
+            type="password"
+            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+            required
+            minLength={12}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={status.kind === 'submitting'}
+          />
+        </>
+      )}
+
+      {mode === 'sign-in' && needsTwoFactor && (
+        <>
+          <label className="mb-1 mt-4 block text-sm font-medium" htmlFor="twoFactorCode">
+            Authenticator code
+          </label>
+          <Input
+            id="twoFactorCode"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            required
+            placeholder="123456"
+            value={twoFactorCode}
+            onChange={(e) => setTwoFactorCode(e.target.value)}
+            disabled={status.kind === 'submitting'}
+          />
+        </>
+      )}
+
       <Button
         type="submit"
         size="lg"
-        className="w-full mt-4"
-        disabled={status.kind === 'submitting' || !email}
+        className="mt-4 w-full"
+        disabled={
+          status.kind === 'submitting' ||
+          !email ||
+          (usesPassword && password.length === 0) ||
+          (mode === 'sign-in' && needsTwoFactor && twoFactorCode.length === 0)
+        }
       >
+        {mode === 'register' ? (
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
+        ) : mode === 'magic-link' ? (
+          <Mail className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <LogIn className="h-4 w-4" aria-hidden="true" />
+        )}
         {status.kind === 'submitting'
-          ? mode === 'magic-link'
-            ? 'Sending link…'
-            : 'Signing in…'
-          : mode === 'magic-link'
-            ? 'Email me a sign-in link'
-            : 'Continue'}
+          ? 'Working...'
+          : mode === 'register'
+            ? 'Create account'
+            : mode === 'magic-link'
+              ? 'Email me a link'
+              : needsTwoFactor
+                ? 'Verify code'
+                : 'Sign in'}
       </Button>
-      <div className="mt-3 text-xs text-ink-subtle flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setMode((m) => (m === 'direct' ? 'magic-link' : 'direct'))}
-          className="text-ink-muted hover:text-ink underline underline-offset-4 decoration-line"
-        >
-          {mode === 'direct'
-            ? 'Prefer a magic link instead?'
-            : 'Use direct sign-in (pre-launch only)'}
-        </button>
-      </div>
+
       {status.kind === 'error' && (
         <p className="mt-3 text-sm text-danger" aria-live="polite">
           {status.message}
@@ -126,9 +225,9 @@ export function SignInForm() {
               Dev shortcut:{' '}
               <a
                 href={status.devLink}
-                className="text-accent underline underline-offset-4 break-all"
+                className="break-all text-accent underline underline-offset-4"
               >
-                click the link
+                open verification link
               </a>
               .
             </p>
@@ -136,6 +235,29 @@ export function SignInForm() {
         </div>
       )}
     </form>
+  );
+}
+
+function ModeButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        'rounded px-2 py-2 text-center transition-colors ' +
+        (active ? 'bg-canvas text-ink shadow-sm' : 'text-ink-subtle hover:text-ink')
+      }
+    >
+      {children}
+    </button>
   );
 }
 
@@ -153,7 +275,7 @@ function RolePill({
       type="button"
       onClick={onClick}
       className={
-        'px-2 py-1 -mb-px border-b transition-colors ' +
+        'border-b px-2 py-1 transition-colors ' +
         (active
           ? 'border-ink text-ink'
           : 'border-transparent text-ink-subtle hover:text-ink-muted')

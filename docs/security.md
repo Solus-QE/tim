@@ -38,16 +38,26 @@ strict-origin-when-cross-origin`. `poweredByHeader: false`.
 Custom, no external provider — full mechanism in `docs/architecture.md`
 (Auth & sessions). Security-relevant properties:
 
-- **Session cookie** (`apps/web/src/lib/auth.ts`): HMAC-SHA256 signed,
-  `__Host-` prefix in prod, 30-day absolute expiry enforced server-side,
-  timing-safe compare, cuid-bounded `userId`, future-issue rejection,
-  `httpOnly` + `sameSite=lax` + `Secure` in prod.
+- **Session cookie + DB session** (`apps/web/src/lib/auth.ts`):
+  HMAC-SHA256 signed cookie envelope, `__Host-` prefix in prod,
+  `httpOnly` + `sameSite=lax` + `Secure` in prod. The cookie carries a
+  session id plus a random secret; Postgres stores only SHA-256(secret) in
+  `user_sessions`, with absolute expiry and `revokedAt` for immediate logout
+  / credential-change revocation.
+- **Passwords** (`apps/web/src/lib/password.ts`): scrypt hashes with per-user
+  random salt, 12-character minimum, 128-character max, generic login failure
+  messages, and dummy hash work for missing users / unset passwords to reduce
+  timing signal.
+- **TOTP 2FA** (`apps/web/src/lib/totp.ts`): authenticator-app TOTP (RFC 6238
+  shape, SHA-1/30s/6 digits), secrets encrypted with AES-256-GCM under an
+  `AUTH_SECRET`-derived key, replay blocked by `lastUsedCounter`.
 - **Magic link** (`apps/web/src/lib/magic-link.ts`): HMAC-signed, 15-min TTL,
   future-issue rejection, single-use via the `magic_link_consumed` table
   (`SHA-256(signature)` unique key, no full bearer token stored). Delivery
   never logs the link in prod. Link anchored to
   `NEXT_PUBLIC_APP_URL`, not the request Host header (defends against Host
-  header injection redirecting magic links to an attacker origin).
+  header injection redirecting magic links to an attacker origin). Magic links
+  now serve email verification and recovery, not the only auth factor.
 - **Direct (non-magic-link) sign-in** is off in prod unless
   `ALLOW_DIRECT_SIGNIN=1` (`directSignInAllowed`). A test pins the regression.
 
@@ -91,6 +101,9 @@ Custom, no external provider — full mechanism in `docs/architecture.md`
 - **Magic-link redemptions write `magic_link_consumed`** atomically with user
   upsert, so a replayed email link fails across restarts and horizontally
   scaled web instances.
+- **Sessions write `user_sessions`** and store only a session-secret hash; the
+  cookie secret is never persisted in plaintext. Password/2FA changes revoke
+  other sessions.
 - **Error boundary** `apps/web/src/app/error.tsx` hides stack traces; shows a
   digest for support correlation.
 
