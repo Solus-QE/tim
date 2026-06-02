@@ -4,6 +4,7 @@ import { requireSession } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
+import { mirrorRatio, seedMirrorFills } from '@/lib/paper-mirror';
 
 const Body = z.object({
   traderSlug: z.string().min(1).max(80).regex(/^[a-z0-9-]+$/, 'Invalid trader slug'),
@@ -52,14 +53,51 @@ export async function POST(req: Request) {
     );
   }
 
-  await prisma.paperAccount.create({
-    data: {
-      userId: user.id,
-      traderId: trader.id,
-      kind: 'investor',
-      startingEquityUsd: amountUsd,
-      status: 'active',
-    },
+  // A mirror is exactly proportional to the desk from inception. If the desk
+  // already has fills (the trader traded before this investor joined), seed the
+  // new mirror with the desk's history scaled by the ratio so its ledger equals
+  // `desk x ratio`. That keeps the engine's proportional fills correct going
+  // forward and makes every number derived in lib/paper.ts reconcile. A flat
+  // desk (or no desk yet) seeds nothing — the common case is unchanged.
+  const desk = await prisma.paperAccount.findFirst({
+    where: { traderId: trader.id, kind: 'trader' },
+    select: { id: true, startingEquityUsd: true },
+  });
+  const deskFills = desk
+    ? await prisma.paperFill.findMany({
+        where: { accountId: desk.id },
+        orderBy: [{ filledAt: 'asc' }, { createdAt: 'asc' }],
+        select: {
+          id: true,
+          symbol: true,
+          side: true,
+          qty: true,
+          price: true,
+          realizedPnlUsd: true,
+          filledAt: true,
+          source: true,
+        },
+      })
+    : [];
+  const seeds = desk
+    ? seedMirrorFills(deskFills, mirrorRatio(amountUsd, desk.startingEquityUsd))
+    : [];
+
+  await prisma.$transaction(async (tx) => {
+    const account = await tx.paperAccount.create({
+      data: {
+        userId: user.id,
+        traderId: trader.id,
+        kind: 'investor',
+        startingEquityUsd: amountUsd,
+        status: 'active',
+      },
+    });
+    if (seeds.length > 0) {
+      await tx.paperFill.createMany({
+        data: seeds.map((s) => ({ accountId: account.id, ...s })),
+      });
+    }
   });
 
   return NextResponse.json(

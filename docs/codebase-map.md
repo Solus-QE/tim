@@ -137,6 +137,7 @@ DB-touching route paths are only exercised by running the app live.
 | `db.ts` | Re-exports the Prisma singleton from `@tim/db`. |
 | `traders.ts`, `derived-metrics.ts` | Trader queries + client-side metric helpers. |
 | `paper.ts` | `derivePaperAccount()` (display-only positions/cash/equity/PnL from a paper fill ledger, FIFO, marked at last fill price) + `derivePaperEquityCurve()` (per-fill equity time series for the chart). Never persisted. |
+| `paper-mirror.ts` | Money-safe (`Prisma.Decimal`) scaling of a desk's fill history into a new investor mirror. `mirrorRatio()` + `seedMirrorFills()`; used by `/api/paper/invest` to seed a mid-stream mirror with `desk x ratio` so it stays exactly proportional from inception. Quantization matches engine `sim.py`. |
 | `utils.ts` | `cn()` etc. |
 
 ### Components (`src/components/`)

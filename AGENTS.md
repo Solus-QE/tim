@@ -110,7 +110,11 @@ tasks.
   mock/paper only — the `live` backend is refused outright. New tables
   `paper_accounts` (kind=trader desk / kind=investor mirror; the investor
   account *is* the active paper subscription) + `paper_fills` (mirror
-  fills carry `originFillId` back to the desk fill). The compute core is
+  fills carry `originFillId` back to the desk fill). A mirror opened after
+  the desk already holds positions is seeded with the desk's prior fills
+  scaled by the ratio (`apps/web/src/lib/paper-mirror.ts`), so the mirror
+  ledger stays exactly `desk x ratio` from inception and the derived
+  numbers reconcile. The compute core is
   `apps/engine/engine/paper/sim.py`; surfaces live under
   `apps/web/src/app/dashboard/paper/`. Phase 2 (real Alpaca paper order
   placement on the `paper` backend) and Phase 3 (per-account equity-curve

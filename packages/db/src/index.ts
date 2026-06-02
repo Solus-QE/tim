@@ -1,4 +1,8 @@
 export * from './client';
+// `Prisma` is re-exported as a value (not type-only) so server code can use
+// runtime members like `Prisma.Decimal` for money-safe arithmetic. Type-only
+// consumers (`import type { Prisma }`) are unaffected.
+export { Prisma } from '@prisma/client';
 export type {
   User,
   UserRole,
@@ -16,5 +20,4 @@ export type {
   LetterOfIntent,
   EmailSubscription,
   WaitlistPersona,
-  Prisma,
 } from '@prisma/client';
