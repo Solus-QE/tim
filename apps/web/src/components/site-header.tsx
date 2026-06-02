@@ -20,6 +20,7 @@ export async function SiteHeader() {
           {session ? (
             <>
               <NavLink href="/dashboard">Dashboard</NavLink>
+              <NavLink href="/dashboard/paper">Paper</NavLink>
               <NavLink href="/dashboard/security">Security</NavLink>
               {session.user.role === 'admin' && (
                 <>

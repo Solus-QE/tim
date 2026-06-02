@@ -48,6 +48,7 @@ model User {
   investorProfile InvestorProfile?
   sessions        UserSession[]
   totpCredential  TotpCredential?
+  paperAccounts   PaperAccount[]
 
   @@map("users")
 }
@@ -144,6 +145,7 @@ model TraderProfile {
   watchlistItems       WatchlistItem[]
   strategyDna          StrategyDNA?
   stressReports        StressReport[]
+  paperAccounts        PaperAccount[]
 
   @@index([status])
   @@map("trader_profiles")
@@ -423,6 +425,96 @@ model LetterOfIntent {
   createdAt          DateTime  @default(now()) @db.Timestamptz(6)
 
   @@map("letters_of_intent")
+}
+
+// -----------------------------------------------------------------------------
+// Paper-trading simulation (Phase 1)
+//
+// A clearly-labeled PAPER simulation of the post-license managed-SMA mechanic:
+// a trader places paper orders on their own desk and each subscribed investor's
+// mirror account receives proportionally-scaled fills. NO REAL MONEY MOVES.
+// Order placement is mock/paper only; the `live` Alpaca backend never places
+// orders. Positions, cash, equity, and PnL are DERIVED from the PaperFill
+// ledger — only starting equity is stored.
+// -----------------------------------------------------------------------------
+
+enum PaperAccountKind {
+  /// The trader's own desk, where they place paper orders.
+  trader
+  /// An investor's mirror account that receives scaled copies of the trader's fills.
+  investor
+}
+
+enum PaperAccountStatus {
+  active
+  paused
+  closed
+}
+
+enum PaperFillSource {
+  /// Deterministic in-engine simulated fill (default; zero external setup).
+  mock
+  /// A real Alpaca *paper* order fill (paper backend only; never live).
+  paper
+}
+
+/// A simulated paper-trading account. PAPER ONLY — no real money. Two kinds:
+/// a trader desk (kind=trader, traderId = their own profile) where orders are
+/// placed, and an investor mirror (kind=investor, traderId = the mirrored
+/// trader) that receives scaled fills. An investor mirror account *is* the
+/// active paper subscription: its startingEquityUsd is the paper allocation,
+/// and the mirror ratio is investorStartingEquity / traderStartingEquity.
+model PaperAccount {
+  id                String             @id @default(cuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The strategy this account trades: a trader desk references the owner's own
+  /// trader profile; an investor mirror references the trader being mirrored.
+  traderId          String
+  trader            TraderProfile      @relation(fields: [traderId], references: [id], onDelete: Cascade)
+  kind              PaperAccountKind
+  /// Trader desks start at the $100K notional the mirror math assumes; investor
+  /// mirrors start at their paper allocation.
+  startingEquityUsd Decimal            @default(100000) @db.Decimal(20, 2)
+  status            PaperAccountStatus @default(active)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(6)
+
+  fills PaperFill[]
+
+  @@unique([userId, traderId, kind])
+  @@index([traderId, kind, status])
+  @@map("paper_accounts")
+}
+
+/// One simulated fill in a PaperAccount's ledger. A trader's own desk fills have
+/// originFillId = null; each investor mirror fill points back at the trader fill
+/// it was scaled from. Positions, cash, and realized PnL are a pure function of
+/// this ledger. PAPER ONLY.
+model PaperFill {
+  id             String          @id @default(cuid())
+  accountId      String
+  account        PaperAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  symbol         String
+  side           TradeSide
+  /// Filled quantity (scaled by the mirror ratio for investor accounts).
+  qty            Decimal         @db.Decimal(20, 8)
+  /// Fill price (Phase 1 models no slippage, so == the trader's fill price).
+  price          Decimal         @db.Decimal(20, 8)
+  filledAt       DateTime        @db.Timestamptz(6)
+  source         PaperFillSource @default(mock)
+  /// For an investor mirror fill, the trader desk fill it was scaled from.
+  /// Null on the trader's own fills. Self-relation.
+  originFillId   String?
+  originFill     PaperFill?      @relation("MirrorOrigin", fields: [originFillId], references: [id], onDelete: SetNull)
+  mirrorFills    PaperFill[]     @relation("MirrorOrigin")
+  /// Realized PnL booked by this fill (sells only; FIFO at fill time), USD.
+  realizedPnlUsd Decimal         @default(0) @db.Decimal(20, 2)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+
+  @@index([accountId, filledAt])
+  @@index([originFillId])
+  @@map("paper_fills")
 }
 
 // -----------------------------------------------------------------------------

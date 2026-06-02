@@ -34,7 +34,31 @@ const TIMEOUTS_MS = {
   stressResilience: 15_000, // two sims (baseline + adversarial) per call
   stressMisc: 5_000,
   alpacaImport: 20_000, // Alpaca activities pagination
+  paperOrder: 8_000, // fill + mirror compute over the ledger
 } as const;
+
+/** Engine returned a non-2xx with a `detail`. Lets BFF routes surface a 4xx
+ *  (e.g. oversell) to the user while mapping 5xx to a generic 502. */
+export class EngineHttpError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly detail: string,
+  ) {
+    super(detail);
+    this.name = 'EngineHttpError';
+  }
+}
+
+async function engineErrorFrom(res: Response, label: string): Promise<EngineHttpError> {
+  let detail = `${label} failed (${res.status})`;
+  try {
+    const body = (await res.json()) as { detail?: unknown };
+    if (typeof body.detail === 'string' && body.detail) detail = body.detail;
+  } catch {
+    /* non-JSON body; keep the generic detail */
+  }
+  return new EngineHttpError(res.status, detail);
+}
 
 /**
  * fetch() wrapper that aborts after `timeoutMs` and surfaces a clear error.
@@ -583,4 +607,63 @@ export async function importFromAlpaca(opts: {
     throw new Error(`engine alpaca import failed: ${res.status} ${await res.text()}`);
   }
   return (await res.json()) as AlpacaImportResponse;
+}
+
+// ----- Paper trading (Phase 1) ---------------------------------------------
+
+export type PaperFillOut = {
+  account_id: string;
+  symbol: string;
+  side: 'buy' | 'sell';
+  qty: string;
+  price: string;
+  realized_pnl_usd: string;
+};
+
+export type PaperOrderResponse = {
+  trader_slug: string;
+  symbol: string;
+  side: 'buy' | 'sell';
+  fill_price: string;
+  source: 'mock' | 'paper';
+  trader_fill: PaperFillOut;
+  mirror_fills: PaperFillOut[];
+  mirror_count: number;
+};
+
+/**
+ * Fill a trader's PAPER order and scale it into every active investor mirror.
+ *
+ * PAPER ONLY: the engine refuses this on the `live` backend. The result is pure
+ * compute — the caller (a BFF route) persists the returned fills. Requires the
+ * engine shared secret, so this is server-side only. Throws `EngineHttpError`
+ * on a 4xx (e.g. oversell) so the route can surface the message.
+ */
+export async function placePaperOrder(opts: {
+  traderSlug: string;
+  symbol: string;
+  side: 'buy' | 'sell';
+  qty: string;
+}): Promise<PaperOrderResponse> {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/paper/order`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${ENGINE_SECRET}`,
+    },
+    body: JSON.stringify({
+      trader_slug: opts.traderSlug,
+      symbol: opts.symbol,
+      side: opts.side,
+      qty: opts.qty,
+    }),
+    cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.paperOrder,
+    label: 'engine paper order',
+  });
+  if (!res.ok) {
+    throw await engineErrorFrom(res, 'engine paper order');
+  }
+  return (await res.json()) as PaperOrderResponse;
 }

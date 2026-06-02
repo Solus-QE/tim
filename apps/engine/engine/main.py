@@ -17,7 +17,7 @@ from starlette.responses import JSONResponse
 
 from engine import __version__
 from engine.config import get_settings
-from engine.routes import alpaca, chain, health, mirror, stress, verification
+from engine.routes import alpaca, chain, health, mirror, paper, stress, verification
 
 # Upper bound on the JSON body the engine will accept. The chain-build path
 # can legitimately receive a few MB (thousands of trades * ~200 bytes each),
@@ -115,6 +115,7 @@ def create_app() -> FastAPI:
     app.include_router(mirror.router)
     app.include_router(alpaca.router)
     app.include_router(stress.router)
+    app.include_router(paper.router)
 
     return app
 

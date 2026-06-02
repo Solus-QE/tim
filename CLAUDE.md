@@ -53,8 +53,9 @@ Then if you're touching code:
    side-by-side mirror dashboard (Phase 3 centerpiece).
 
 There are also workflow skills in `.claude/skills/` (add-api-route,
-change-db-schema, add-stress-regime, verify-engine-page) that auto-surface
-for those tasks.
+add-engine-route, change-db-schema, add-stress-regime, add-investor-persona,
+work-on-auth, seed-demo-data, verify-engine-page) that auto-surface for those
+tasks.
 
 ## What's already built (do not rebuild)
 
@@ -96,6 +97,23 @@ for those tasks.
   dollars — a pure linear scaling, since mirroring is exactly
   proportional). Both reuse the cached `stress_reports`; the
   run/compare cache+persist path is shared via `_get_or_run_report`.
+- Paper-trading simulation (Phase 1): a clearly-labeled **PAPER** mirror
+  of the post-license managed-SMA mechanic. A trader places paper orders
+  on their desk (`/dashboard/paper`); every investor who opens a paper
+  mirror account (the "Mirror in paper" CTA on `/t/[slug]`) receives
+  proportionally-scaled fills. Engine `POST /paper/order` fills at a
+  deterministic simulated mark (`mock` backend, zero setup) or a real
+  Alpaca *paper* order, and scales the fill into each active mirror by the
+  same ratio as the replay; web owns the writes and persists the fill
+  ledger. Positions/cash/equity/PnL are **derived** from the ledger
+  (`apps/web/src/lib/paper.ts`), never stored. Order placement is
+  mock/paper only — the `live` backend is refused outright. New tables
+  `paper_accounts` (kind=trader desk / kind=investor mirror; the investor
+  account *is* the active paper subscription) + `paper_fills` (mirror
+  fills carry `originFillId` back to the desk fill). The compute core is
+  `apps/engine/engine/paper/sim.py`; surfaces live under
+  `apps/web/src/app/dashboard/paper/`. Real Alpaca paper order placement
+  (Phase 2) and equity-curve polish (Phase 3) are the follow-ons.
 
 ## Conventions to follow
 

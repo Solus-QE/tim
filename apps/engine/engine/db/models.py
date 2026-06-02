@@ -82,6 +82,22 @@ class WaitlistPersona(enum.StrEnum):
     BOTH = "both"
 
 
+class PaperAccountKind(enum.StrEnum):
+    TRADER = "trader"
+    INVESTOR = "investor"
+
+
+class PaperAccountStatus(enum.StrEnum):
+    ACTIVE = "active"
+    PAUSED = "paused"
+    CLOSED = "closed"
+
+
+class PaperFillSource(enum.StrEnum):
+    MOCK = "mock"
+    PAPER = "paper"
+
+
 def _pg_enum(py_enum: type[enum.Enum], name: str) -> PgEnum:
     """Helper to bind a Python Enum to a Postgres enum type that Prisma
     has already created. We pass `create_type=False` so SQLAlchemy never
@@ -458,3 +474,86 @@ class StressReportRow(Base):
     generated_at: Mapped[datetime] = mapped_column(
         "generatedAt", DateTime(timezone=True), nullable=False
     )
+
+
+# ---- Paper-trading simulation (Phase 1) -----------------------------------
+# PAPER ONLY. A trader desk (kind=trader) places orders; investor mirror
+# accounts (kind=investor) receive proportionally-scaled fills. Positions,
+# cash, equity, and PnL are derived from the PaperFillRow ledger.
+
+
+class PaperAccountRow(Base):
+    """A simulated paper-trading account. Mirror of `paper_accounts`.
+
+    kind=trader is the trader's own desk; kind=investor is an investor mirror
+    whose starting_equity_usd is the paper allocation. The mirror ratio is
+    investor.starting_equity_usd / trader.starting_equity_usd.
+    """
+
+    __tablename__ = "paper_accounts"
+    __table_args__ = (
+        UniqueConstraint("userId", "traderId", "kind", name="paper_accounts_unique"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        "userId", ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    trader_id: Mapped[str] = mapped_column(
+        "traderId", ForeignKey("trader_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[PaperAccountKind] = mapped_column(
+        _pg_enum(PaperAccountKind, "PaperAccountKind"), nullable=False
+    )
+    starting_equity_usd: Mapped[Decimal] = mapped_column(
+        "startingEquityUsd", Numeric(20, 2), nullable=False
+    )
+    status: Mapped[PaperAccountStatus] = mapped_column(
+        _pg_enum(PaperAccountStatus, "PaperAccountStatus"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt", DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        "updatedAt", DateTime(timezone=True), nullable=False
+    )
+
+    fills: Mapped[list[PaperFillRow]] = relationship(
+        back_populates="account", cascade="all, delete-orphan"
+    )
+
+
+class PaperFillRow(Base):
+    """One simulated fill in a paper account's ledger. Mirror of `paper_fills`.
+
+    Investor mirror fills carry origin_fill_id back to the trader desk fill they
+    were scaled from; a trader's own fills have origin_fill_id = None.
+    """
+
+    __tablename__ = "paper_fills"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        "accountId", ForeignKey("paper_accounts.id", ondelete="CASCADE"), nullable=False
+    )
+    symbol: Mapped[str] = mapped_column(String, nullable=False)
+    side: Mapped[TradeSideDb] = mapped_column(_pg_enum(TradeSideDb, "TradeSide"), nullable=False)
+    qty: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    price: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    filled_at: Mapped[datetime] = mapped_column(
+        "filledAt", DateTime(timezone=True), nullable=False
+    )
+    source: Mapped[PaperFillSource] = mapped_column(
+        _pg_enum(PaperFillSource, "PaperFillSource"), nullable=False
+    )
+    origin_fill_id: Mapped[str | None] = mapped_column(
+        "originFillId", ForeignKey("paper_fills.id", ondelete="SET NULL"), nullable=True
+    )
+    realized_pnl_usd: Mapped[Decimal] = mapped_column(
+        "realizedPnlUsd", Numeric(20, 2), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt", DateTime(timezone=True), nullable=False
+    )
+
+    account: Mapped[PaperAccountRow] = relationship(back_populates="fills")

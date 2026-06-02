@@ -173,6 +173,13 @@ export default async function DashboardPage() {
                         </Button>
                       </div>
                     )}
+                    <div className="pt-2 mt-2 border-t border-ink/5 text-ink-muted">
+                      Or follow a trader&apos;s live paper orders in a{' '}
+                      <Link href="/dashboard/paper" className="text-accent hover:underline">
+                        paper mirror account
+                      </Link>
+                      .
+                    </div>
                   </div>
                 ) : (
                   <Button asChild size="sm">
@@ -485,6 +492,13 @@ function TraderSummary({
           </div>
         </div>
       )}
+      <p className="text-xs text-ink-muted">
+        Run a{' '}
+        <Link href="/dashboard/paper" className="text-accent hover:underline">
+          paper desk
+        </Link>{' '}
+        to place simulated orders that mirror into investor paper accounts.
+      </p>
       <ResilienceOptOutToggle initialOptOut={optOut} />
     </div>
   );

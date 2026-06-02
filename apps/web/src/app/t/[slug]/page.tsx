@@ -11,6 +11,7 @@ import { fmtPct, fmtPctUnsigned, fmtRatio, fmtUsd, shortHash } from '@/lib/utils
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { ExpressInterest } from '@/components/express-interest';
+import { PaperInvestButton } from '@/components/paper-invest-button';
 import { WatchButton } from '@/components/watch-button';
 import { DemoSeedBanner } from '@/components/demo-seed-banner';
 import { getSession } from '@/lib/auth';
@@ -71,7 +72,15 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
     loiId: string | null;
   } | null = null;
   let isWatching = false;
+  let hasPaperMirror = false;
   if (session) {
+    const paperMirror = await prisma.paperAccount.findUnique({
+      where: {
+        userId_traderId_kind: { userId: session.user.id, traderId: trader.id, kind: 'investor' },
+      },
+      select: { id: true },
+    });
+    hasPaperMirror = !!paperMirror;
     myInvestor = await prisma.investorProfile.findUnique({
       where: { userId: session.user.id },
     });
@@ -238,6 +247,12 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 existingNotes={myIntent?.notes ?? null}
                 existingStatus={myIntent?.status ?? null}
                 existingLoiId={myIntent?.loiId ?? null}
+              />
+              <PaperInvestButton
+                traderSlug={slug}
+                traderName={trader.displayName}
+                isSignedIn={!!session}
+                alreadyInvested={hasPaperMirror}
               />
             </div>
             <div className="border-l border-line pl-5">

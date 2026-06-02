@@ -17,7 +17,7 @@ Last updated: 2026-06-01.
 | `infra/` | `docker-compose.yml` — local Postgres 16. |
 | `scripts/` | `setup.mjs` (the `pnpm setup` one-shot). |
 | `docs/` | This map, architecture, security, stress-lab, regulatory, competitive, yc-pitch, alpaca-setup. |
-| `.claude/skills/` | Workflow skills (add-api-route, change-db-schema, add-stress-regime, verify-engine-page). |
+| `.claude/skills/` | Workflow skills (add-api-route, add-engine-route, change-db-schema, add-stress-regime, add-investor-persona, work-on-auth, seed-demo-data, verify-engine-page). |
 | `.env` (untracked) | Shared by web + engine. `.env.example` documents every var. |
 
 ## packages/db
@@ -45,6 +45,7 @@ Last updated: 2026-06-01.
 | `engine/stress/adversary.py` | `assess_resilience(dna, path)` → `ResilienceResult`; baseline vs adversarial run + the resilience score. `DEFAULT_ADVERSARY` (8 bps/fill, 3× stops). |
 | `engine/stress/personas.py` | Investor Persona Lens — 4 deterministic archetypes reading a `StressResult`. |
 | `engine/alpaca/client.py` | `MockAlpacaClient` (default, no creds) + `AlpacaHTTPClient` (httpx, paper/live Trading API, read-only). |
+| `engine/paper/sim.py` | Paper-trading compute (PAPER ONLY): `compute_order()` fills a desk order at a deterministic `mark_price()` and scales it into each mirror by `allocation/desk` ratio; FIFO realized PnL; `OversellError`. Pure, no DB. |
 | `engine/db/models.py` | **SQLAlchemy mirror** of `schema.prisma`. Hand-kept in sync. |
 | `engine/db/session.py` | `get_session()` context manager (the single committer). |
 | `engine/tools/seed_mock_trader.py` | `pnpm seed:trader` — seeds demo traders + chain + anchor. |
@@ -59,6 +60,7 @@ Last updated: 2026-06-01.
 | `mirror.py` | `GET /mirror/{slug}` | public, read-only |
 | `alpaca.py` | `POST /alpaca/import` | shared secret |
 | `stress.py` | `GET /stress/regimes`, `POST /stress/{run,compare,custom,resilience,interview}` | public, rate-limited |
+| `paper.py` | `POST /paper/order` (PAPER ONLY; refused on `live` backend) | shared secret |
 | `_auth.py` | `require_engine_secret()` — constant-time `Bearer` check | (helper) |
 | `_rate_limit.py` | `rate_limit(request, bucket=, limit=, window_s=)` | (helper) |
 
@@ -72,7 +74,8 @@ Last updated: 2026-06-01.
 `test_anchor.py`, `test_performance.py`, `test_mirror.py`,
 `test_alpaca_client.py`, `test_chain_route.py`, `test_personas.py`,
 `test_stress_compare.py`, `test_stress_custom.py`, `test_adversary.py`, `test_config_guards.py`
-(prod secret fail-fast), `test_route_security.py`. The engine CI job runs
+(prod secret fail-fast), `test_route_security.py`, `test_paper_sim.py` (paper
+fill + mirror-scaling + FIFO + oversell). The engine CI job runs
 **without Postgres**, so the
 DB-touching route paths are only exercised by running the app live.
 
@@ -91,7 +94,8 @@ DB-touching route paths are only exercised by running the app live.
 | `/t/[slug]/stress/compare` | `t/[slug]/stress/compare/page.tsx` | Multi-regime overlay + ranked matrix. |
 | `/verify/[slug]` | `verify/[slug]/page.tsx` | Independent chain re-verification view. |
 | `/dashboard` | `dashboard/page.tsx` | Signed-in home. |
-| `/dashboard/mirror[/...]` | `dashboard/mirror/…` | Mirror simulation dashboards. |
+| `/dashboard/mirror[/...]` | `dashboard/mirror/…` | Mirror simulation dashboards (historical replay). |
+| `/dashboard/paper[/...]` | `dashboard/paper/…` | **Paper-trading** hub (trader desk: place orders + positions/fills) and per-trader investor mirror account (`[traderSlug]`). PAPER ONLY. |
 | `/dashboard/{trader,investor}/onboarding` | `dashboard/*/onboarding/page.tsx` | Onboarding flows. |
 | `/admin/…` | `admin/{traders,investors,subscriptions}/…` | Admin queue + management (guarded by `requireAdmin`). |
 | `/sign-in`, `/sign-in/verify` | `sign-in/…` | Email/password, registration, magic-link verification/recovery. |
@@ -109,6 +113,7 @@ DB-touching route paths are only exercised by running the app live.
 | `trader/onboard`, `trader/alpaca-preview` | Trader onboarding (Alpaca-only; server re-fetch). |
 | `investor` | Investor profile upsert. |
 | `intent`, `intent/activate`, `intent/withdraw`, `intent/loi` | Allocation intents + LOI lifecycle. |
+| `paper/order`, `paper/invest` | Paper-trading: place a desk order (engine fills + mirrors; web persists the ledger); open an investor paper mirror account. PAPER ONLY. |
 | `watchlist` | Investor watchlist toggle. |
 | `subscribe` | Waitlist email capture. |
 | `verify/[slug]` | Web proxy to engine verify. |
@@ -131,6 +136,7 @@ DB-touching route paths are only exercised by running the app live.
 | `engine.ts` | **The only engine client.** Typed wrappers + per-call timeouts + shared-secret header. |
 | `db.ts` | Re-exports the Prisma singleton from `@tim/db`. |
 | `traders.ts`, `derived-metrics.ts` | Trader queries + client-side metric helpers. |
+| `paper.ts` | `derivePaperAccount()` — display-only positions/cash/equity/PnL derived from a paper fill ledger (FIFO, marked at last fill price). Never persisted. |
 | `utils.ts` | `cn()` etc. |
 
 ### Components (`src/components/`)
@@ -138,6 +144,7 @@ DB-touching route paths are only exercised by running the app live.
 Domain: `trader-card`, `verification-badge`, `performance-chart`,
 `instrument-breakdown`, `mirror-equity-chart`, `stress-chart`,
 `stress-compare-chart`, `investor-overlay`, `custom-regime-builder`, `express-interest`,
+`paper-invest-button`, `paper-order-form`, `paper-account-view`, `paper-sim-banner`,
 `watch-button`, forms (`sign-in-form`, `investor-onboarding-form`,
 `trader-onboarding-form`, `loi-sign-form`, `waitlist-form`,
 `account-security-panel`), chrome
