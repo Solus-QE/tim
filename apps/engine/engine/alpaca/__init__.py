@@ -19,6 +19,8 @@ from .client import (
     AlpacaHTTPClient,
     AlpacaImportedTrade,
     AlpacaImportResult,
+    AlpacaOrderError,
+    AlpacaOrderFill,
     MockAlpacaClient,
     get_alpaca_client,
 )
@@ -30,6 +32,8 @@ __all__ = [
     "AlpacaHTTPClient",
     "AlpacaImportResult",
     "AlpacaImportedTrade",
+    "AlpacaOrderError",
+    "AlpacaOrderFill",
     "MockAlpacaClient",
     "get_alpaca_client",
 ]

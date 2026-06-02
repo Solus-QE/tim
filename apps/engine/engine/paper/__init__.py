@@ -12,6 +12,7 @@ from engine.paper.sim import (
     PaperFillResult,
     PaperOrderResult,
     compute_order,
+    held_qty,
     mark_price,
 )
 
@@ -21,5 +22,6 @@ __all__ = [
     "PaperFillResult",
     "PaperOrderResult",
     "compute_order",
+    "held_qty",
     "mark_price",
 ]

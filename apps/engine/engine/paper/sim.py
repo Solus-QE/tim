@@ -132,6 +132,22 @@ def _held(lots: list[list[Decimal]]) -> Decimal:
     return sum((lot[0] for lot in lots), Decimal("0"))
 
 
+def held_qty(
+    desk_fills: list[tuple[str, str, Decimal, Decimal]], symbol: str
+) -> Decimal:
+    """Open position in ``symbol`` implied by the desk's prior fills (FIFO).
+
+    The route uses this to pre-check oversell *before* placing a real Alpaca
+    paper order, so we never submit a sell to the broker that our own ledger
+    would then reject (which would desync the paper account from the broker).
+    """
+    lots: list[list[Decimal]] = []
+    for fill_symbol, fill_side, fill_qty, fill_price in desk_fills:
+        if fill_symbol == symbol:
+            _apply_fill(lots, fill_side, fill_qty, fill_price)
+    return _held(lots)
+
+
 def compute_order(
     *,
     symbol: str,
@@ -141,6 +157,7 @@ def compute_order(
     desk_starting_equity: Decimal,
     desk_fills: list[tuple[str, str, Decimal, Decimal]],
     mirrors: list[tuple[str, Decimal]],
+    fill_price: Decimal | None = None,
 ) -> PaperOrderResult:
     """Fill one desk order and scale it into every active investor mirror.
 
@@ -148,14 +165,21 @@ def compute_order(
     chronological order; we rebuild FIFO open lots from them. ``mirrors`` is
     ``(account_id, starting_equity)`` for each active investor mirror.
 
+    ``fill_price`` overrides the simulated mark with a real fill price — the
+    paper backend passes the Alpaca paper order's ``filled_avg_price`` here, so
+    the desk fill and every mirror use the broker's actual price. When ``None``
+    (the mock backend) the deterministic :func:`mark_price` is used.
+
     Raises :class:`OversellError` if a sell exceeds the desk's open position.
     """
     open_lots: dict[str, list[list[Decimal]]] = {}
-    for fill_symbol, fill_side, fill_qty, fill_price in desk_fills:
-        _apply_fill(open_lots.setdefault(fill_symbol, []), fill_side, fill_qty, fill_price)
+    for fill_symbol, fill_side, fill_qty, fill_price_prior in desk_fills:
+        _apply_fill(
+            open_lots.setdefault(fill_symbol, []), fill_side, fill_qty, fill_price_prior
+        )
     tick = len(desk_fills)
 
-    price = mark_price(symbol, tick)
+    price = fill_price if fill_price is not None else mark_price(symbol, tick)
     sym_lots = open_lots.setdefault(symbol, [])
     if side == "sell":
         held = _held(sym_lots)

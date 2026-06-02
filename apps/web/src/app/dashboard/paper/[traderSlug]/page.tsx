@@ -13,7 +13,9 @@ import {
   type PaperFillDisplay,
 } from '@/components/paper-account-view';
 import { Button } from '@/components/ui/button';
-import { derivePaperAccount, type LedgerFill } from '@/lib/paper';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PaperEquityChart } from '@/components/paper-equity-chart';
+import { derivePaperAccount, derivePaperEquityCurve, type LedgerFill, type TimedFill } from '@/lib/paper';
 import { fmtUsd } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -73,14 +75,16 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
   });
 
   const startingEquity = Number(account.startingEquityUsd);
-  const ledger: LedgerFill[] = fillRows.map((f) => ({
+  const ledger: TimedFill[] = fillRows.map((f) => ({
     symbol: f.symbol,
     side: f.side,
     qty: Number(f.qty),
     price: Number(f.price),
     realizedPnlUsd: Number(f.realizedPnlUsd),
+    filledAt: f.filledAt.toISOString(),
   }));
-  const snapshot = derivePaperAccount(startingEquity, ledger);
+  const snapshot = derivePaperAccount(startingEquity, ledger as LedgerFill[]);
+  const curve = derivePaperEquityCurve(startingEquity, ledger);
 
   const display: PaperFillDisplay[] = fillRows
     .map((f) => ({
@@ -138,6 +142,25 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
             <PaperSnapshotStats snapshot={snapshot} />
           </div>
         </section>
+
+        {curve.length > 0 && (
+          <section className="border-t border-ink/10">
+            <div className="container-wide py-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Equity curve</CardTitle>
+                  <p className="text-sm text-ink-muted">
+                    Your paper account&apos;s equity after each mirrored fill. The dashed line is
+                    your {fmtUsd(startingEquity)} starting allocation.
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <PaperEquityChart points={curve} baseline={startingEquity} />
+                </CardContent>
+              </Card>
+            </div>
+          </section>
+        )}
 
         <section className="border-t border-ink/10">
           <div className="container-wide py-8">

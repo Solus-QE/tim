@@ -44,7 +44,7 @@ Last updated: 2026-06-01.
 | `engine/stress/simulator.py` | `simulate(dna, path)` → `StressResult`. Calibration constants (alpha decay, slippage, SIM_START_EQUITY). Also `AdversaryProfile` + the `_fill_cost_bps` hook for adversarial resilience. |
 | `engine/stress/adversary.py` | `assess_resilience(dna, path)` → `ResilienceResult`; baseline vs adversarial run + the resilience score. `DEFAULT_ADVERSARY` (8 bps/fill, 3× stops). |
 | `engine/stress/personas.py` | Investor Persona Lens — 4 deterministic archetypes reading a `StressResult`. |
-| `engine/alpaca/client.py` | `MockAlpacaClient` (default, no creds) + `AlpacaHTTPClient` (httpx, paper/live Trading API, read-only). |
+| `engine/alpaca/client.py` | `MockAlpacaClient` (default, no creds) + `AlpacaHTTPClient` (httpx, paper/live Trading API). Import is read-only (GET); the one write is `place_paper_order` — a paper-gated market order (POST /v2/orders + poll) used by the paper-trading sim; refuses on `live`. |
 | `engine/paper/sim.py` | Paper-trading compute (PAPER ONLY): `compute_order()` fills a desk order at a deterministic `mark_price()` and scales it into each mirror by `allocation/desk` ratio; FIFO realized PnL; `OversellError`. Pure, no DB. |
 | `engine/db/models.py` | **SQLAlchemy mirror** of `schema.prisma`. Hand-kept in sync. |
 | `engine/db/session.py` | `get_session()` context manager (the single committer). |
@@ -136,7 +136,7 @@ DB-touching route paths are only exercised by running the app live.
 | `engine.ts` | **The only engine client.** Typed wrappers + per-call timeouts + shared-secret header. |
 | `db.ts` | Re-exports the Prisma singleton from `@tim/db`. |
 | `traders.ts`, `derived-metrics.ts` | Trader queries + client-side metric helpers. |
-| `paper.ts` | `derivePaperAccount()` — display-only positions/cash/equity/PnL derived from a paper fill ledger (FIFO, marked at last fill price). Never persisted. |
+| `paper.ts` | `derivePaperAccount()` (display-only positions/cash/equity/PnL from a paper fill ledger, FIFO, marked at last fill price) + `derivePaperEquityCurve()` (per-fill equity time series for the chart). Never persisted. |
 | `utils.ts` | `cn()` etc. |
 
 ### Components (`src/components/`)
@@ -144,7 +144,8 @@ DB-touching route paths are only exercised by running the app live.
 Domain: `trader-card`, `verification-badge`, `performance-chart`,
 `instrument-breakdown`, `mirror-equity-chart`, `stress-chart`,
 `stress-compare-chart`, `investor-overlay`, `custom-regime-builder`, `express-interest`,
-`paper-invest-button`, `paper-order-form`, `paper-account-view`, `paper-sim-banner`,
+`paper-invest-button`, `paper-order-form`, `paper-account-view`, `paper-equity-chart`,
+`paper-sim-banner`,
 `watch-button`, forms (`sign-in-form`, `investor-onboarding-form`,
 `trader-onboarding-form`, `loi-sign-form`, `waitlist-form`,
 `account-security-panel`), chrome

@@ -14,7 +14,14 @@ import {
 } from '@/components/paper-account-view';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { derivePaperAccount, type LedgerFill } from '@/lib/paper';
+import { PaperEquityChart } from '@/components/paper-equity-chart';
+import {
+  derivePaperAccount,
+  derivePaperEquityCurve,
+  type LedgerFill,
+  type PaperEquityPoint,
+  type TimedFill,
+} from '@/lib/paper';
 import { fmtPct, fmtUsd } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -50,6 +57,15 @@ const toDisplay = (f: FillRow): PaperFillDisplay => ({
   filledAt: f.filledAt.toISOString(),
 });
 
+const toTimed = (f: FillRow): TimedFill => ({
+  symbol: f.symbol,
+  side: f.side,
+  qty: Number(f.qty),
+  price: Number(f.price),
+  realizedPnlUsd: Number(f.realizedPnlUsd),
+  filledAt: f.filledAt.toISOString(),
+});
+
 export default async function PaperDashboardPage() {
   const { user } = await requireSession();
 
@@ -58,6 +74,8 @@ export default async function PaperDashboardPage() {
   // Trader desk (if the user runs one).
   let deskSnapshot = null;
   let deskFillsDisplay: PaperFillDisplay[] = [];
+  let deskCurve: PaperEquityPoint[] = [];
+  let deskStartingEquity = 100000;
   let subscriberCount = 0;
   let subscriberAllocation = 0;
   if (traderProfile) {
@@ -73,11 +91,13 @@ export default async function PaperDashboardPage() {
     subscriberCount = subs.length;
     subscriberAllocation = subs.reduce((s, a) => s + Number(a.startingEquityUsd), 0);
     if (desk) {
+      deskStartingEquity = Number(desk.startingEquityUsd);
       const deskFills = await prisma.paperFill.findMany({
         where: { accountId: desk.id },
         orderBy: [{ filledAt: 'asc' }, { createdAt: 'asc' }],
       });
-      deskSnapshot = derivePaperAccount(Number(desk.startingEquityUsd), deskFills.map(toLedger));
+      deskSnapshot = derivePaperAccount(deskStartingEquity, deskFills.map(toLedger));
+      deskCurve = derivePaperEquityCurve(deskStartingEquity, deskFills.map(toTimed));
       deskFillsDisplay = deskFills.map(toDisplay).reverse();
     }
   }
@@ -183,6 +203,20 @@ export default async function PaperDashboardPage() {
               {deskSnapshot ? (
                 <div className="space-y-6">
                   <PaperSnapshotStats snapshot={deskSnapshot} />
+                  {deskCurve.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Desk equity curve</CardTitle>
+                        <p className="text-sm text-ink-muted">
+                          Desk equity after each fill. The dashed line is the{' '}
+                          {fmtUsd(deskStartingEquity)} paper starting balance.
+                        </p>
+                      </CardHeader>
+                      <CardContent>
+                        <PaperEquityChart points={deskCurve} baseline={deskStartingEquity} />
+                      </CardContent>
+                    </Card>
+                  )}
                   <div>
                     <h3 className="text-lg font-semibold tracking-tight mb-3">Desk positions</h3>
                     <PaperPositionsTable snapshot={deskSnapshot} />

@@ -14,6 +14,7 @@ type LastFill = {
   qty: number;
   price: number;
   mirrorCount: number;
+  source: 'mock' | 'paper';
 };
 
 /**
@@ -53,6 +54,7 @@ export function PaperOrderForm() {
       const body = (await res.json()) as {
         ok?: boolean;
         error?: string;
+        source?: 'mock' | 'paper';
         fill?: { symbol: string; side: Side; qty: string; price: string; realizedPnlUsd: string };
         mirrorCount?: number;
       };
@@ -67,6 +69,7 @@ export function PaperOrderForm() {
         qty: Number(body.fill.qty),
         price: Number(body.fill.price),
         mirrorCount: body.mirrorCount ?? 0,
+        source: body.source ?? 'mock',
       });
       setSubmitting(false);
       router.refresh();
@@ -154,6 +157,7 @@ export function PaperOrderForm() {
           <span className="text-sm text-ink-muted">
             Filled {last.qty.toLocaleString(undefined, { maximumFractionDigits: 4 })}{' '}
             {last.symbol} @ {fmtUsd(last.price, 2)}
+            {last.source === 'paper' ? ' (Alpaca paper)' : ' (simulated)'}
             {last.mirrorCount > 0
               ? ` · mirrored to ${last.mirrorCount} account${last.mirrorCount === 1 ? '' : 's'}`
               : ''}

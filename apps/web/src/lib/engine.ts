@@ -34,7 +34,7 @@ const TIMEOUTS_MS = {
   stressResilience: 15_000, // two sims (baseline + adversarial) per call
   stressMisc: 5_000,
   alpacaImport: 20_000, // Alpaca activities pagination
-  paperOrder: 8_000, // fill + mirror compute over the ledger
+  paperOrder: 20_000, // mock fills instantly; the paper backend polls a real Alpaca order to fill
 } as const;
 
 /** Engine returned a non-2xx with a `detail`. Lets BFF routes surface a 4xx

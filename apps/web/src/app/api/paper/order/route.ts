@@ -114,6 +114,7 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       ok: true,
+      source: result.source,
       fill: {
         symbol,
         side,

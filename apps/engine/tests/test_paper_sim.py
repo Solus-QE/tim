@@ -13,7 +13,7 @@ from decimal import Decimal
 
 import pytest
 
-from engine.paper import OversellError, compute_order, mark_price
+from engine.paper import OversellError, compute_order, held_qty, mark_price
 
 
 def test_mark_price_is_deterministic_and_moves() -> None:
@@ -84,3 +84,54 @@ def test_oversell_is_rejected() -> None:
             desk_fills=[],
             mirrors=[],
         )
+
+
+def test_fill_price_override_replaces_the_simulated_mark() -> None:
+    """The paper backend passes a real Alpaca fill price; it must be used for
+    the desk fill AND every mirror, instead of the deterministic mark."""
+    override = Decimal("123.45")
+    assert override != mark_price("AAPL", 0)  # the override is genuinely different
+    r = compute_order(
+        symbol="AAPL",
+        side="buy",
+        qty=Decimal("100"),
+        desk_account_id="desk",
+        desk_starting_equity=Decimal("100000"),
+        desk_fills=[],
+        mirrors=[("inv1", Decimal("50000"))],
+        fill_price=override,
+    )
+    assert r.fill_price == override
+    assert r.trader_fill.price == override
+    assert r.mirror_fills[0].price == override
+    assert r.mirror_fills[0].qty == Decimal("50.00000000")  # 100 * 0.5
+
+
+def test_fill_price_override_drives_realized_pnl() -> None:
+    """Realized PnL is computed against the supplied fill price, not the mark."""
+    desk_fills = [("AAPL", "buy", Decimal("10"), Decimal("100.00"))]
+    r = compute_order(
+        symbol="AAPL",
+        side="sell",
+        qty=Decimal("10"),
+        desk_account_id="desk",
+        desk_starting_equity=Decimal("100000"),
+        desk_fills=desk_fills,
+        mirrors=[("inv1", Decimal("10000"))],
+        fill_price=Decimal("110.00"),
+    )
+    # 10 * (110 - 100) = 100.00 realized on the desk; mirror scales by 0.1.
+    assert r.trader_fill.realized_pnl_usd == Decimal("100.00")
+    assert r.mirror_fills[0].realized_pnl_usd == Decimal("10.00")
+
+
+def test_held_qty_tracks_fifo_position() -> None:
+    fills = [
+        ("AAPL", "buy", Decimal("100"), Decimal("200")),
+        ("AAPL", "sell", Decimal("40"), Decimal("210")),
+        ("MSFT", "buy", Decimal("10"), Decimal("400")),
+    ]
+    assert held_qty(fills, "AAPL") == Decimal("60")
+    assert held_qty(fills, "MSFT") == Decimal("10")
+    # A symbol the desk never traded has no position.
+    assert held_qty(fills, "TSLA") == Decimal("0")

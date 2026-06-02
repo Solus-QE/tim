@@ -112,8 +112,13 @@ tasks.
   account *is* the active paper subscription) + `paper_fills` (mirror
   fills carry `originFillId` back to the desk fill). The compute core is
   `apps/engine/engine/paper/sim.py`; surfaces live under
-  `apps/web/src/app/dashboard/paper/`. Real Alpaca paper order placement
-  (Phase 2) and equity-curve polish (Phase 3) are the follow-ons.
+  `apps/web/src/app/dashboard/paper/`. Phase 2 (real Alpaca paper order
+  placement on the `paper` backend) and Phase 3 (per-account equity-curve
+  charts on both surfaces) are shipped: on `paper`, `POST /paper/order`
+  submits a real Alpaca paper market order and mirrors its actual fill price;
+  on `mock` it uses the deterministic mark; `live` never places an order.
+  Post-license, per-investor execution moves to the Alpaca Broker API (paper
+  Phase 1–3 mirror investors with scaled copies of the trader's one fill).
 
 ## Conventions to follow
 
@@ -150,8 +155,10 @@ without credentials, deterministic per account, realistic enough for
 demos. Flip to `paper` only after the user has generated Alpaca paper
 API keys (`docs/alpaca-setup.md` — no software to install; Alpaca is a
 hosted REST API). `live` is reserved and never selected pre-license. The
-client is read-only — it only GETs `/v2/account` and account activities,
-never places orders.
+client's *import* path is read-only (GET `/v2/account` + account activities
+only). The one write is `place_paper_order` — a market order on the **paper**
+Trading API used by the paper-trading sim; it refuses on `live`, so `live` is
+always read-only. No order placement on import, no amend/cancel, no Broker API.
 
 ## Dev workflow
 

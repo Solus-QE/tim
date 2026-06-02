@@ -79,6 +79,15 @@ class Settings(BaseSettings):
     alpaca_account: str | None = Field(default=None, alias="ALPACA_ACCOUNT")
     # Per-request timeout (seconds) for any single Alpaca REST call.
     alpaca_timeout_s: float = Field(default=10.0, alias="ALPACA_TIMEOUT_S")
+    # How long to wait for a *paper* market order to fill before giving up
+    # (seconds), and how often to poll the order status. Only used by the paper
+    # order-placement path (POST /v2/orders → poll GET /v2/orders/{id}); during
+    # market hours a market order fills within ~1s, but off-hours it stays
+    # queued, so we bound the wait and surface a clear "did not fill" error.
+    alpaca_order_fill_wait_s: float = Field(default=8.0, alias="ALPACA_ORDER_FILL_WAIT_S")
+    alpaca_order_poll_interval_s: float = Field(
+        default=0.4, alias="ALPACA_ORDER_POLL_INTERVAL_S"
+    )
 
     model_config = SettingsConfigDict(
         env_file=None,  # we use dotenv ourselves above

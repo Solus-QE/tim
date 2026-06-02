@@ -102,3 +102,59 @@ export function derivePaperAccount(
     positions,
   };
 }
+
+export type TimedFill = LedgerFill & { filledAt: string };
+
+export type PaperEquityPoint = {
+  at: string;
+  equity: number;
+  realizedPnl: number;
+};
+
+/**
+ * Replay the ledger fill-by-fill and snapshot account equity after each fill —
+ * the time series behind the equity chart. Open positions are marked at the
+ * last fill price seen for each symbol (the only "current price" a self-contained
+ * paper sim has), so equity steps at fill times and is flat between them.
+ * Display only; never persisted. Fills must be in chronological order.
+ */
+export function derivePaperEquityCurve(
+  startingEquity: number,
+  fills: TimedFill[],
+): PaperEquityPoint[] {
+  const lots: Record<string, Array<{ qty: number; price: number }>> = {};
+  const lastPrice: Record<string, number> = {};
+  let cash = startingEquity;
+  let realized = 0;
+  const points: PaperEquityPoint[] = [];
+
+  for (const f of fills) {
+    lastPrice[f.symbol] = f.price;
+    realized += f.realizedPnlUsd;
+    if (f.side === 'buy') {
+      cash -= f.qty * f.price;
+      (lots[f.symbol] ??= []).push({ qty: f.qty, price: f.price });
+    } else {
+      cash += f.qty * f.price;
+      let remaining = f.qty;
+      const arr = lots[f.symbol] ?? [];
+      while (remaining > EPS && arr.length > 0) {
+        const lot = arr[0]!;
+        const close = Math.min(remaining, lot.qty);
+        lot.qty -= close;
+        remaining -= close;
+        if (lot.qty <= EPS) arr.shift();
+      }
+    }
+
+    let marketValue = 0;
+    for (const [symbol, arr] of Object.entries(lots)) {
+      const qty = arr.reduce((s, l) => s + l.qty, 0);
+      if (qty <= EPS) continue;
+      marketValue += qty * (lastPrice[symbol] ?? 0);
+    }
+    points.push({ at: f.filledAt, equity: cash + marketValue, realizedPnl: realized });
+  }
+
+  return points;
+}

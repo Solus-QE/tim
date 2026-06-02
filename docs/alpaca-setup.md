@@ -97,11 +97,19 @@ are the **paper** keys (not live) and that `ALPACA_BACKEND=paper`.
 
 ## Operational notes
 
-- **Read-only.** The engine only issues `GET /v2/account` (account
-  provenance) and `GET /v2/account/activities/FILL` (executions). It never
-  places orders. Authentication uses the `APCA-API-KEY-ID` and
-  `APCA-API-SECRET-KEY` headers. This is belt-and-suspenders against ever
-  wiring the engine into an order path pre-license.
+- **Import is read-only.** The trade-import path only issues `GET /v2/account`
+  (account provenance) and `GET /v2/account/activities/FILL` (executions).
+  Authentication uses the `APCA-API-KEY-ID` and `APCA-API-SECRET-KEY` headers.
+- **The one write: paper order placement.** The paper-trading simulation
+  (`POST /paper/order`) places a real Alpaca *paper* market order via
+  `place_paper_order` (POST /v2/orders, then polls GET /v2/orders/{id} for the
+  fill) and mirrors its actual fill price into investor paper accounts. This
+  needs **trade** permission on the paper keys, and requires
+  `ALPACA_ORDER_FILL_WAIT_S` worth of patience during market hours (off-hours a
+  market order stays queued and the call returns a clear "did not fill" error).
+  It is hard-gated to the paper backend — `live` refuses outright, so the live
+  path stays read-only. The default `ALPACA_BACKEND=mock` places no orders at
+  all (deterministic in-engine fills), so paper trading works with zero setup.
 - **Rate limits.** Alpaca's Trading API allows roughly 200 requests/minute
   per account. We don't batch or cache execution queries; for pre-license
   demo / onboarding flows this is fine — one query per onboarded trader,

@@ -159,6 +159,7 @@ header**, compared in constant time (`routes/_auth.py`).
 | POST | `/stress/run`        | Run (or cache-hit) one regime + Investor Persona Lens | public, rate-limited |
 | POST | `/stress/compare`    | Run many regimes in one call, ranked + overlaid     | public, rate-limited |
 | POST | `/stress/interview`  | Ask the behavioral policy about a hypothetical day  | public, rate-limited |
+| POST | `/paper/order`       | Fill a paper desk order + mirror it (mock sim, or a real Alpaca *paper* order; refused on `live`) | **shared secret** |
 
 App setup (`engine/main.py`): an 8 MB request-body cap middleware, a CORS
 allow-list built from `ENGINE_ALLOWED_ORIGINS` (fail-closed in production), and

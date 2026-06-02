@@ -18,6 +18,12 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
+from engine.alpaca import (
+    AlpacaBackendUnavailable,
+    AlpacaConnectError,
+    AlpacaHTTPClient,
+    AlpacaOrderError,
+)
 from engine.config import get_settings
 from engine.db import (
     PaperAccountKind,
@@ -27,7 +33,7 @@ from engine.db import (
     TraderProfileRow,
     get_session,
 )
-from engine.paper import OversellError, PaperFillResult, compute_order
+from engine.paper import OversellError, PaperFillResult, compute_order, held_qty
 from engine.routes._auth import require_engine_secret
 from engine.routes._validate import validate_trader_slug
 from engine.verification import TradeSide
@@ -90,6 +96,38 @@ def _to_out(fill: PaperFillResult) -> PaperFillOut:
         price=fill.price,
         realized_pnl_usd=fill.realized_pnl_usd,
     )
+
+
+def _place_paper_backend_order(
+    *,
+    symbol: str,
+    side: TradeSide,
+    qty: Decimal,
+    desk_fills: list[tuple[str, str, Decimal, Decimal]],
+) -> tuple[Decimal, Decimal]:
+    """Place a REAL Alpaca *paper* market order and return (fill_price, filled_qty).
+
+    Only reached on the ``paper`` backend. We pre-check oversell against our own
+    ledger before submitting, so we never send the broker a sell our ledger
+    would reject (which would desync the paper account). Alpaca errors map to
+    the HTTP statuses the BFF expects: 503 (no creds), 409 (rejected / didn't
+    fill), 502 (transport).
+    """
+    if side == TradeSide.SELL:
+        held = held_qty(desk_fills, symbol)
+        if qty > held:
+            raise HTTPException(status_code=409, detail=str(OversellError(symbol, qty, held)))
+    try:
+        alpaca_fill = AlpacaHTTPClient("paper").place_paper_order(
+            symbol=symbol, side=side.value, qty=qty
+        )
+    except AlpacaBackendUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    except AlpacaOrderError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except AlpacaConnectError as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e
+    return alpaca_fill.filled_avg_price, alpaca_fill.filled_qty
 
 
 @router.post("/order", response_model=PaperOrderResponse)
@@ -161,17 +199,28 @@ def place_paper_order(
         desk_id = desk.id
         desk_start = desk.starting_equity_usd
 
+    # On the paper backend, place a REAL Alpaca *paper* market order and use its
+    # actual filled price/qty; on mock, compute_order prices the fill itself.
+    # The live backend was already refused above.
+    fill_price: Decimal | None = None
+    order_qty = body.qty
+    if source == "paper":
+        fill_price, order_qty = _place_paper_backend_order(
+            symbol=symbol, side=body.side, qty=body.qty, desk_fills=desk_fills
+        )
+
     # Pure, deterministic compute outside the session - the route persists
     # nothing; the web BFF writes the returned fills.
     try:
         result = compute_order(
             symbol=symbol,
             side=body.side.value,
-            qty=body.qty,
+            qty=order_qty,
             desk_account_id=desk_id,
             desk_starting_equity=desk_start,
             desk_fills=desk_fills,
             mirrors=mirrors,
+            fill_price=fill_price,
         )
     except OversellError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
