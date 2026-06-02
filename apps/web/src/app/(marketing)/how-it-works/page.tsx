@@ -5,146 +5,117 @@ import { Button } from '@/components/ui/button';
 export const metadata: Metadata = {
   title: 'How it works',
   description:
-    'tim uses separately managed accounts under a registered investment adviser umbrella. Cryptographic track-record verification, performance-fee-only model, Alpaca-native execution.',
+    'How tim verifies a trader’s track record, keeps investor money in the investor’s own account, and charges performance fees only — under an RIA umbrella.',
 };
 
 export default function HowItWorksPage() {
   return (
-    <article className="container-narrow py-16 md:py-20">
-      <header className="mb-16 md:mb-20">
+    <article className="container-wide py-16 md:py-24">
+      <header className="max-w-3xl">
         <h1 className="display text-3xl md:text-5xl leading-[1.05] text-ink">
           How it works.
         </h1>
-        <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg max-w-2xl">
-          tim is built on three pieces of infrastructure that, combined, make a regulated
-          capital-allocation marketplace possible for individual algorithmic traders for
-          the first time in the US.
+        <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg">
+          For an individual algorithmic trader to manage other people&apos;s money in
+          the US — legally, with a track record anyone can check — a few things all
+          have to be true at once. Here is each one, and how we handle it.
         </p>
       </header>
 
-      <Section
-        n={1}
-        title="Cryptographic track record verification"
-        body={
-          <>
-            <p>
-              Every trader connects their Alpaca account. We read their full live
-              execution history through the Alpaca API — no self-reported performance.
-              Each trade is hashed with SHA-256 and chained to the prior trade&apos;s hash,
-              forming an append-only ledger that&apos;s mathematically tamper-evident.
-            </p>
-            <p>
-              The chain&apos;s root hash is periodically anchored to the Bitcoin blockchain
-              via OpenTimestamps. Anyone — us, the trader, an investor, a third party — can
-              independently re-derive the chain and confirm it commits to the same root.
-              Once anchored, no historical trade can be retroactively edited, removed, or
-              fabricated without the verifier noticing.
-            </p>
-            <p className="text-sm text-ink-muted">
-              Try it: open the{' '}
-              <Link href="/t/demo-quantflow" className="text-accent hover:underline">
-                demo trader profile
-              </Link>{' '}
-              and click <em>Verify</em>. You&apos;ll see the full trade list, the chain
-              root, and the path from any trade up to the anchor.
-            </p>
-          </>
-        }
-      />
+      <div className="mt-16 md:mt-20 divide-y divide-line border-t border-line">
+        <Section n="01" title="We verify the track record">
+          <p>
+            A trader connects their Alpaca account and we read their full trade
+            history straight from Alpaca&apos;s API. Nothing is self-reported. We hash
+            each trade with SHA-256 and chain it to the one before it, so the record
+            is append-only: change any past trade and every hash after it stops
+            matching.
+          </p>
+          <p>
+            Every so often we stamp the chain&apos;s root hash onto the Bitcoin
+            blockchain through OpenTimestamps. After that, no trade in the history can
+            be edited, removed, or invented without it showing. You don&apos;t have to
+            take our word for any of it — anyone can re-derive the chain and check it
+            against the same root.
+          </p>
+          <p className="text-sm">
+            Try it: open the{' '}
+            <Link href="/t/demo-quantflow" className="text-accent hover:underline">
+              demo trader profile
+            </Link>{' '}
+            and click <em>Verify</em>. You&apos;ll see the full trade list, the chain
+            root, and the path from any single trade up to the anchor.
+          </p>
+        </Section>
 
-      <Section
-        n={2}
-        title="Separately managed accounts (SMAs), not a fund"
-        body={
-          <>
-            <p>
-              When an investor allocates to a trader, the money never leaves the
-              investor&apos;s own Alpaca brokerage account. There is no pooled fund. No
-              custody risk. No lockups. The investor can withdraw or reduce their
-              allocation at any time, the same way they would close any other brokerage
-              position.
-            </p>
-            <p>
-              tim&apos;s role is operational: we receive limited trading authority
-              (limited power of attorney) over the investor&apos;s account, just enough to
-              mirror trades from the trader&apos;s account in proportion to the
-              investor&apos;s allocated capital. Nothing else. We do not move cash, change
-              account ownership, or have any access to assets beyond execution.
-            </p>
-          </>
-        }
-      />
+        <Section n="02" title="Your money stays in your account">
+          <p>
+            When you allocate to a trader, the money never leaves your own Alpaca
+            account. There is no pooled fund, no custody risk, and no lock-up. You can
+            withdraw or cut your allocation whenever you want, the same way you&apos;d
+            close any other position.
+          </p>
+          <p>
+            tim&apos;s role is narrow: we get limited authority to place trades in your
+            account — just enough to mirror the trader&apos;s trades in proportion to
+            what you&apos;ve allocated. We don&apos;t move cash, we don&apos;t change who
+            owns the account, and we have no access to your assets beyond placing those
+            trades.
+          </p>
+        </Section>
 
-      <Section
-        n={3}
-        title="Sub-advisor model under an RIA umbrella"
-        body={
-          <>
-            <p>
-              The platform itself is (or will be, at launch) a Registered Investment
-              Adviser. Individual traders operate as <em>sub-advisors</em> under that
-              umbrella — they don&apos;t need to register independently as an RIA, and they
-              don&apos;t need a Series 65 license. The platform&apos;s compliance program
-              covers them.
-            </p>
-            <p>
-              This is the structural innovation. Existing US platforms either require every
-              portfolio manager to be an RIA (which excludes individual algorithmic
-              traders), or operate offshore. Neither serves the trader on a $50K account
-              with a real edge. The sub-advisor model does.
-            </p>
-            <p className="text-sm text-ink-muted">
-              We are pre-license today. The RIA registration (or an umbrella partnership)
-              is the gating step before live trading. Everything else — verification,
-              onboarding, the marketplace — can run and be validated before that point, and
-              already is.
-            </p>
-          </>
-        }
-      />
+        <Section n="03" title="Traders work as sub-advisors under an RIA">
+          <p>
+            At launch the platform itself is the Registered Investment Adviser.
+            Individual traders work as <em>sub-advisors</em> under that umbrella, so
+            they don&apos;t have to register as their own RIA or hold a Series 65. Our
+            compliance program covers them.
+          </p>
+          <p>
+            This is the part nobody else does. US platforms either make every manager
+            become an RIA — which shuts out individual algo traders — or they run
+            offshore. Neither works for a trader running a real edge on a $50K account.
+            The sub-advisor structure does.
+          </p>
+          <p className="text-sm">
+            We&apos;re pre-license today. Getting the RIA registered, or partnering
+            under an existing one, is the gate before live trading. Everything else —
+            verification, onboarding, the marketplace — already runs, and is how we
+            prove the rest works before that gate opens.
+          </p>
+        </Section>
 
-      <Section
-        n={4}
-        title="Performance fees only, high-watermark"
-        body={
-          <>
-            <p>
-              Traders earn a default 20% of profits they generate for each investor. tim
-              takes a cut of that performance fee (the platform&apos;s primary revenue) and
-              the trader keeps the rest. There are no flat monthly subscriptions, no
-              management fees on capital, no fees on losses.
-            </p>
-            <p>
-              Performance is measured on a per-investor high-watermark basis. An investor
-              only pays a fee on <em>new</em> account highs. After a drawdown, the trader
-              must first earn back to the prior high before performance fees re-accrue. The
-              investor never double-pays for the same gain.
-            </p>
-          </>
-        }
-      />
+        <Section n="04" title="You pay on profits, or not at all">
+          <p>
+            A trader earns a default 20% of the profit they make for each investor.
+            tim takes a cut of that — it&apos;s how the platform makes money — and the
+            trader keeps the rest. No monthly subscription, no fee on the capital you
+            allocate, no fee when you lose.
+          </p>
+          <p>
+            Fees are high-watermark and counted per investor. You only pay on a new
+            account high. After a drawdown the trader has to climb back to your prior
+            high before any fee accrues again, so you never pay twice for the same
+            gain.
+          </p>
+        </Section>
 
-      <Section
-        n={5}
-        title="Accredited investors only"
-        body={
-          <>
-            <p>
-              SEC rules: only accredited investors can participate at the size and risk
-              profile this platform targets. We verify accreditation through a regulated
-              third party (Parallel Markets) before any allocation goes live. Verification
-              must be re-confirmed periodically per SEC requirements.
-            </p>
-            <p className="text-sm text-ink-muted">
-              An accredited investor in the US is generally someone with $1M+ net worth
-              (excluding primary residence), or $200K+ income ($300K joint) for two
-              consecutive years.
-            </p>
-          </>
-        }
-      />
+        <Section n="05" title="Accredited investors only">
+          <p>
+            SEC rules mean only accredited investors can take part at the size and risk
+            this platform is built for. We check accreditation through a regulated third
+            party (Parallel Markets) before any allocation goes live, and it has to be
+            re-confirmed periodically.
+          </p>
+          <p className="text-sm">
+            In the US you&apos;re generally accredited with $1M+ in net worth (not
+            counting your home), or $200K+ in income ($300K with a spouse) in each of
+            the last two years.
+          </p>
+        </Section>
+      </div>
 
-      <div className="mt-20 border-t border-line pt-10 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+      <div className="mt-16 md:mt-20 border-t border-line pt-10 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <p className="text-lg text-ink-muted">
           Want to be first when traders go live?
         </p>
@@ -156,15 +127,27 @@ export default function HowItWorksPage() {
   );
 }
 
-function Section({ n, title, body }: { n: number; title: string; body: React.ReactNode }) {
+function Section({
+  n,
+  title,
+  children,
+}: {
+  n: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="mb-14 last:mb-0">
-      <div className="flex items-baseline gap-4 mb-4">
-        <span className="nums text-ink-subtle text-sm tracking-wider">0{n}</span>
-        <h2 className="text-xl md:text-2xl font-medium tracking-tight text-ink">{title}</h2>
+    <section className="grid gap-x-10 gap-y-4 py-10 md:py-12 md:grid-cols-12">
+      <div className="md:col-span-4">
+        <div className="flex items-baseline gap-3">
+          <span className="nums text-ink-subtle text-sm">{n}</span>
+          <h2 className="text-xl md:text-2xl font-medium tracking-tight text-ink leading-tight">
+            {title}
+          </h2>
+        </div>
       </div>
-      <div className="prose-tim space-y-4 text-ink-muted leading-relaxed [&_p]:my-3 pl-10">
-        {body}
+      <div className="md:col-span-8 space-y-4 text-ink-muted leading-relaxed [&_p]:max-w-2xl">
+        {children}
       </div>
     </section>
   );

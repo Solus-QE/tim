@@ -95,10 +95,9 @@ export default async function MarketplacePage({
               .
             </h1>
             <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed">
-              Every track record below is cryptographically verified — anyone can
-              independently re-derive the chain and confirm. The currently-listed traders
-              are seeded demos while real applicants onboard; profiles are marked
-              accordingly.
+              Every track record below is verified — you can re-derive the chain
+              yourself and check it. The traders listed now are seeded demos while real
+              applicants onboard, and each one is marked as a demo.
             </p>
           </div>
         </header>

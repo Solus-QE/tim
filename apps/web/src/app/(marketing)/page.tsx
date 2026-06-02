@@ -23,13 +23,14 @@ export default async function LandingPage() {
       <section className="border-b border-line">
         <div className="container-wide pt-20 pb-16 md:pt-28 md:pb-20">
           <h1 className="display text-[2.5rem] sm:text-[3.25rem] md:text-[4rem] lg:text-[4.75rem] leading-[1.02] text-ink max-w-4xl">
-            A capital marketplace for the algorithmic traders the hedge funds
-            won&apos;t take.
+            A marketplace for algorithmic traders who can&apos;t get into a hedge
+            fund.
           </h1>
           <p className="mt-7 text-ink-muted max-w-2xl leading-relaxed text-base md:text-lg">
-            Verified track records. Separately managed accounts. Performance fees only.
-            Built for accredited US investors who want algorithmic exposure without the
-            two-and-twenty.
+            We check a trader&apos;s real history against their brokerage and show
+            it to accredited investors. Investors allocate inside their own
+            accounts and mirror the trades. The trader only gets paid when the
+            investor makes money.
           </p>
           <div className="mt-9 flex flex-col sm:flex-row gap-3">
             <Button asChild size="lg" variant="primary">
@@ -58,8 +59,8 @@ export default async function LandingPage() {
           </dl>
 
           <p className="mt-10 text-xs text-ink-subtle max-w-2xl italic">
-            Pre-launch. tim is not currently a registered investment adviser, not
-            soliciting or accepting capital.{' '}
+            Pre-launch. tim isn&apos;t a registered investment adviser yet, and
+            we aren&apos;t soliciting or accepting capital.{' '}
             <Link
               href="/legal/regulatory"
               className="not-italic underline underline-offset-4 decoration-line hover:text-ink-muted"
@@ -71,26 +72,25 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* The gap — long-form paragraph + tabular comparison. No eyebrow. */}
+      {/* The gap — the bad options on both sides, with a plain comparison. */}
       <section className="border-b border-line">
-        <div className="container-wide py-24 md:py-28">
+        <div className="container-wide py-20 md:py-24">
           <div className="grid gap-14 md:grid-cols-12">
             <div className="md:col-span-5">
               <h2 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink">
-                The talent and the capital both exist.{' '}
-                <span className="text-ink-muted">The bridge doesn&apos;t.</span>
+                Both sides are stuck with bad options.
               </h2>
               <p className="mt-6 text-ink-muted leading-relaxed">
-                A profitable algorithmic trader has three impossible options for managing
-                outside capital. An accredited investor who wants quantitative exposure
-                has two equally bad ones. Both sides know it. Nobody has fixed it in the
-                US.
+                If you trade algorithmically and want to manage other people&apos;s
+                money, your choices are bad. If you&apos;re an accredited investor
+                who wants that kind of exposure, your choices are also bad. Here is
+                what they actually are.
               </p>
               <p className="mt-4 text-ink-muted leading-relaxed">
-                The closest analogue, Interactive Advisors, gates every portfolio manager
-                behind their own RIA registration — which excludes individual algo
-                traders by design. The European answer, Darwinex, has allocated north of
-                $432M but can&apos;t legally serve US investors at all.
+                Interactive Advisors, the closest thing in the US, makes every
+                portfolio manager register as their own RIA, which rules out
+                individual algo traders. Darwinex does this in Europe and has
+                allocated over $432M, but it can&apos;t legally take US investors.
               </p>
             </div>
             <div className="md:col-span-7 grid gap-10 sm:grid-cols-2">
@@ -114,138 +114,109 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* The four pieces. Numbered, editorial. No eyebrow. */}
+      {/* The four pieces. Numbered, editorial. This is the substantive section —
+          the value props live here once, not twice. */}
       <section className="border-b border-line">
         <div className="container-wide py-24 md:py-28">
           <h2 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink max-w-3xl">
-            Four foundations everyone else is missing.
+            The four pieces.
           </h2>
           <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed">
-            Other US platforms have one or two. None have all four together. The
-            combination — verification, custody, execution, fee model — is the product.
+            Other US platforms have one or two of these. None have all four. You
+            need all four for this to be safe and worth doing.
           </p>
           <div className="mt-14 md:mt-16 grid gap-x-16 gap-y-12 md:grid-cols-2">
             <Foundation
               n="01"
-              title="Cryptographic track records"
-              body="Every trade SHA-256 chained, every batch root anchored to Bitcoin via OpenTimestamps. Retroactive edits are mathematically detectable. Anyone can independently re-derive the chain and confirm — /verify/[trader] exists for this."
+              title="We verify the track record"
+              body="We read a trader's full history from their broker and hash each trade into a chain. The chain's root is stamped onto Bitcoin through OpenTimestamps. Edit an old trade later and the chain breaks, visibly. You don't have to take our word for it: every profile has a Verify button that re-derives the whole thing."
             />
             <Foundation
               n="02"
-              title="Your money stays your money"
-              body="Allocations run as separately managed accounts in your own Alpaca brokerage — no pooling, no fund, withdraw any day. The platform receives execution authority only, never custody. This is the launch structure; pre-license, nothing is allocated yet."
+              title="Your money stays in your account"
+              body="When you allocate, the money stays in your own Alpaca brokerage account. It isn't pooled into a fund and there's no lock-up, so you can pull it out any day. tim only gets permission to place trades. That's the launch setup; pre-license, nothing is allocated yet."
             />
             <Foundation
               n="03"
-              title="Real-time mirror execution"
-              body="When the trader buys, your account buys in proportion within milliseconds. That is the live path. Today the same engine runs it as a simulation against the verified history, so the math is identical the day it goes live."
+              title="Your account follows the trader"
+              body="When the trader buys, your account buys the same thing, scaled to your size, within milliseconds. That's how it runs live. Today the same code runs it as a simulation over the verified history, so nothing about the math changes on launch day."
             />
             <Foundation
               n="04"
-              title="Performance fees only"
-              body="No flat subscription, no management fee on capital, nothing charged on losses. Traders earn a share of profits on a high-watermark basis — you never pay twice for the same gain. Fees accrue only once real allocations are live."
+              title="You pay on profits, or not at all"
+              body="There's no subscription and no management fee. A trader earns a cut of the profit they make you, and only on new account highs, so a drawdown and recovery never costs you twice for the same gain. If the account loses money, you pay nothing. Fees start only once real allocations are live."
             />
           </div>
         </div>
       </section>
 
-      {/* Why this is trustworthy — structural trust signals, no testimonials,
-          no logos, no manufactured traction. Each claim is either a property
-          of how the platform is built or a sourced market fact. */}
+      {/* The one external number — a slim, asymmetric callout, not a full band.
+          We're pre-launch, so this is a market fact, explicitly not a tim metric. */}
       <section className="border-b border-line">
-        <div className="container-wide py-24 md:py-28">
-          <div className="grid gap-14 md:grid-cols-12">
+        <div className="container-wide py-16">
+          <p className="text-ink-muted leading-relaxed text-[15px] max-w-2xl">
+            We&apos;re pre-launch, so we won&apos;t show you customer logos or
+            testimonials we don&apos;t have. What we can show you is how it&apos;s
+            built, and one number from the market we&apos;re walking into.
+          </p>
+          <div className="mt-10 grid gap-8 md:grid-cols-12 md:items-end">
             <div className="md:col-span-4">
-              <h2 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink">
-                Why you can trust this before you trust us.
-              </h2>
-              <p className="mt-5 text-ink-muted leading-relaxed text-sm">
-                We&apos;re pre-launch, so we&apos;re not going to show you logos
-                or testimonials we don&apos;t have. Instead, here&apos;s what is
-                structurally true about how the platform is built — and one fact
-                about the market we&apos;re entering.
+              <p className="display text-6xl md:text-7xl leading-none text-ink nums">
+                $432M
               </p>
-              {stats.sampleVerifiedSlug ? (
+            </div>
+            <div className="md:col-span-7">
+              <p className="text-ink-muted leading-relaxed text-[15px]">
+                Darwinex has routed more than that to individual traders in Europe
+                through a regulated marketplace. The model works. It just
+                can&apos;t legally take US money, and nobody has built the US
+                version. That&apos;s why we&apos;re doing this.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <Link
-                  href={`/verify/${stats.sampleVerifiedSlug}`}
-                  className="mt-6 inline-flex items-center gap-1.5 text-sm text-ink underline underline-offset-4 decoration-line hover:text-ink-muted"
+                  href={
+                    stats.sampleVerifiedSlug
+                      ? `/verify/${stats.sampleVerifiedSlug}`
+                      : '/how-it-works'
+                  }
+                  className="inline-flex items-center gap-1.5 text-sm text-ink underline underline-offset-4 decoration-line hover:text-ink-muted"
                 >
-                  Independently verify a live chain{' '}
+                  {stats.sampleVerifiedSlug
+                    ? 'Verify a live chain yourself'
+                    : 'How verification works'}{' '}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-              ) : (
-                <Link
-                  href="/how-it-works"
-                  className="mt-6 inline-flex items-center gap-1.5 text-sm text-ink underline underline-offset-4 decoration-line hover:text-ink-muted"
-                >
-                  How verification works <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              )}
-            </div>
-            <div className="md:col-span-8 grid gap-px bg-line border border-line sm:grid-cols-2">
-              <TrustSignal
-                title="Track records are cryptographically verified"
-                body="Every trade is SHA-256 chained and each batch root is anchored to Bitcoin via OpenTimestamps. A retroactive edit breaks the chain and is mathematically detectable — by anyone, not just us."
-              />
-              <TrustSignal
-                title="Your capital never leaves your brokerage"
-                body="At launch, allocations run as separately managed accounts inside your own Alpaca account. No pooling, no fund, no tim custody. You can withdraw any day."
-              />
-              <TrustSignal
-                title="Performance fees only, high-watermark"
-                body="No management fee on capital, no monthly subscription, nothing charged on losses. Traders earn a share of profits on a high-watermark basis — you never pay twice for the same gain."
-              />
-              <TrustSignal
-                title="Accredited investors, real broker, real rails"
-                body="Built for accredited US investors on Alpaca's brokerage infrastructure. Accreditation is verified through Parallel Markets. No simulated capital, no prop-firm games."
-              />
+                {stats.waitlistCount >= WAITLIST_DISPLAY_FLOOR && (
+                  <span className="text-sm text-ink-subtle">
+                    <span className="nums text-ink">
+                      {stats.waitlistCount.toLocaleString()}
+                    </span>{' '}
+                    on the waitlist so far.
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-
-          {/* The one external number we cite — a market fact, explicitly not a
-              tim metric. Sourced in docs/competitive.md. */}
-          <div className="mt-12 border-t border-line pt-8 max-w-3xl">
-            <p className="text-ink-muted leading-relaxed text-[15px]">
-              <span className="text-ink">Darwinex proved the model in Europe</span> —
-              north of{' '}
-              <span className="nums text-ink">$432M</span> allocated to individual
-              traders through a regulated marketplace. They can&apos;t legally serve
-              US capital. There is no US equivalent. That gap is the entire reason
-              tim exists.
-            </p>
-            <p className="mt-3 text-xs text-ink-subtle">
-              The $432M figure is Darwinex&apos;s, not ours. We have allocated nothing
-              — no real capital moves through tim pre-license.
-            </p>
-          </div>
-
-          {/* Honest waitlist signal: a real count, shown only once it's
-              meaningful. Below the floor we say nothing numeric rather than
-              flashing a thin number. */}
-          {stats.waitlistCount >= WAITLIST_DISPLAY_FLOOR && (
-            <p className="mt-8 text-sm text-ink-subtle">
-              <span className="nums text-ink">
-                {stats.waitlistCount.toLocaleString()}
-              </span>{' '}
-              traders and investors have joined the waitlist so far.
-            </p>
-          )}
+          <p className="mt-8 text-xs text-ink-subtle max-w-2xl">
+            The $432M is Darwinex&apos;s number, not ours. tim has allocated
+            nothing. No real money moves here pre-license.
+          </p>
         </div>
       </section>
 
-      {/* Featured. Looser section. No eyebrow. */}
+      {/* Featured. */}
       {featured.length > 0 && (
         <section className="border-b border-line">
-          <div className="container-wide py-24">
+          <div className="container-wide py-20 md:py-24">
             <div className="flex items-end justify-between gap-4 flex-wrap">
               <div className="max-w-2xl">
-                <h2 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink">
-                  Top of the leaderboard.
+                <h2 className="display text-2xl md:text-[1.875rem] leading-[1.15] text-ink">
+                  Top of the leaderboard
                 </h2>
-                <p className="mt-5 text-ink-muted leading-relaxed">
-                  Ranked by risk-adjusted return. The profiles below are seeded demos
-                  while real traders onboard. The chain you can verify, the math you can
-                  re-derive — both real.
+                <p className="mt-4 text-ink-muted leading-relaxed">
+                  Ranked by risk-adjusted return. These profiles are seeded demos
+                  while real traders onboard, but the chain is real and you can
+                  verify it yourself.
                 </p>
               </div>
               <Link
@@ -264,23 +235,23 @@ export default async function LandingPage() {
         </section>
       )}
 
-      {/* Two columns — different from a card grid, no eyebrow. */}
+      {/* Two columns — one for each side of the marketplace. */}
       <section className="border-b border-line">
         <div className="container-wide py-24 md:py-28">
           <div className="grid gap-14 md:gap-20 md:grid-cols-2">
             <SplitColumn
               tag="Traders"
-              title="Get your live Alpaca history cryptographically verified."
-              body="Show your real edge today. When tim is licensed, the legal, compliance, and capital-matching is done for you — you keep trading."
-              fee="At launch: you take 20% of profits. Today: free; the verification engine has no fee."
+              title="Get your real track record verified."
+              body="Prove your edge now. Once tim is licensed, we handle the legal, compliance, and investor side for you. You just keep trading."
+              fee="At launch you keep 20% of the profits. Today it's free; verification doesn't cost anything."
               cta="Join trader waitlist"
               persona="trader"
             />
             <SplitColumn
               tag="Investors"
-              title="Browse verified algorithmic traders today."
-              body="Sign non-binding letters of intent for the traders you would back. When tim is licensed: allocate from $10K, your money stays in your own brokerage, every position visible in real time."
-              fee="At launch: performance fees on actual gains. Today: no money moves at all."
+              title="Browse verified traders now."
+              body="Sign non-binding letters of intent for the traders you'd back. Once tim is licensed, you can allocate from $10K, keep the money in your own brokerage, and watch every position in real time."
+              fee="At launch you pay performance fees on real gains. Today, no money moves at all."
               cta="Join investor waitlist"
               persona="investor"
             />
@@ -293,11 +264,11 @@ export default async function LandingPage() {
         <div className="container-wide py-24 md:py-28">
           <div className="grid gap-14 md:grid-cols-12">
             <div className="md:col-span-4">
-              <h2 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink">
-                Common questions.
+              <h2 className="display text-2xl md:text-[1.875rem] leading-[1.15] text-ink">
+                Common questions
               </h2>
               <p className="mt-5 text-ink-muted text-sm leading-relaxed">
-                If yours isn&apos;t answered here, the{' '}
+                If yours isn&apos;t here, the{' '}
                 <Link
                   href="/legal/regulatory"
                   className="underline underline-offset-4 decoration-line hover:text-ink"
@@ -310,45 +281,45 @@ export default async function LandingPage() {
             <div className="md:col-span-8 divide-y divide-line border-y border-line">
               <FAQ
                 q="Is my money safe?"
-                a="Your capital stays in your own brokerage account at Alpaca. tim never has custody. You can withdraw or close positions any time, the same way you would interact with any other brokerage holding."
+                a="Your money stays in your own Alpaca account. tim never holds it. You can withdraw or close positions whenever you want, the same way you would with any brokerage."
               />
               <FAQ
                 q="How do you verify a trader's track record?"
-                a="We read their full live execution history through Alpaca's API. Every trade is hashed and chained — modifying any historical trade invalidates every later hash. The chain root is anchored to the Bitcoin blockchain via OpenTimestamps."
+                a="We read their full live execution history through Alpaca's API. Every trade is hashed and chained, so changing any past trade invalidates every hash after it. The chain's root is anchored to Bitcoin through OpenTimestamps."
               />
               <FAQ
                 q="What's the fee structure?"
-                a="Performance-fee only. Traders earn a percentage of profits they generate for you (typically 15–25%); tim takes a cut of that. No management fees on capital, no fees on losses. High-watermark basis — you never pay twice for the same gain."
+                a="Performance fees only. A trader earns a percentage of the profit they make for you (usually 15–25%), and tim takes a cut of that. There are no management fees and no fees on losses. It's high-watermark, so you never pay twice for the same gain."
               />
               <FAQ
                 q="Do I need to be an accredited investor?"
-                a="Yes. SEC rules require it for the size and risk profile this platform targets. Accredited investors are generally those with $1M+ net worth (excluding primary residence) or $200K+ income for two years. We verify status through Parallel Markets."
+                a="Yes. SEC rules require it for the size and risk profile this platform targets. Accredited investors are generally those with $1M+ net worth (excluding their primary residence) or $200K+ income for two years. We verify status through Parallel Markets."
               />
               <FAQ
                 q="Is tim a registered investment adviser?"
-                a="Not yet. We're pre-launch and pre-license. We are actively pursuing either direct SEC/state registration or a sub-advisor arrangement under an existing RIA umbrella. Until that's in place, no real capital moves through the platform."
+                a="Not yet. We're pre-launch and pre-license. We're pursuing either direct SEC/state registration or a sub-advisor arrangement under an existing RIA umbrella. Until that's done, no real money moves through the platform."
               />
               <FAQ
                 q="What if a trader stops performing?"
-                a="You can reduce or withdraw your allocation any time. Per-investor stop-loss limits are enforced at the brokerage layer. We can also revoke a trader's platform access instantly if there's any sign of manipulation or breach of agreement."
+                a="You can reduce or withdraw your allocation whenever you want. Per-investor stop-loss limits are enforced at the brokerage layer, and we can revoke a trader's access immediately if there's any sign of manipulation or a breach of agreement."
               />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Closing — no card chrome, just a short paragraph and a form. */}
+      {/* Closing. */}
       <section>
-        <div className="container-wide py-24 md:py-28">
+        <div className="container-wide py-20 md:py-24">
           <div className="grid gap-12 md:grid-cols-12 items-end">
             <div className="md:col-span-7">
-              <h2 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink">
-                We&apos;re building this in public.
+              <h2 className="display text-2xl md:text-[1.875rem] leading-[1.15] text-ink">
+                We&apos;re building this in the open.
               </h2>
               <p className="mt-5 text-ink-muted leading-relaxed max-w-xl">
-                Pre-revenue, pre-license, pre-launch. What exists today: the verification
-                engine, the schema, and the first verified profiles. What&apos;s next:
-                real-trader onboarding, RIA partnership, live trading.
+                We&apos;re pre-revenue and pre-license. What works today: the
+                verification engine and the first verified profiles. What&apos;s
+                next: real traders, an RIA partnership, and live trading.
               </p>
             </div>
             <div className="md:col-span-5">
@@ -384,15 +355,6 @@ function ProblemList({ who, items }: { who: string; items: [string, string][] })
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function TrustSignal({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="bg-canvas p-6">
-      <h3 className="text-[15px] font-medium tracking-tight text-ink">{title}</h3>
-      <p className="mt-2 text-sm text-ink-muted leading-relaxed">{body}</p>
     </div>
   );
 }
