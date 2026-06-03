@@ -60,7 +60,7 @@ export function PaperInvestButton({ traderSlug, traderName, isSignedIn, alreadyI
   }
 
   return (
-    <div className="rounded-lg border border-ink/10 bg-canvas p-4">
+    <div className="rounded-none border border-ink/10 bg-canvas p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
           <div className="flex items-center gap-2">

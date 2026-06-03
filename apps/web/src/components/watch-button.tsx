@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Star } from 'lucide-react';
 
 type Props = {
   traderSlug: string;
@@ -73,13 +72,10 @@ export function WatchButton({ traderSlug, initiallyWatching, canWatch }: Props) 
             : 'text-ink-muted hover:text-ink')
         }
       >
-        <Star
-          className={
-            'h-4 w-4 transition-all ' + (watching ? 'fill-ink stroke-ink' : 'fill-none')
-          }
-          aria-hidden
-        />
-        <span className="text-xs uppercase tracking-wider">
+        <span aria-hidden className={'text-sm leading-none ' + (watching ? 'text-accent' : '')}>
+          {watching ? '★' : '☆'}
+        </span>
+        <span className="font-mono text-xs uppercase tracking-wider">
           {watching ? 'Watching' : 'Watch'}
         </span>
       </button>

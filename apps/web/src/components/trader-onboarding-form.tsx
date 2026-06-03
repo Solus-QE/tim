@@ -172,7 +172,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
           hint="Your profile URL. Lowercase letters, numbers, and hyphens."
         >
           <div className="flex items-center gap-2 nums">
-            <span className="text-sm text-ink-subtle">tim/t/</span>
+            <span className="text-sm text-ink-subtle">sisul/t/</span>
             <Input
               required
               value={computedSlug}
@@ -198,7 +198,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
           hint="What you trade, when, and how. Investors decide here. Markdown not yet supported."
         >
           <textarea
-            className="flex w-full rounded-md border border-ink/15 bg-canvas px-3 py-2 text-sm placeholder:text-ink-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 min-h-[7rem]"
+            className="flex w-full rounded-none border border-ink/15 bg-canvas px-3 py-2 text-sm placeholder:text-ink-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 min-h-[7rem]"
             value={strategy}
             onChange={(e) => setStrategy(e.target.value)}
             maxLength={4000}
@@ -228,7 +228,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium text-ink mb-1">Trade history</legend>
         <p className="text-xs text-ink-muted leading-relaxed">
-          tim only accepts executions pulled directly from your broker. This is the
+          Sisul only accepts executions pulled directly from your broker. This is the
           verification thesis: investors trust the chain because the input comes from a
           source we don&apos;t control. User-pasted trade lists would defeat that. In
           dev the engine uses a deterministic <span className="font-mono text-ink">mock</span>{' '}
@@ -330,13 +330,13 @@ function AlpacaSourcePanel({
       </div>
 
       {error && (
-        <div className="rounded-md border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
+        <div className="rounded-none border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
           {error}
         </div>
       )}
 
       {preview && !error && (
-        <div className="rounded-md border border-ink/10 bg-canvas-alt p-3 text-sm">
+        <div className="rounded-none border border-ink/10 bg-canvas-alt p-3 text-sm">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               Fetched <strong className="nums">{preview.trades.length}</strong> trade

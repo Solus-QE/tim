@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogIn, Mail, UserPlus } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 
@@ -110,7 +109,7 @@ export function SignInForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <div className="mb-5 grid grid-cols-3 rounded-md border border-line bg-canvas-alt p-1 text-xs">
+      <div className="mb-5 grid grid-cols-3 rounded-none border border-line bg-canvas-alt p-1 text-xs">
         <ModeButton active={mode === 'sign-in'} onClick={() => selectMode('sign-in')}>
           Sign in
         </ModeButton>
@@ -194,13 +193,6 @@ export function SignInForm() {
           (mode === 'sign-in' && needsTwoFactor && twoFactorCode.length === 0)
         }
       >
-        {mode === 'register' ? (
-          <UserPlus className="h-4 w-4" aria-hidden="true" />
-        ) : mode === 'magic-link' ? (
-          <Mail className="h-4 w-4" aria-hidden="true" />
-        ) : (
-          <LogIn className="h-4 w-4" aria-hidden="true" />
-        )}
         {status.kind === 'submitting'
           ? 'Working...'
           : mode === 'register'
@@ -218,7 +210,7 @@ export function SignInForm() {
         </p>
       )}
       {status.kind === 'success' && (
-        <div className="mt-3 rounded-md border border-success/30 bg-success/5 p-3" aria-live="polite">
+        <div className="mt-3 rounded-none border border-success/30 bg-success/5 p-3" aria-live="polite">
           <p className="text-sm text-success">{status.message}</p>
           {status.devLink && (
             <p className="mt-2 text-xs text-ink-subtle">
@@ -252,8 +244,8 @@ function ModeButton({
       type="button"
       onClick={onClick}
       className={
-        'rounded px-2 py-2 text-center transition-colors ' +
-        (active ? 'bg-canvas text-ink shadow-sm' : 'text-ink-subtle hover:text-ink')
+        'rounded-none px-2 py-2 text-center font-mono transition-colors ' +
+        (active ? 'bg-canvas text-ink' : 'text-ink-subtle hover:text-ink')
       }
     >
       {children}

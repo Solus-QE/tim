@@ -131,7 +131,9 @@ opening and managing investor sub-accounts under the RIA and mirroring trades
 into them — uses a different Alpaca product, the **Alpaca Broker API**, with
 separate credentials. That is the documented post-license / `live` direction.
 **It is not built yet** and is intentionally out of scope pre-license: no real
-money moves and no allocations execute until licensure lands.
+money moves and no allocations execute until licensure lands. The precise,
+file-by-file map of what changes for that switch — and which assumptions break
+when real fills replace the mock — is [transition-to-live.md](transition-to-live.md).
 
 ## Phase 1 acceptance
 

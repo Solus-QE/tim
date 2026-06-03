@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'nodejs';
-export const alt = 'tim — US algorithmic trader capital marketplace';
+export const alt = 'Sisul — US algorithmic trader capital marketplace';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -37,9 +37,9 @@ export default function OG() {
               fontWeight: 700,
             }}
           >
-            t
+            S
           </div>
-          <div style={{ fontSize: 40, fontWeight: 600 }}>tim</div>
+          <div style={{ fontSize: 40, fontWeight: 600 }}>Sisul</div>
         </div>
         <div
           style={{

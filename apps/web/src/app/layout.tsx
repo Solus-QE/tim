@@ -27,14 +27,14 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   title: {
-    default: 'tim — Algorithmic trader capital marketplace',
-    template: '%s · tim',
+    default: 'Sisul — Algorithmic trader capital marketplace',
+    template: '%s · Sisul',
   },
   description:
-    'tim connects profitable algorithmic traders with accredited US investors. Cryptographically verified track records. Performance fees only.',
+    'Sisul connects profitable algorithmic traders with accredited US investors. Cryptographically verified track records. Performance fees only.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'),
   openGraph: {
-    title: 'tim — Algorithmic trader capital marketplace',
+    title: 'Sisul — Algorithmic trader capital marketplace',
     description:
       'Cryptographically verified track records. Performance fees only. Built for accredited US investors.',
     type: 'website',

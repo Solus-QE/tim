@@ -81,7 +81,7 @@ export default async function StressComparePage({
             >
               ← Back to stress test
             </Link>
-            <h1 className="display text-4xl md:text-5xl leading-[1.04] text-ink mt-4">
+            <h1 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink mt-4">
               Every regime, side by side.
             </h1>
             <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed">
@@ -101,7 +101,7 @@ export default async function StressComparePage({
         {error ? (
           <section className="border-b border-line">
             <div className="container-wide py-8">
-              <div className="rounded-md border border-danger/30 bg-danger/5 p-4 text-sm">
+              <div className="rounded-none border border-danger/30 bg-danger/5 p-4 text-sm">
                 <p className="font-semibold text-danger">Comparison unavailable</p>
                 <p className="mt-1 text-ink-muted">{error}</p>
               </div>
@@ -134,7 +134,7 @@ export default async function StressComparePage({
                     </span>
                   </p>
                 </div>
-                <div className="rounded-md border border-line bg-canvas-card p-3 md:p-4">
+                <div className="rounded-none border border-line bg-canvas-card p-3 md:p-4">
                   <StressCompareChart
                     series={ranked.map((r) => ({
                       regime_id: r.regime_id,

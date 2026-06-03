@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { prisma } from '@/lib/db';
 
 export const runtime = 'nodejs';
-export const alt = 'Verified algorithmic trader on tim';
+export const alt = 'Verified algorithmic trader on Sisul';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -10,7 +10,7 @@ export const contentType = 'image/png';
  * Dynamic Open Graph card for a trader profile.
  *
  * What it shows: trader display name, key metrics (return / Sharpe / max DD),
- * the verified badge, and the tim brand. Renders at request time and is
+ * the verified badge, and the Sisul brand. Renders at request time and is
  * cached aggressively by Vercel's image CDN in prod; in dev it's recomputed
  * per request.
  */
@@ -87,9 +87,9 @@ export default async function OG({ params }: { params: { slug: string } }) {
               fontWeight: 700,
             }}
           >
-            t
+            S
           </div>
-          <div style={{ fontSize: 28, fontWeight: 600, color: '#0B1220' }}>tim</div>
+          <div style={{ fontSize: 28, fontWeight: 600, color: '#0B1220' }}>Sisul</div>
           <div style={{ fontSize: 16, color: '#6B7280', marginLeft: 8 }}>
             verified algorithmic trader
           </div>

@@ -79,7 +79,7 @@ export default async function DashboardSecurityPage() {
             <p className="mt-1 text-sm text-ink-muted">
               Password changes and 2FA changes revoke other active sessions.
             </p>
-            <div className="mt-4 overflow-hidden rounded-lg border border-line bg-canvas">
+            <div className="mt-4 overflow-hidden rounded-none border border-line bg-canvas">
               <table className="w-full text-sm">
                 <thead className="bg-canvas-alt text-xs uppercase text-ink-subtle">
                   <tr>
@@ -136,7 +136,7 @@ function SecurityStat({
   muted?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-line bg-canvas p-4">
+    <div className="rounded-none border border-line bg-canvas p-4">
       <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
       <p className={'mt-1 font-semibold ' + (muted ? 'text-ink-muted' : 'text-ink')}>
         {value}

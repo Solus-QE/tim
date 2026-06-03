@@ -147,7 +147,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
         {engineError && (
           <section className="border-b border-ink/10">
             <div className="container-wide py-4">
-              <div className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
+              <div className="rounded-none border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
                 Could not load mirror data: {engineError}
               </div>
             </div>
@@ -231,7 +231,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
                   Every executed trade in the trader&apos;s chain, scaled to your allocation.
                   Quantities are fractional (we&apos;ll route via the Alpaca Broker API at launch).
                 </p>
-                <div className="overflow-hidden rounded-lg border border-ink/10">
+                <div className="overflow-hidden rounded-none border border-ink/10">
                   <table className="w-full text-sm">
                     <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                       <tr>
@@ -297,7 +297,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
               <div className="container-wide py-6 text-sm text-ink-muted">
                 <p className="font-medium text-ink">Simulation, not execution.</p>
                 <p className="mt-1 leading-relaxed">
-                  Pre-license, no money moves through tim. This dashboard projects what your
+                  Pre-license, no money moves through Sisul. This dashboard projects what your
                   account would have done if it had mirrored {trader.displayName}&apos;s
                   trades over the chain&apos;s history at your allocation amount. The exact
                   same engine code runs the live mirror at launch.
@@ -326,7 +326,7 @@ function Stat({
   const valueCls =
     positive === undefined ? 'text-ink' : positive ? 'text-success' : 'text-danger';
   return (
-    <div className="rounded-lg border border-ink/10 bg-canvas p-4">
+    <div className="rounded-none border border-ink/10 bg-canvas p-4">
       <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
       <p className={`mt-1 ${large ? 'text-2xl' : 'text-lg'} font-semibold nums ${valueCls}`}>
         {value}
@@ -348,7 +348,7 @@ function FeeStat({
 }) {
   const cls = tone === 'pos' ? 'text-success' : tone === 'neg' ? 'text-danger' : 'text-ink';
   return (
-    <div className="rounded-lg border border-ink/10 bg-canvas p-4">
+    <div className="rounded-none border border-ink/10 bg-canvas p-4">
       <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
       <p className={`mt-1 text-2xl font-semibold nums ${cls}`}>{primary}</p>
       <p className="mt-0.5 text-xs text-ink-subtle nums">{secondary}</p>

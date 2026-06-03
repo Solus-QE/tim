@@ -102,7 +102,7 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
                   <strong>{investor.displayName}</strong> (the{' '}
                   <strong>&ldquo;Investor&rdquo;</strong>) to{' '}
                   <strong>{trader.displayName}</strong> (the{' '}
-                  <strong>&ldquo;Trader&rdquo;</strong>) through the tim platform.
+                  <strong>&ldquo;Trader&rdquo;</strong>) through the Sisul platform.
                 </p>
 
                 <p>
@@ -147,7 +147,7 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
 
                 <p>
                   <strong>6. Pre-license platform.</strong> The Investor acknowledges
-                  that tim is not currently a registered investment adviser, and that
+                  that Sisul is not currently a registered investment adviser, and that
                   this Letter is being delivered solely to gauge demand and to
                   prioritize trader onboarding. Production replaces this self-attested
                   signature flow with DocuSign envelopes that satisfy the E-SIGN Act.
@@ -157,7 +157,7 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
               <hr className="my-6 border-line" />
 
               {signed ? (
-                <div className="rounded-md bg-success/10 border border-success/30 p-4 text-sm">
+                <div className="rounded-none bg-success/10 border border-success/30 p-4 text-sm">
                   <p className="font-semibold text-success">Signed</p>
                   <p className="mt-1 text-ink-muted leading-relaxed">
                     {investor.displayName} signed this Letter on{' '}

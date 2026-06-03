@@ -40,7 +40,9 @@ In order, ideally:
 Topic deep-dives (read when you touch that area):
 [`docs/security.md`](docs/security.md) (guards, auth, the route checklist),
 [`docs/stress-lab.md`](docs/stress-lab.md) (the behavioral simulator),
-[`docs/alpaca-setup.md`](docs/alpaca-setup.md) (paper-trading setup).
+[`docs/alpaca-setup.md`](docs/alpaca-setup.md) (paper-trading setup),
+[`docs/transition-to-live.md`](docs/transition-to-live.md) (the post-license
+paper→live / Broker-API seam-by-seam runbook).
 
 Then if you're touching code:
 

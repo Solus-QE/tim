@@ -14,7 +14,7 @@ export default function TraderNotFound() {
             No trader by that name.
           </h1>
           <p className="mt-6 text-ink-muted max-w-md mx-auto leading-relaxed">
-            The profile slug you visited isn&apos;t registered on tim. They may have paused
+            The profile slug you visited isn&apos;t registered on Sisul. They may have paused
             their profile, or this might be a typo.
           </p>
           <div className="mt-9 flex items-center justify-center gap-3 flex-wrap">

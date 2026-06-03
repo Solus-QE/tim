@@ -78,8 +78,8 @@ export async function GET(req: Request) {
 
   const stamp = new Date().toISOString().slice(0, 10);
   const filename = persona
-    ? `tim-waitlist-${persona}-${stamp}.csv`
-    : `tim-waitlist-${stamp}.csv`;
+    ? `sisul-waitlist-${persona}-${stamp}.csv`
+    : `sisul-waitlist-${stamp}.csv`;
 
   return new Response(header + body + '\n', {
     status: 200,

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ShieldCheck, ShieldAlert, Hash } from 'lucide-react';
 import { verifyTrader } from '@/lib/engine';
 import { prisma } from '@/lib/db';
 import { Button } from '@/components/ui/button';
@@ -63,7 +62,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
                 anchor={result.latest_anchor}
               />
             ) : (
-              <div className="rounded-xl border border-line bg-canvas-card p-6">
+              <div className="rounded-none border border-line bg-canvas-card p-6">
                 <p className="font-semibold text-ink">Engine unavailable</p>
                 <p className="text-sm text-ink-muted mt-1">{engineError}</p>
               </div>
@@ -81,7 +80,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
                 canonical representation concatenated with trade #(N−1)&apos;s hash (or 64
                 zeros for trade #0).
               </p>
-              <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-canvas-card">
+              <div className="mt-5 overflow-x-auto rounded-none border border-line bg-canvas-card">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt/50">
                     <tr className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium">
@@ -190,10 +189,10 @@ function ChainStatusCard({
     // the OpenTimestamps anchor recorded earlier (history altered post-anchor).
     const anchorMismatch = firstMismatch === null && anchorRootMatch === false;
     return (
-      <div className="rounded-xl border border-danger/30 bg-danger/5 p-6">
+      <div className="rounded-none border border-danger/30 bg-danger/5 p-6">
         <div className="flex items-start gap-4">
-          <div className="rounded-lg bg-danger/10 border border-danger/30 p-2.5">
-            <ShieldAlert className="h-5 w-5 text-danger" />
+          <div className="rounded-none bg-danger/10 border border-danger/30 px-2.5 py-1.5">
+            <span className="font-mono text-lg leading-none text-danger" aria-hidden>✕</span>
           </div>
           <div className="flex-1">
             <p className="text-lg font-semibold text-danger tracking-tight">
@@ -211,14 +210,10 @@ function ChainStatusCard({
   }
 
   return (
-    <div className="rounded-xl border border-success/30 bg-success/5 p-6 relative overflow-hidden">
-      <div
-        className="absolute -top-20 -right-20 h-40 w-40 rounded-full bg-success/20 blur-3xl"
-        aria-hidden
-      />
-      <div className="relative flex items-start gap-4">
-        <div className="rounded-lg bg-success/10 border border-success/30 p-2.5">
-          <ShieldCheck className="h-5 w-5 text-success" />
+    <div className="rounded-none border border-success/30 bg-success/5 p-6">
+      <div className="flex items-start gap-4">
+        <div className="rounded-none bg-success/10 border border-success/30 px-2.5 py-1.5">
+          <span className="font-mono text-lg leading-none text-success" aria-hidden>✓</span>
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-lg font-semibold text-success tracking-tight">Chain intact</p>
@@ -235,8 +230,8 @@ function ChainStatusCard({
               </dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium flex items-center gap-1.5">
-                <Hash className="h-3 w-3" />
+              <dt className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium flex items-center gap-1.5 font-mono">
+                <span aria-hidden>#</span>
                 Root hash
               </dt>
               <dd className="mt-1 nums text-xs text-ink/80 break-all leading-relaxed">

@@ -130,7 +130,7 @@ export default async function AdminInvestorDetailPage({
                 No allocation intents on file.
               </p>
             ) : (
-              <div className="overflow-hidden rounded-lg border border-ink/10">
+              <div className="overflow-hidden rounded-none border border-ink/10">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -233,7 +233,7 @@ export default async function AdminInvestorDetailPage({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-ink/10 bg-canvas p-3">
+    <div className="rounded-none border border-ink/10 bg-canvas p-3">
       <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>

@@ -61,7 +61,7 @@ export function LoiSignForm({ loiId, defaultName, investorEmail }: Props) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <div className="rounded-md border border-warn/30 bg-warn/5 p-3.5 text-xs text-warn/90 leading-relaxed">
+      <div className="rounded-none border border-warn/30 bg-warn/5 p-3.5 text-xs text-warn/90 leading-relaxed">
         <strong className="text-warn">Pre-launch sandbox signature.</strong> Pre-license,
         identity is verified only by email-account access (no magic-link, no government
         ID). This Letter is explicitly non-binding and does not satisfy the E-SIGN Act.

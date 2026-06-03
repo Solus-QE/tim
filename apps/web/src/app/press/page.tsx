@@ -18,11 +18,11 @@ export default async function PressPage() {
       <main className="flex-1">
         <article className="container-narrow py-16 md:py-24">
           <p className="label">Press kit</p>
-          <h1 className="display text-4xl md:text-5xl leading-[1.05] mt-4 text-ink max-w-2xl">
+          <h1 className="display text-2xl md:text-[2.5rem] leading-[1.1] mt-4 text-ink max-w-2xl">
             For journalists, partners, and analysts.
           </h1>
           <p className="mt-6 text-ink-muted leading-relaxed text-lg max-w-2xl">
-            The short version of what tim is, what it isn&apos;t, and the few numbers we
+            The short version of what Sisul is, what it isn&apos;t, and the few numbers we
             have today. We&apos;d rather be accurate than impressive — if anything here
             is wrong or out of date, please tell us.
           </p>
@@ -37,7 +37,7 @@ export default async function PressPage() {
 
             <Row label="Slightly longer">
               <p>
-                tim is a pre-launch marketplace connecting profitable algorithmic
+                Sisul is a pre-launch marketplace connecting profitable algorithmic
                 traders with accredited US investors. Trades are chain-verified (SHA-256,
                 anchored to Bitcoin via OpenTimestamps) and run in separately managed
                 accounts under an RIA umbrella, with performance fees only — no
@@ -73,7 +73,7 @@ export default async function PressPage() {
                 <li>Not a registered investment adviser yet (see /legal/regulatory).</li>
                 <li>Not soliciting or accepting capital.</li>
                 <li>
-                  Not a copy-trading signal newsletter. tim is a marketplace plus SMA
+                  Not a copy-trading signal newsletter. Sisul is a marketplace plus SMA
                   infrastructure, not a Substack.
                 </li>
                 <li>

@@ -39,6 +39,12 @@ const config: Config = {
         success: '#A8B89A',
         danger: '#C97B6B',
         warn: '#C9A878',
+        // Terminal status cues — used ONLY for live/online + attention
+        // indicators (a status dot, a "LIVE" tag), never as fills or large areas.
+        term: {
+          green: '#8FB573',
+          amber: '#D2A24C',
+        },
       },
       fontFamily: {
         sans: [

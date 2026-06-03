@@ -9,7 +9,7 @@ import { fmtPct, fmtPctUnsigned, fmtRatio } from '@/lib/utils';
 export const metadata: Metadata = {
   title: 'Leaderboard — Top algorithmic traders',
   description:
-    'Top verified algorithmic traders on tim ranked by total return, risk-adjusted return, and drawdown discipline.',
+    'Top verified algorithmic traders on Sisul ranked by total return, risk-adjusted return, and drawdown discipline.',
 };
 
 const TABS: { key: SortKey; label: string; subtitle: string }[] = [
@@ -39,7 +39,8 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-16 pb-12 md:pt-20 md:pb-14">
-            <h1 className="display text-4xl md:text-5xl leading-[1.04] text-ink">
+            <p className="kicker mb-5">leaderboard // ranked book</p>
+            <h1 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink">
               {currentTab.label}.
             </h1>
             <p className="mt-5 text-ink-muted max-w-2xl">{currentTab.subtitle}.</p>
@@ -53,7 +54,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                   key={t.key}
                   href={`/leaderboard?rank=${t.key}` as const}
                   className={
-                    'px-4 py-3 text-sm transition-colors border-b -mb-px ' +
+                    'px-4 py-3 font-mono text-[13px] transition-colors border-b -mb-px ' +
                     (t.key === rank
                       ? 'border-ink text-ink font-medium'
                       : 'border-transparent text-ink-muted hover:text-ink')
@@ -67,7 +68,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
             <div className="overflow-hidden border border-line">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium border-b border-line">
+                  <tr className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium border-b border-line">
                     <th className="text-left px-5 py-3 w-12">#</th>
                     <th className="text-left px-5 py-3">Trader</th>
                     <th className="text-right px-5 py-3">Total return</th>

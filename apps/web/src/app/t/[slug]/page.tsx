@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return {
     title: `${trader.displayName} — Verified trader`,
     description:
-      trader.bio || 'Cryptographically verified algorithmic trading track record on tim.',
+      trader.bio || 'Cryptographically verified algorithmic trading track record on Sisul.',
   };
 }
 
@@ -151,7 +151,8 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
               <div className="min-w-0">
-                <h1 className="display text-4xl md:text-5xl lg:text-[3.75rem] leading-[1.04] text-ink">
+                <p className="kicker mb-4">trader // verified track record</p>
+                <h1 className="display text-3xl md:text-4xl lg:text-[2.75rem] leading-[1.05] text-ink">
                   {trader.displayName}
                 </h1>
                 <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed text-base md:text-lg">
@@ -166,13 +167,13 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 />
                 <Link
                   href={`/t/${slug}/stress` as `/t/${string}/stress`}
-                  className="text-ink hover:text-ink-muted underline underline-offset-4 decoration-line"
+                  className="font-mono text-[13px] text-ink hover:text-ink-muted underline underline-offset-4 decoration-line"
                 >
                   Stress test →
                 </Link>
                 <Link
                   href={`/verify/${slug}`}
-                  className="text-ink hover:text-ink-muted underline underline-offset-4 decoration-line"
+                  className="font-mono text-[13px] text-ink hover:text-ink-muted underline underline-offset-4 decoration-line"
                 >
                   Verify chain independently
                 </Link>
@@ -231,7 +232,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                   verifyHref={`/verify/${slug}`}
                 />
               ) : (
-                <div className="rounded-lg border border-line bg-canvas-card p-4">
+                <div className="rounded-none border border-line bg-canvas-card p-4">
                   <p className="font-semibold text-ink">Engine unavailable</p>
                   <p className="text-sm text-ink-muted mt-1">
                     Could not reach the verification engine. {engineError}
@@ -292,7 +293,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
               <div className="border-t border-line pt-5">
                 <div className="px-1 pb-4 flex items-end justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-medium tracking-tight text-ink">
+                    <h2 className="font-mono text-base font-medium tracking-tight text-ink">
                       Equity curve
                     </h2>
                     <p className="text-sm text-ink-subtle mt-1">
@@ -400,7 +401,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
             <div className="container-wide py-14">
               <div className="grid gap-10 md:grid-cols-12">
                 <div className="md:col-span-4">
-                  <h2 className="text-lg font-medium tracking-tight text-ink">
+                  <h2 className="font-mono text-base font-medium tracking-tight text-ink">
                     Latest Bitcoin commitment
                   </h2>
                   <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
@@ -463,7 +464,7 @@ function Kpi({
     tone === 'positive' ? 'text-success' : tone === 'negative' ? 'text-danger' : 'text-ink';
   return (
     <div className={'bg-canvas px-5 py-4 ' + (large ? 'col-span-2 md:col-span-1' : '')}>
-      <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>
       <p
@@ -488,7 +489,7 @@ function DetailMetric({
     tone === 'positive' ? 'text-success' : tone === 'negative' ? 'text-danger' : 'text-ink';
   return (
     <div className="bg-canvas px-4 py-4">
-      <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>
       <p className={`mt-2 text-lg nums tracking-tight font-medium leading-none ${valueCls}`}>

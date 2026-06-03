@@ -198,7 +198,7 @@ export default async function AdminTraderDetailPage({
               <h2 className="text-sm uppercase tracking-wider text-ink-subtle mb-3">
                 Snapshot history (newest first, up to 30)
               </h2>
-              <div className="overflow-hidden rounded-lg border border-ink/10">
+              <div className="overflow-hidden rounded-none border border-ink/10">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -291,7 +291,7 @@ export default async function AdminTraderDetailPage({
                 No investor has expressed interest yet.
               </p>
             ) : (
-              <div className="overflow-hidden rounded-lg border border-ink/10">
+              <div className="overflow-hidden rounded-none border border-ink/10">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -375,7 +375,7 @@ function Stat({
   mono?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-ink/10 bg-canvas p-3">
+    <div className="rounded-none border border-ink/10 bg-canvas p-3">
       <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>
@@ -402,7 +402,7 @@ function PerfStat({
         ? 'text-danger'
         : 'text-ink';
   return (
-    <div className="rounded-lg border border-ink/10 bg-canvas p-3">
+    <div className="rounded-none border border-ink/10 bg-canvas p-3">
       <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>

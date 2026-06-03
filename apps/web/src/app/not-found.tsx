@@ -14,7 +14,7 @@ export default function NotFound() {
             Nothing here.
           </h1>
           <p className="mt-6 text-ink-muted max-w-md mx-auto leading-relaxed">
-            The page you visited doesn&apos;t exist on tim. It may have moved, or you may
+            The page you visited doesn&apos;t exist on Sisul. It may have moved, or you may
             have followed a stale link.
           </p>
           <div className="mt-9 flex items-center justify-center gap-3 flex-wrap">

@@ -6,7 +6,7 @@ import { SiteHeader } from '@/components/site-header';
 export const metadata: Metadata = {
   title: 'Security',
   description:
-    'How tim protects user data, where the cryptographic verification runs, and how to report a vulnerability.',
+    'How Sisul protects user data, where the cryptographic verification runs, and how to report a vulnerability.',
 };
 
 export default function SecurityPage() {
@@ -16,11 +16,11 @@ export default function SecurityPage() {
       <main className="flex-1">
         <article className="container-narrow py-16 md:py-20">
           <p className="label">Security</p>
-          <h1 className="display text-3xl md:text-5xl leading-[1.05] tracking-tight mt-4 text-ink max-w-2xl">
+          <h1 className="display text-2xl md:text-[2.5rem] leading-[1.1] tracking-tight mt-4 text-ink max-w-2xl">
             How we protect what we hold.
           </h1>
           <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg max-w-2xl">
-            Pre-license, tim never has custody of capital. But we do hold email,
+            Pre-license, Sisul never has custody of capital. But we do hold email,
             verification metadata, and the hash chain itself. The chain is the entire
             trust artifact, so we treat it that way.
           </p>

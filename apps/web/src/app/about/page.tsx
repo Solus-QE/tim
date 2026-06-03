@@ -6,7 +6,7 @@ import { SiteHeader } from '@/components/site-header';
 export const metadata: Metadata = {
   title: 'About',
   description:
-    'Who is building tim, why, and the things we won’t compromise on.',
+    'Who is building Sisul, why, and the things we won’t compromise on.',
 };
 
 export default function AboutPage() {
@@ -16,12 +16,12 @@ export default function AboutPage() {
       <main className="flex-1">
         <article className="container-narrow py-16 md:py-24">
           <p className="label">About</p>
-          <h1 className="display text-4xl md:text-5xl leading-[1.05] mt-4 text-ink max-w-2xl">
+          <h1 className="display text-2xl md:text-[2.5rem] leading-[1.1] mt-4 text-ink max-w-2xl">
             A US trader on a $50K account with a real edge has nowhere to take it.
             We&apos;re building the place.
           </h1>
           <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg max-w-2xl">
-            tim connects algorithmic traders with accredited investors through
+            Sisul connects algorithmic traders with accredited investors through
             separately managed accounts under an RIA umbrella. There&apos;s no shortage
             of profitable traders, and no shortage of capital looking for returns. What
             the US is missing is a safe, legal rail between the two — so individual
@@ -138,7 +138,7 @@ export default function AboutPage() {
           </section>
 
           <p className="mt-14 text-xs text-ink-subtle italic">
-            tim is pre-launch and pre-license. We are not currently a registered
+            Sisul is pre-launch and pre-license. We are not currently a registered
             investment adviser and are not soliciting or accepting capital.
           </p>
         </article>

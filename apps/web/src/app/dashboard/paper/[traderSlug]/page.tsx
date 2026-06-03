@@ -185,7 +185,7 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
           <div className="container-wide py-6 text-sm text-ink-muted">
             <p className="font-medium text-ink">Simulation, not execution.</p>
             <p className="mt-1 leading-relaxed">
-              Pre-license, no money moves through tim. This paper account illustrates the
+              Pre-license, no money moves through Sisul. This paper account illustrates the
               managed-SMA mirror mechanic on fake money: when the trader places a paper order, a
               proportionally-scaled copy lands here. The same engine code runs the live mirror at
               launch.

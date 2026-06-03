@@ -80,7 +80,7 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
               type="button"
               onClick={() => setAllocation(amt)}
               className={
-                'px-3 py-1.5 rounded-md border text-sm transition-all nums ' +
+                'px-3 py-1.5 rounded-none border text-sm transition-all nums ' +
                 (active
                   ? 'border-ink/40 bg-ink/5 text-ink font-medium'
                   : 'border-line bg-canvas-card text-ink-muted hover:border-ink/20 hover:text-ink')
@@ -105,7 +105,7 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
               if (!Number.isFinite(next)) return;
               setAllocation(Math.min(MAX_ALLOC, Math.max(MIN_ALLOC, Math.round(next))));
             }}
-            className="w-32 rounded-md border border-line bg-canvas-card px-2.5 py-1.5 text-sm text-ink nums tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+            className="w-32 rounded-none border border-line bg-canvas-card px-2.5 py-1.5 text-sm text-ink nums tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
           />
         </label>
       </div>
@@ -149,7 +149,7 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
       </div>
 
       {/* Scaled sparkline: gross path + dimmed after-fee path. */}
-      <div className="mt-4 rounded-md border border-line bg-canvas-card p-3">
+      <div className="mt-4 rounded-none border border-line bg-canvas-card p-3">
         <Sparkline curve={scaled.curve} netCurve={scaled.fee.netCurve} allocation={allocation} />
       </div>
 

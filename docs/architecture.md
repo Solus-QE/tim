@@ -269,7 +269,8 @@ we'd have to keep identical would be two.
   default; `paper` requires Alpaca API keys — see `docs/alpaca-setup.md`).
 - The Alpaca Broker API managed-SMA integration (opening investor sub-accounts
   under the RIA and mirroring trades into them) — that's the post-license
-  direction, not built yet.
+  direction, not built yet. The seam-by-seam plan for that switch lives in
+  [transition-to-live.md](transition-to-live.md).
 - Background job scheduling, accredited KYC (Parallel Markets), e-signature
   (DocuSign), billing — all post-license or later-phase.
 - Multi-broker support.

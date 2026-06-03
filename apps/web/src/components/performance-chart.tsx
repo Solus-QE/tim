@@ -297,7 +297,7 @@ function Tooltip({
   const positive = delta >= 0;
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-md border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2 text-xs"
+      className="pointer-events-none absolute top-3 z-10 rounded-none border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2 text-xs"
       style={{ left, width: W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">

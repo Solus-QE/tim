@@ -84,7 +84,7 @@ export function ExpressInterest({
 
   if (!isSignedIn) {
     return (
-      <div className="rounded-lg border border-ink/10 bg-canvas-alt p-4 text-sm">
+      <div className="rounded-none border border-ink/10 bg-canvas-alt p-4 text-sm">
         <p className="font-medium text-ink">Interested in this trader?</p>
         <p className="text-ink-muted mt-1">
           Sign in to express non-binding interest. We&apos;ll notify you when allocations are
@@ -101,7 +101,7 @@ export function ExpressInterest({
 
   if (!canExpress) {
     return (
-      <div className="rounded-lg border border-ink/10 bg-canvas-alt p-4 text-sm">
+      <div className="rounded-none border border-ink/10 bg-canvas-alt p-4 text-sm">
         <p className="font-medium text-ink">Almost there</p>
         <p className="text-ink-muted mt-1">
           To express interest in a trader, complete your investor profile and confirm your
@@ -255,7 +255,7 @@ export function ExpressInterest({
   }
 
   return (
-    <div className="rounded-lg border border-ink/10 bg-canvas p-4">
+    <div className="rounded-none border border-ink/10 bg-canvas p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
           <p className="font-medium text-ink">{headlineLabel}</p>
@@ -358,7 +358,7 @@ export function ExpressInterest({
               Notes (optional)
             </label>
             <textarea
-              className="flex w-full rounded-md border border-ink/15 bg-canvas px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 min-h-[5rem]"
+              className="flex w-full rounded-none border border-ink/15 bg-canvas px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 min-h-[5rem]"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               maxLength={2000}

@@ -401,7 +401,7 @@ function CompareTooltip({
 
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-md border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-sm"
+      className="pointer-events-none absolute top-3 z-10 rounded-none border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-sm"
       style={{ left, width: TOOLTIP_W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">

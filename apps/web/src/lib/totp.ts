@@ -123,7 +123,7 @@ export function verifyTotpCode(
 export function buildOtpAuthUrl({
   email,
   secret,
-  issuer = 'tim',
+  issuer = 'Sisul',
 }: {
   email: string;
   secret: string;

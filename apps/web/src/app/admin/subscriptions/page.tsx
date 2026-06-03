@@ -108,7 +108,7 @@ export default async function AdminSubscriptionsPage({
             {rows.length === 0 ? (
               <p className="text-sm text-ink-muted">No subscriptions match this filter.</p>
             ) : (
-              <div className="overflow-hidden rounded-lg border border-ink/10">
+              <div className="overflow-hidden rounded-none border border-ink/10">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>

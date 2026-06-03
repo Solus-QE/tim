@@ -20,10 +20,10 @@ export function TraderCard({ trader }: { trader: TraderCardData }) {
   const ret = trader.metrics.totalReturn ?? 0;
   return (
     <Link href={`/t/${trader.publicSlug}`} className="block group">
-      <div className="h-full border border-line p-6 transition-colors hover:border-line-strong">
+      <div className="h-full border border-line p-6 transition-colors hover:border-line-strong hover:bg-ink/[0.02]">
         <div className="flex items-baseline justify-between gap-3 mb-4">
           <div className="min-w-0">
-            <h3 className="font-medium tracking-tight text-lg leading-tight text-ink truncate">
+            <h3 className="font-mono font-medium tracking-tight text-base leading-tight text-ink truncate">
               {trader.displayName}
               {trader.isDemoSeed && (
                 <span className="ml-2 text-xs italic text-ink-subtle font-normal">
@@ -31,8 +31,9 @@ export function TraderCard({ trader }: { trader: TraderCardData }) {
                 </span>
               )}
             </h3>
-            <p className="mt-1 text-xs text-ink-subtle">
-              chain-verified · {trader.metrics.tradeCount.toLocaleString()} trades
+            <p className="mt-1.5 flex items-center gap-1.5 font-mono text-xs text-ink-subtle">
+              <span className="dot bg-term-green" />
+              verified · {trader.metrics.tradeCount.toLocaleString()} trades
             </p>
           </div>
           <div className="text-right shrink-0">
@@ -44,7 +45,7 @@ export function TraderCard({ trader }: { trader: TraderCardData }) {
             >
               {fmtPct(trader.metrics.totalReturn)}
             </p>
-            <p className="text-[10px] text-ink-subtle mt-1 tracking-wider">12-mo</p>
+            <p className="text-[10px] text-ink-subtle mt-1 font-mono tracking-wider">12-mo</p>
           </div>
         </div>
         <p className="text-sm text-ink-muted leading-relaxed line-clamp-2 min-h-[2.5rem]">
@@ -80,7 +81,7 @@ function Metric({
     tone === 'negative' ? 'text-danger/80' : tone === 'positive' ? 'text-success/80' : 'text-ink';
   return (
     <div className="contents">
-      <dt className="text-[10px] uppercase tracking-[0.14em] text-ink-subtle col-start-auto self-end pb-1">
+      <dt className="text-[10px] font-mono uppercase tracking-[0.14em] text-ink-subtle col-start-auto self-end pb-1">
         {label}
       </dt>
       <dd className={`nums font-medium text-sm ${cls} -mt-1`} style={{ gridColumn: 'auto' }}>

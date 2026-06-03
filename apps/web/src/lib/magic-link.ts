@@ -178,7 +178,7 @@ export async function deliverMagicLink(email: string, link: string): Promise<voi
         body: JSON.stringify({
           from: mailFrom,
           to: [email],
-          subject: 'Sign in to tim',
+          subject: 'Sign in to Sisul',
           text: renderMagicLinkText(link),
           html: renderMagicLinkHtml(link),
         }),
@@ -214,7 +214,7 @@ export async function deliverMagicLink(email: string, link: string): Promise<voi
 
 function renderMagicLinkText(link: string): string {
   return [
-    'Sign in to tim',
+    'Sign in to Sisul',
     '',
     'Click the link below to finish signing in. It expires in 15 minutes and works once.',
     '',
@@ -222,7 +222,7 @@ function renderMagicLinkText(link: string): string {
     '',
     'If you did not request this, you can ignore the email — no action is taken until the link is clicked.',
     '',
-    '— tim',
+    '— Sisul',
   ].join('\n');
 }
 
@@ -238,7 +238,7 @@ function renderMagicLinkHtml(link: string): string {
     .replace(/"/g, '&quot;');
   return `<!doctype html>
 <html><body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 16px; color: #1a1a1a;">
-  <h1 style="font-size: 20px; font-weight: 600; margin: 0 0 12px;">Sign in to tim</h1>
+  <h1 style="font-size: 20px; font-weight: 600; margin: 0 0 12px;">Sign in to Sisul</h1>
   <p style="font-size: 15px; line-height: 1.55; margin: 0 0 20px;">Click the button below to finish signing in. The link expires in 15 minutes and works once.</p>
   <p style="margin: 0 0 24px;">
     <a href="${esc}" style="display: inline-block; background: #1a1a1a; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 14px; font-weight: 500;">Sign in</a>

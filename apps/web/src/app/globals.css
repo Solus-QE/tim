@@ -20,15 +20,14 @@
     font-family: theme('fontFamily.mono');
     letter-spacing: -0.01em;
   }
-  /* Serif headlines tuned for finance/editorial. -SOFT axis tones the
-   * hardness slightly so it reads "publication," not "wedding invitation."
-   * Tight tracking — this is hero copy. */
+  /* Terminal-grade headline: monospace, tight, slashed zero. Every page's
+   * headline uses this one class, so redefining it here re-skins the whole app
+   * at once (data-terminal direction, not editorial-serif). */
   .display {
-    font-family: theme('fontFamily.serif');
-    font-feature-settings: 'ss01', 'ss02';
-    font-variation-settings: 'opsz' 144, 'SOFT' 50;
-    letter-spacing: -0.025em;
-    font-weight: 400;
+    font-family: theme('fontFamily.mono');
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    font-feature-settings: 'zero', 'ss01';
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -74,5 +73,38 @@
   .label {
     @apply text-[11px] uppercase tracking-[0.16em] text-ink-subtle font-medium;
     font-feature-settings: 'cpsp', 'ss01';
+  }
+  /* Terminal kicker — mono, small-caps spacing. Used as a "command" / section
+   * marker, e.g. SISUL // MARKETPLACE. */
+  .kicker {
+    @apply font-mono text-[11px] uppercase tracking-[0.2em] text-ink-subtle;
+  }
+  /* A thin scan/ticker rule: repeating tick marks. Sits under the nav and
+   * under section headers as a terminal motif. */
+  .term-rule {
+    height: 1px;
+    background-image: repeating-linear-gradient(
+      to right,
+      theme('colors.line.strong') 0,
+      theme('colors.line.strong') 1px,
+      transparent 1px,
+      transparent 7px
+    );
+  }
+  /* Faint coordinate grid for hero/panels. Kept very subtle so it reads as a
+   * terminal backdrop, not decoration. */
+  .term-grid {
+    background-image:
+      linear-gradient(theme('colors.line.DEFAULT') 1px, transparent 1px),
+      linear-gradient(90deg, theme('colors.line.DEFAULT') 1px, transparent 1px);
+    background-size: 34px 34px;
+  }
+  /* Bordered terminal panel (sharp corners, hairline). */
+  .panel {
+    @apply border border-line bg-canvas-alt;
+  }
+  /* Status dot for live/online indicators. */
+  .dot {
+    @apply inline-block h-[7px] w-[7px] rounded-full align-middle;
   }
 }

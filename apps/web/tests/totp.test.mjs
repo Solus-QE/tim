@@ -43,7 +43,7 @@ test('buildOtpAuthUrl includes issuer, email, and secret', () => {
   const secret = generateTotpSecret();
   const url = buildOtpAuthUrl({ email: 'Alice@Example.com', secret });
 
-  assert.match(url, /^otpauth:\/\/totp\/tim%3Aalice%40example\.com\?/);
+  assert.match(url, /^otpauth:\/\/totp\/Sisul%3Aalice%40example\.com\?/);
   assert.match(url, new RegExp(`secret=${secret}`));
-  assert.match(url, /issuer=tim/);
+  assert.match(url, /issuer=Sisul/);
 });

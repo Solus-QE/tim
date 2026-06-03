@@ -5,14 +5,15 @@ import { Button } from '@/components/ui/button';
 export const metadata: Metadata = {
   title: 'How it works',
   description:
-    'How tim verifies a trader’s track record, keeps investor money in the investor’s own account, and charges performance fees only — under an RIA umbrella.',
+    'How Sisul verifies a trader’s track record, keeps investor money in the investor’s own account, and charges performance fees only — under an RIA umbrella.',
 };
 
 export default function HowItWorksPage() {
   return (
     <article className="container-wide py-16 md:py-24">
       <header className="max-w-3xl">
-        <h1 className="display text-3xl md:text-5xl leading-[1.05] text-ink">
+        <p className="kicker mb-5">how_it_works // 5 conditions, all true at once</p>
+        <h1 className="display text-2xl md:text-[2.5rem] leading-[1.1] text-ink">
           How it works.
         </h1>
         <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg">
@@ -56,7 +57,7 @@ export default function HowItWorksPage() {
             close any other position.
           </p>
           <p>
-            tim&apos;s role is narrow: we get limited authority to place trades in your
+            Sisul&apos;s role is narrow: we get limited authority to place trades in your
             account — just enough to mirror the trader&apos;s trades in proportion to
             what you&apos;ve allocated. We don&apos;t move cash, we don&apos;t change who
             owns the account, and we have no access to your assets beyond placing those
@@ -88,7 +89,7 @@ export default function HowItWorksPage() {
         <Section n="04" title="You pay on profits, or not at all">
           <p>
             A trader earns a default 20% of the profit they make for each investor.
-            tim takes a cut of that — it&apos;s how the platform makes money — and the
+            Sisul takes a cut of that — it&apos;s how the platform makes money — and the
             trader keeps the rest. No monthly subscription, no fee on the capital you
             allocate, no fee when you lose.
           </p>
@@ -140,8 +141,8 @@ function Section({
     <section className="grid gap-x-10 gap-y-4 py-10 md:py-12 md:grid-cols-12">
       <div className="md:col-span-4">
         <div className="flex items-baseline gap-3">
-          <span className="nums text-ink-subtle text-sm">{n}</span>
-          <h2 className="text-xl md:text-2xl font-medium tracking-tight text-ink leading-tight">
+          <span className="nums text-accent text-sm">{n}</span>
+          <h2 className="font-mono text-lg md:text-xl font-medium tracking-tight text-ink leading-tight">
             {title}
           </h2>
         </div>

@@ -14,7 +14,7 @@ import {
 export const metadata: Metadata = {
   title: 'Marketplace — Verified algorithmic traders',
   description:
-    'Browse cryptographically verified algorithmic trading track records on tim. All trades hash-chained and tamper-evident.',
+    'Browse cryptographically verified algorithmic trading track records on Sisul. All trades hash-chained and tamper-evident.',
 };
 
 const SORTS: { key: SortKey; label: string }[] = [
@@ -84,7 +84,8 @@ export default async function MarketplacePage({
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-16 pb-12 md:pt-20 md:pb-14">
-            <h1 className="display text-4xl md:text-5xl leading-[1.04] text-ink">
+            <p className="kicker mb-5">marketplace // verified track records</p>
+            <h1 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink">
               <span className="nums text-ink">{sorted.length}</span> verified algorithmic
               trader{sorted.length === 1 ? '' : 's'}
               {anyFiltered && (
@@ -165,7 +166,7 @@ export default async function MarketplacePage({
                 </label>
                 <button
                   type="submit"
-                  className="h-9 px-3 text-xs uppercase tracking-wider border border-line-strong text-ink hover:bg-ink/[0.04] transition-colors"
+                  className="h-9 px-3 font-mono text-xs uppercase tracking-wider border border-line-strong text-ink hover:bg-ink/[0.04] transition-colors"
                 >
                   Apply
                 </button>
@@ -181,7 +182,7 @@ export default async function MarketplacePage({
             </form>
 
             <div className="mb-10 flex items-center gap-1 flex-wrap text-sm">
-              <span className="text-ink-subtle italic mr-3">Sort by</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-subtle mr-3">sort_by</span>
               {SORTS.map((s) => (
                 <SortPill
                   key={s.key}
@@ -226,7 +227,7 @@ export default async function MarketplacePage({
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </span>
       {children}
@@ -254,7 +255,7 @@ function SortPill({
       // The base path is a real static route so this is safe.
       href={href as unknown as `/marketplace`}
       className={
-        'px-3 py-1.5 text-sm transition-colors border-b ' +
+        'px-3 py-1.5 font-mono text-[13px] transition-colors border-b ' +
         (active
           ? 'border-ink text-ink font-medium'
           : 'border-transparent text-ink-muted hover:text-ink')

@@ -199,7 +199,7 @@ export default async function StressPage({
             >
               ← Back to {trader.displayName}
             </Link>
-            <h1 className="display text-4xl md:text-5xl leading-[1.04] text-ink mt-4">
+            <h1 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink mt-4">
               Stress test.
             </h1>
             <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed">
@@ -249,7 +249,7 @@ export default async function StressPage({
                       href={`/t/${slug}/stress?regime=${r.id}` as `/t/${string}/stress`}
                       prefetch={false}
                       className={
-                        'group inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-sm transition-all ' +
+                        'group inline-flex items-center gap-2 px-3 py-1.5 rounded-none border text-sm transition-all ' +
                         (active
                           ? 'border-ink/40 bg-ink/5 text-ink font-medium shadow-sm'
                           : 'border-line bg-canvas-card text-ink-muted hover:border-ink/20 hover:text-ink hover:bg-canvas')
@@ -360,7 +360,7 @@ export default async function StressPage({
                         <p className="italic pt-1 opacity-70">Hover for day-by-day detail</p>
                       </div>
                     </div>
-                    <div className="text-ink rounded-md border border-line bg-canvas-card p-3 md:p-4">
+                    <div className="text-ink rounded-none border border-line bg-canvas-card p-3 md:p-4">
                       <StressChart
                         simulated={runResult.results.equity_curve}
                         actual={runResult.trader_actual_curve}
@@ -476,7 +476,7 @@ export default async function StressPage({
                       </div>
                     )}
 
-                    <div className="rounded-md border border-warn/30 bg-warn/5 p-3.5 text-xs text-warn/90 leading-relaxed">
+                    <div className="rounded-none border border-warn/30 bg-warn/5 p-3.5 text-xs text-warn/90 leading-relaxed">
                       <strong className="text-warn">Important:</strong> Single
                       deterministic path. The policy is rules-derived from
                       observed behavior, not the trader&apos;s actual algorithm.
@@ -510,7 +510,7 @@ export default async function StressPage({
                           testing.
                         </p>
                       ) : resilienceError ? (
-                        <div className="rounded-md border border-danger/30 bg-danger/5 p-4 text-sm">
+                        <div className="rounded-none border border-danger/30 bg-danger/5 p-4 text-sm">
                           <p className="font-semibold text-danger">Resilience test failed</p>
                           <p className="mt-1 text-ink-muted">{resilienceError}</p>
                         </div>
@@ -941,7 +941,7 @@ function Panel({ children }: { children: React.ReactNode }) {
 function ErrorPanel({ title, detail }: { title: string; detail: string }) {
   return (
     <Panel>
-      <div className="rounded-md border border-danger/30 bg-danger/5 p-4 text-sm">
+      <div className="rounded-none border border-danger/30 bg-danger/5 p-4 text-sm">
         <p className="font-semibold text-danger">{title}</p>
         <p className="mt-1 text-ink-muted">{detail}</p>
       </div>
