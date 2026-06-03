@@ -110,7 +110,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
     <>
       <SiteHeader />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
+        <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent font-semibold">
               Mirror dashboard · Simulation
@@ -145,9 +145,9 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
         </header>
 
         {engineError && (
-          <section className="border-b border-ink/10">
+          <section className="border-b border-line">
             <div className="container-wide py-4">
-              <div className="rounded-none border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
+              <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
                 Could not load mirror data: {engineError}
               </div>
             </div>
@@ -165,9 +165,9 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
               </div>
             </section>
 
-            <section className="border-t border-ink/10">
+            <section className="border-t border-line">
               <div className="container-wide py-8">
-                <h2 className="text-xl font-semibold tracking-tight">After the performance fee</h2>
+                <h2 className="display text-2xl font-bold tracking-tight text-ink">After the performance fee</h2>
                 <p className="text-sm text-ink-muted mt-1 mb-4 max-w-2xl">
                   Simulated high-watermark performance fee at the trader&apos;s{' '}
                   {(feeShare * 100).toFixed(0)}% rate. The fee applies only to profit above your
@@ -202,7 +202,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
               </div>
             </section>
 
-            <section className="border-t border-ink/10">
+            <section className="border-t border-line">
               <div className="container-wide py-6">
                 <Card>
                   <CardHeader>
@@ -224,14 +224,14 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
               </div>
             </section>
 
-            <section className="border-t border-ink/10">
+            <section className="border-t border-line">
               <div className="container-wide py-6">
-                <h2 className="text-xl font-semibold tracking-tight mb-3">Mirrored trade ledger</h2>
+                <h2 className="display text-2xl font-bold tracking-tight text-ink mb-3">Mirrored trade ledger</h2>
                 <p className="text-sm text-ink-muted mb-4">
                   Every executed trade in the trader&apos;s chain, scaled to your allocation.
                   Quantities are fractional (we&apos;ll route via the Alpaca Broker API at launch).
                 </p>
-                <div className="overflow-hidden rounded-none border border-ink/10">
+                <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                   <table className="w-full text-sm">
                     <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                       <tr>
@@ -293,7 +293,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
               </div>
             </section>
 
-            <section className="border-t border-ink/10 bg-canvas-alt">
+            <section className="border-t border-line bg-canvas-alt">
               <div className="container-wide py-6 text-sm text-ink-muted">
                 <p className="font-medium text-ink">Simulation, not execution.</p>
                 <p className="mt-1 leading-relaxed">
@@ -326,7 +326,7 @@ function Stat({
   const valueCls =
     positive === undefined ? 'text-ink' : positive ? 'text-success' : 'text-danger';
   return (
-    <div className="rounded-none border border-ink/10 bg-canvas p-4">
+    <div className="rounded-2xl border border-line bg-canvas-card p-4 shadow-soft">
       <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
       <p className={`mt-1 ${large ? 'text-2xl' : 'text-lg'} font-semibold nums ${valueCls}`}>
         {value}
@@ -348,7 +348,7 @@ function FeeStat({
 }) {
   const cls = tone === 'pos' ? 'text-success' : tone === 'neg' ? 'text-danger' : 'text-ink';
   return (
-    <div className="rounded-none border border-ink/10 bg-canvas p-4">
+    <div className="rounded-2xl border border-line bg-canvas-card p-4 shadow-soft">
       <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
       <p className={`mt-1 text-2xl font-semibold nums ${cls}`}>{primary}</p>
       <p className="mt-0.5 text-xs text-ink-subtle nums">{secondary}</p>

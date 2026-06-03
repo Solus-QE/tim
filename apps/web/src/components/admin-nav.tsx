@@ -15,7 +15,7 @@ const TABS: { id: AdminSection; label: string; href: `/admin/${AdminSection}` }[
 
 export function AdminNav({ active }: { active: AdminSection }) {
   return (
-    <div className="border-b border-ink/10 bg-canvas-alt/50">
+    <div className="border-b border-line bg-canvas-alt/50">
       <div className="container-wide flex items-center gap-1 py-2 text-sm">
         <span className="text-xs uppercase tracking-widest text-ink-subtle mr-4 font-semibold">
           Admin

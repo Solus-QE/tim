@@ -59,18 +59,18 @@ export function WaitlistForm({ defaultPersona = 'investor', source = 'hero', cta
 
   return (
     <form onSubmit={onSubmit} className="w-full" noValidate>
-      <div className="flex items-center gap-1 mb-3 text-xs">
-        <PersonaPill active={persona === 'investor'} onClick={() => setPersona('investor')}>
+      <div className="mb-3 flex items-center gap-5 text-xs">
+        <PersonaToggle active={persona === 'investor'} onClick={() => setPersona('investor')}>
           I&apos;m an investor
-        </PersonaPill>
-        <PersonaPill active={persona === 'trader'} onClick={() => setPersona('trader')}>
+        </PersonaToggle>
+        <PersonaToggle active={persona === 'trader'} onClick={() => setPersona('trader')}>
           I&apos;m a trader
-        </PersonaPill>
-        <PersonaPill active={persona === 'both'} onClick={() => setPersona('both')}>
+        </PersonaToggle>
+        <PersonaToggle active={persona === 'both'} onClick={() => setPersona('both')}>
           Both
-        </PersonaPill>
+        </PersonaToggle>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Input
           type="email"
           required
@@ -107,7 +107,7 @@ export function WaitlistForm({ defaultPersona = 'investor', source = 'hero', cta
   );
 }
 
-function PersonaPill({
+function PersonaToggle({
   active,
   onClick,
   children,
@@ -121,7 +121,7 @@ function PersonaPill({
       type="button"
       onClick={onClick}
       className={
-        'px-2 py-1 -mb-px border-b transition-colors ' +
+        'border-b-2 pb-1 font-medium transition-colors ' +
         (active
           ? 'border-ink text-ink'
           : 'border-transparent text-ink-subtle hover:text-ink-muted')

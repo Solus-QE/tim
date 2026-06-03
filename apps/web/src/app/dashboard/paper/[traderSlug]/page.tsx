@@ -106,7 +106,7 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
       <SiteHeader />
       <PaperSimBanner />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
+        <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent font-semibold">
               Paper mirror · Simulation
@@ -144,7 +144,7 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
         </section>
 
         {curve.length > 0 && (
-          <section className="border-t border-ink/10">
+          <section className="border-t border-line">
             <div className="container-wide py-6">
               <Card>
                 <CardHeader>
@@ -162,16 +162,16 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
           </section>
         )}
 
-        <section className="border-t border-ink/10">
+        <section className="border-t border-line">
           <div className="container-wide py-8">
-            <h2 className="text-xl font-semibold tracking-tight mb-3">Positions</h2>
+            <h2 className="display text-2xl font-bold tracking-tight text-ink mb-3">Positions</h2>
             <PaperPositionsTable snapshot={snapshot} />
           </div>
         </section>
 
-        <section className="border-t border-ink/10">
+        <section className="border-t border-line">
           <div className="container-wide py-8">
-            <h2 className="text-xl font-semibold tracking-tight mb-3">Fill ledger</h2>
+            <h2 className="display text-2xl font-bold tracking-tight text-ink mb-3">Fill ledger</h2>
             <p className="text-sm text-ink-muted mb-4">
               Every mirrored fill, scaled from {trader.displayName}&apos;s desk by your{' '}
               {(mirrorRatio * 100).toFixed(2)}% ratio. Same price as the trader (Phase 1 models no
@@ -181,7 +181,7 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
           </div>
         </section>
 
-        <section className="border-t border-ink/10 bg-canvas-alt">
+        <section className="border-t border-line bg-canvas-alt">
           <div className="container-wide py-6 text-sm text-ink-muted">
             <p className="font-medium text-ink">Simulation, not execution.</p>
             <p className="mt-1 leading-relaxed">

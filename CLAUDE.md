@@ -42,7 +42,9 @@ Topic deep-dives (read when you touch that area):
 [`docs/stress-lab.md`](docs/stress-lab.md) (the behavioral simulator),
 [`docs/alpaca-setup.md`](docs/alpaca-setup.md) (paper-trading setup),
 [`docs/transition-to-live.md`](docs/transition-to-live.md) (the post-license
-paper→live / Broker-API seam-by-seam runbook).
+paper→live / Broker-API seam-by-seam runbook),
+[`docs/design.md`](docs/design.md) (the web design system — tokens, theming,
+typography; read before restyling any UI).
 
 Then if you're touching code:
 
@@ -125,6 +127,20 @@ tasks.
   on `mock` it uses the deterministic mark; `live` never places an order.
   Post-license, per-investor execution moves to the Alpaca Broker API (paper
   Phase 1–3 mirror investors with scaled copies of the trader's one fill).
+- Web design system (2026-06, editorial-finance): an earlier "Stripe-style"
+  pass (multi-stop `.flux` gradient, pill buttons, tilted product mocks,
+  shadowed rounded cards) read as a generic AI-generated template and was
+  replaced with an **editorial-finance** language — the register of a serious
+  financial publication. Warm paper, near-black ink, ONE sober navy accent,
+  hairline rules instead of cards-and-shadows, sharp corners, a **serif**
+  display face (Newsreader), Inter body, JetBrains Mono for data. **No
+  gradients, no pills, no rounded-2xl card grids, no glow shadows**; color is
+  reserved for P&L meaning. Data is set as tables / tear-sheets / league
+  tables. Light + dark, CSS-variable tokens that flip per theme. Foundation +
+  landing/header/footer are reworked; other pages inherit the new
+  tokens/primitives and are rebuilt surface-by-surface. **Read
+  [`docs/design.md`](docs/design.md) before restyling any UI**; use token
+  classes never raw hex, keep numeric data in `.nums` mono, DEMO banner visible.
 
 ## Conventions to follow
 

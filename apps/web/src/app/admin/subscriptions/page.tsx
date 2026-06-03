@@ -57,7 +57,7 @@ export default async function AdminSubscriptionsPage({
       <SiteHeader />
       <AdminNav active="subscriptions" />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
+        <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent font-semibold">
               Admin · Subscriptions
@@ -72,7 +72,7 @@ export default async function AdminSubscriptionsPage({
           </div>
         </header>
 
-        <section className="border-b border-ink/10">
+        <section className="border-b border-line">
           <div className="container-wide py-6 flex items-center justify-between flex-wrap gap-4">
             <nav className="flex items-center gap-1 text-sm">
               <PersonaFilter active={!persona} label={`All (${allTotal})`} href="/admin/subscriptions" />
@@ -108,7 +108,7 @@ export default async function AdminSubscriptionsPage({
             {rows.length === 0 ? (
               <p className="text-sm text-ink-muted">No subscriptions match this filter.</p>
             ) : (
-              <div className="overflow-hidden rounded-none border border-ink/10">
+              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>

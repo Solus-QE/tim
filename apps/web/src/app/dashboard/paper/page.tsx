@@ -125,7 +125,7 @@ export default async function PaperDashboardPage() {
       <SiteHeader />
       <PaperSimBanner />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
+        <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent font-semibold">
               Paper trading · Simulation
@@ -173,7 +173,7 @@ export default async function PaperDashboardPage() {
             <div className="container-wide py-8 space-y-6">
               <div className="flex items-end justify-between gap-3 flex-wrap">
                 <div>
-                  <h2 className="text-xl font-semibold tracking-tight">
+                  <h2 className="display text-2xl font-bold tracking-tight text-ink">
                     Your paper desk · {traderProfile.displayName}
                   </h2>
                   <p className="text-sm text-ink-muted mt-1">
@@ -237,9 +237,9 @@ export default async function PaperDashboardPage() {
 
         {/* Investor mirror accounts */}
         {investorAccounts.length > 0 && (
-          <section className="border-t border-ink/10">
+          <section className="border-t border-line">
             <div className="container-wide py-8">
-              <h2 className="text-xl font-semibold tracking-tight">Your paper mirror accounts</h2>
+              <h2 className="display text-2xl font-bold tracking-tight text-ink">Your paper mirror accounts</h2>
               <p className="text-sm text-ink-muted mt-1">
                 Fake-money accounts that mirror each trader&apos;s paper-desk orders, scaled to your
                 allocation.

@@ -35,7 +35,7 @@ export default async function AdminTradersPage() {
       <SiteHeader />
       <AdminNav active="traders" />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
+        <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent font-semibold">
               Admin · Traders
@@ -56,7 +56,7 @@ export default async function AdminTradersPage() {
             {pending.length === 0 ? (
               <p className="text-sm text-ink-muted">Nothing to review right now.</p>
             ) : (
-              <div className="overflow-hidden rounded-none border border-ink/10">
+              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -106,12 +106,12 @@ export default async function AdminTradersPage() {
         </section>
 
         {decided.length > 0 && (
-          <section className="border-t border-ink/10">
+          <section className="border-t border-line">
             <div className="container-wide py-8">
               <h2 className="text-sm uppercase tracking-wider text-ink-subtle mb-3">
                 Recently decided
               </h2>
-              <div className="overflow-hidden rounded-none border border-ink/10">
+              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>

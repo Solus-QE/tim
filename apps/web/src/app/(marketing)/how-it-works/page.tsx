@@ -10,13 +10,14 @@ export const metadata: Metadata = {
 
 export default function HowItWorksPage() {
   return (
-    <article className="container-wide py-16 md:py-24">
+    <article className="relative">
+      <div className="container-wide py-16 md:py-24">
       <header className="max-w-3xl">
-        <p className="kicker mb-5">how_it_works // 5 conditions, all true at once</p>
-        <h1 className="display text-2xl md:text-[2.5rem] leading-[1.1] text-ink">
-          How it works.
+        <p className="kicker mb-4">How it works</p>
+        <h1 className="display text-4xl leading-[1.05] text-ink md:text-5xl">
+          Five conditions, all true at once.
         </h1>
-        <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg">
+        <p className="mt-6 text-lg leading-relaxed text-ink-muted">
           For an individual algorithmic trader to manage other people&apos;s money in
           the US — legally, with a track record anyone can check — a few things all
           have to be true at once. Here is each one, and how we handle it.
@@ -41,7 +42,7 @@ export default function HowItWorksPage() {
           </p>
           <p className="text-sm">
             Try it: open the{' '}
-            <Link href="/t/demo-quantflow" className="text-accent hover:underline">
+            <Link href="/t/demo-quantflow" className="font-medium text-brand hover:underline">
               demo trader profile
             </Link>{' '}
             and click <em>Verify</em>. You&apos;ll see the full trade list, the chain
@@ -116,13 +117,14 @@ export default function HowItWorksPage() {
         </Section>
       </div>
 
-      <div className="mt-16 md:mt-20 border-t border-line pt-10 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        <p className="text-lg text-ink-muted">
+      <div className="mt-16 flex flex-col items-start justify-between gap-5 rounded-sm border border-line bg-canvas-card p-8 sm:flex-row sm:items-center md:mt-20">
+        <p className="lede text-xl text-ink">
           Want to be first when traders go live?
         </p>
-        <Button asChild size="lg">
+        <Button asChild size="lg" variant="primary">
           <Link href="/">Join the waitlist</Link>
         </Button>
+      </div>
       </div>
     </article>
   );
@@ -138,16 +140,14 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-x-10 gap-y-4 py-10 md:py-12 md:grid-cols-12">
+    <section className="grid gap-x-10 gap-y-4 py-10 md:grid-cols-12 md:py-12">
       <div className="md:col-span-4">
-        <div className="flex items-baseline gap-3">
-          <span className="nums text-accent text-sm">{n}</span>
-          <h2 className="font-mono text-lg md:text-xl font-medium tracking-tight text-ink leading-tight">
-            {title}
-          </h2>
+        <div className="flex items-baseline gap-4">
+          <span className="display text-3xl text-brand">{n}</span>
+          <h2 className="display text-xl leading-snug text-ink">{title}</h2>
         </div>
       </div>
-      <div className="md:col-span-8 space-y-4 text-ink-muted leading-relaxed [&_p]:max-w-2xl">
+      <div className="space-y-4 leading-relaxed text-ink-muted md:col-span-8 [&_p]:max-w-2xl">
         {children}
       </div>
     </section>

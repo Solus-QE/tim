@@ -30,9 +30,9 @@ function Stat({
 }) {
   const cls = tone === 'pos' ? 'text-success' : tone === 'neg' ? 'text-danger' : 'text-ink';
   return (
-    <div className="rounded-none border border-ink/10 bg-canvas p-4">
-      <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
-      <p className={`mt-1 ${large ? 'text-2xl' : 'text-lg'} font-semibold nums ${cls}`}>{value}</p>
+    <div className="rounded-2xl border border-line bg-canvas-card p-4 shadow-soft">
+      <p className="label">{label}</p>
+      <p className={`nums mt-1 ${large ? 'text-2xl' : 'text-lg'} font-bold ${cls}`}>{value}</p>
     </div>
   );
 }
@@ -58,7 +58,7 @@ export function PaperPositionsTable({ snapshot }: { snapshot: PaperSnapshot }) {
     return <p className="text-sm text-ink-muted">No open positions.</p>;
   }
   return (
-    <div className="overflow-hidden rounded-none border border-ink/10">
+    <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
       <table className="w-full text-sm">
         <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
           <tr>
@@ -113,7 +113,7 @@ export function PaperFillsTable({
   const shown = fills.slice(0, limit);
   return (
     <>
-      <div className="overflow-hidden rounded-none border border-ink/10">
+      <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
         <table className="w-full text-sm">
           <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
             <tr>

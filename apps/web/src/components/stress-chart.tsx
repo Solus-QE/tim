@@ -521,7 +521,7 @@ export function StressChart({
               cy={hoverSimY}
               r={4}
               fill="currentColor"
-              stroke="rgba(0,0,0,0.4)"
+              className="stroke-canvas"
               strokeWidth={1.5}
               vectorEffect="non-scaling-stroke"
             />
@@ -533,7 +533,7 @@ export function StressChart({
                 r={3.5}
                 fill="currentColor"
                 fillOpacity={0.45}
-                stroke="rgba(0,0,0,0.4)"
+                className="stroke-canvas"
                 strokeWidth={1.2}
                 vectorEffect="non-scaling-stroke"
               />
@@ -544,7 +544,7 @@ export function StressChart({
               cy={hoverDdY}
               r={3.5}
               fill="rgb(239 68 68)"
-              stroke="rgba(0,0,0,0.4)"
+              className="stroke-canvas"
               strokeWidth={1.2}
               vectorEffect="non-scaling-stroke"
             />
@@ -604,7 +604,7 @@ function StressTooltip({
 
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-none border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-sm"
+      className="pointer-events-none absolute top-3 z-10 rounded-xl border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
       style={{ left, width: TOOLTIP_W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">

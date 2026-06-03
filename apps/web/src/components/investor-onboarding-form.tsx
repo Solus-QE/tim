@@ -57,7 +57,7 @@ export function InvestorOnboardingForm() {
         </p>
       </div>
 
-      <fieldset className="border border-ink/10 rounded-none p-4">
+      <fieldset className="border border-line rounded-xl p-4">
         <legend className="text-sm font-medium px-1">Accredited investor self-declaration</legend>
         <label className="flex items-start gap-3 text-sm cursor-pointer">
           <input

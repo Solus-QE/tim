@@ -72,10 +72,10 @@ export function WatchButton({ traderSlug, initiallyWatching, canWatch }: Props) 
             : 'text-ink-muted hover:text-ink')
         }
       >
-        <span aria-hidden className={'text-sm leading-none ' + (watching ? 'text-accent' : '')}>
+        <span aria-hidden className={'text-sm leading-none ' + (watching ? 'text-brand' : '')}>
           {watching ? '★' : '☆'}
         </span>
-        <span className="font-mono text-xs uppercase tracking-wider">
+        <span className="text-xs font-semibold">
           {watching ? 'Watching' : 'Watch'}
         </span>
       </button>

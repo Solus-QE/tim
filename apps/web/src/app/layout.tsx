@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono, Fraunces } from 'next/font/google';
+import { Inter, JetBrains_Mono, Newsreader } from 'next/font/google';
 import './globals.css';
 
 const inter = Inter({
@@ -14,15 +14,15 @@ const jetbrains = JetBrains_Mono({
   variable: '--font-mono',
 });
 
-// Serif for editorial-feeling headlines. Fraunces is a variable font; we
-// omit the `weight` array so next/font emits the full variable axis range,
-// and the `opsz` + `SOFT` axes are driven via font-variation-settings in
-// globals.css.
-const fraunces = Fraunces({
+// Editorial serif for headlines and lead text — a financial-publication voice
+// (think a broadsheet masthead), the opposite of a templated sans hero. Inter
+// carries body/UI; mono is reserved for numeric data.
+const display = Newsreader({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-serif',
-  axes: ['opsz', 'SOFT'],
+  style: ['normal', 'italic'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-display',
 });
 
 export const metadata: Metadata = {
@@ -42,13 +42,21 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
+// Runs before first paint to set the theme class, avoiding a flash of the
+// wrong theme. Stored preference wins; otherwise follow the OS setting.
+const themeScript = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;var e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrains.variable} ${fraunces.variable}`}
+      suppressHydrationWarning
+      className={`${inter.variable} ${jetbrains.variable} ${display.variable}`}
     >
-      <body className="min-h-screen flex flex-col font-sans">{children}</body>
+      <body className="min-h-screen flex flex-col font-sans">
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {children}
+      </body>
     </html>
   );
 }

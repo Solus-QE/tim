@@ -311,7 +311,7 @@ export function StressCompareChart({ series, actual, startingEquity }: Props) {
                   r={3.2}
                   fill={p.color}
                   opacity={dim ? 0.25 : 1}
-                  stroke="rgba(0,0,0,0.35)"
+                  className="stroke-canvas"
                   strokeWidth={1}
                   vectorEffect="non-scaling-stroke"
                 />
@@ -401,7 +401,7 @@ function CompareTooltip({
 
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-none border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-sm"
+      className="pointer-events-none absolute top-3 z-10 rounded-xl border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
       style={{ left, width: TOOLTIP_W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">

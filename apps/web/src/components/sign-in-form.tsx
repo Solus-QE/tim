@@ -109,7 +109,7 @@ export function SignInForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <div className="mb-5 grid grid-cols-3 rounded-none border border-line bg-canvas-alt p-1 text-xs">
+      <div className="mb-5 grid grid-cols-3 rounded-xl border border-line bg-canvas-alt p-1 text-xs">
         <ModeButton active={mode === 'sign-in'} onClick={() => selectMode('sign-in')}>
           Sign in
         </ModeButton>
@@ -122,7 +122,7 @@ export function SignInForm() {
       </div>
 
       {usesRole && (
-        <div className="mb-3 flex items-center gap-1 text-xs">
+        <div className="mb-3 flex items-center gap-5 text-xs">
           <RolePill active={role === 'investor'} onClick={() => setRole('investor')}>
             Investor
           </RolePill>
@@ -210,7 +210,7 @@ export function SignInForm() {
         </p>
       )}
       {status.kind === 'success' && (
-        <div className="mt-3 rounded-none border border-success/30 bg-success/5 p-3" aria-live="polite">
+        <div className="mt-3 rounded-xl border border-success/30 bg-success/5 p-3" aria-live="polite">
           <p className="text-sm text-success">{status.message}</p>
           {status.devLink && (
             <p className="mt-2 text-xs text-ink-subtle">
@@ -244,8 +244,8 @@ function ModeButton({
       type="button"
       onClick={onClick}
       className={
-        'rounded-none px-2 py-2 text-center font-mono transition-colors ' +
-        (active ? 'bg-canvas text-ink' : 'text-ink-subtle hover:text-ink')
+        'rounded-lg px-2 py-2 text-center font-semibold transition-colors ' +
+        (active ? 'bg-canvas-card text-ink shadow-soft' : 'text-ink-subtle hover:text-ink')
       }
     >
       {children}
@@ -267,7 +267,7 @@ function RolePill({
       type="button"
       onClick={onClick}
       className={
-        'border-b px-2 py-1 transition-colors ' +
+        'border-b-2 pb-1 font-medium transition-colors ' +
         (active
           ? 'border-ink text-ink'
           : 'border-transparent text-ink-subtle hover:text-ink-muted')

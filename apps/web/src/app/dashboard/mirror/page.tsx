@@ -55,7 +55,7 @@ export default async function MirrorListPage() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
+        <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent font-semibold">
               Mirror dashboard · Simulation

@@ -206,7 +206,7 @@ export function MirrorEquityChart({
               x2={W - PAD.right}
               y1={t.y}
               y2={t.y}
-              stroke="rgba(255, 255, 255, 0.05)"
+              className="stroke-line"
               vectorEffect="non-scaling-stroke"
             />
             <text
@@ -227,40 +227,40 @@ export function MirrorEquityChart({
           x2={W - PAD.right}
           y1={zeroY}
           y2={zeroY}
-          stroke="rgba(255, 255, 255, 0.20)"
+          className="stroke-ink/25"
           strokeDasharray="4 4"
           vectorEffect="non-scaling-stroke"
         />
 
-        {/* Trader (brass) */}
+        {/* Trader (brand indigo) */}
         <path
           d={traderPath}
           fill="none"
-          stroke="#C9A878"
-          strokeWidth={1.5}
-          strokeOpacity={0.85}
+          style={{ stroke: 'rgb(var(--brand))' }}
+          strokeWidth={2}
+          strokeOpacity={0.9}
           strokeLinejoin="round"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
-        {/* Investor gross (sage, dashed) */}
+        {/* Investor gross (green, dashed) */}
         <path
           d={investorPath}
           fill="none"
-          stroke="#A8B89A"
-          strokeWidth={1.5}
+          style={{ stroke: 'rgb(var(--success))' }}
+          strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
           strokeDasharray="3 3"
           vectorEffect="non-scaling-stroke"
         />
-        {/* Investor net of performance fee (sage, dimmed + finely dotted) */}
+        {/* Investor net of performance fee (green, dimmed + finely dotted) */}
         {hasNet && (
           <path
             d={netPath}
             fill="none"
-            stroke="#A8B89A"
-            strokeWidth={1.5}
+            style={{ stroke: 'rgb(var(--success))' }}
+            strokeWidth={2}
             strokeOpacity={0.5}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -291,7 +291,7 @@ export function MirrorEquityChart({
               x2={xs[hoverIdx]!}
               y1={PAD.top}
               y2={PAD.top + innerH}
-              stroke="rgba(255, 255, 255, 0.30)"
+              className="stroke-ink/30"
               strokeDasharray="3 3"
               vectorEffect="non-scaling-stroke"
             />
@@ -299,8 +299,8 @@ export function MirrorEquityChart({
               cx={xs[hoverIdx]!}
               cy={traderYs[hoverIdx]!}
               r={3.5}
-              fill="#C9A878"
-              stroke="#0E0D0B"
+              style={{ fill: 'rgb(var(--brand))' }}
+              className="stroke-canvas"
               strokeWidth={2}
               vectorEffect="non-scaling-stroke"
             />
@@ -308,8 +308,8 @@ export function MirrorEquityChart({
               cx={xs[hoverIdx]!}
               cy={investorYs[hoverIdx]!}
               r={3.5}
-              fill="#A8B89A"
-              stroke="#0E0D0B"
+              style={{ fill: 'rgb(var(--success))' }}
+              className="stroke-canvas"
               strokeWidth={2}
               vectorEffect="non-scaling-stroke"
             />
@@ -318,9 +318,9 @@ export function MirrorEquityChart({
                 cx={xs[hoverIdx]!}
                 cy={netYs[hoverIdx]!}
                 r={3}
-                fill="#A8B89A"
+                style={{ fill: 'rgb(var(--success))' }}
                 fillOpacity={0.5}
-                stroke="#0E0D0B"
+                className="stroke-canvas"
                 strokeWidth={2}
                 vectorEffect="non-scaling-stroke"
               />
@@ -339,7 +339,8 @@ export function MirrorEquityChart({
           <span
             className="inline-block h-[2px] w-5"
             style={{
-              background: 'repeating-linear-gradient(90deg, #A8B89A 0 3px, transparent 3px 6px)',
+              background:
+                'repeating-linear-gradient(90deg, rgb(var(--success)) 0 3px, transparent 3px 6px)',
             }}
           />
           Your mirror
@@ -349,7 +350,8 @@ export function MirrorEquityChart({
             <span
               className="inline-block h-[2px] w-5 opacity-50"
               style={{
-                background: 'repeating-linear-gradient(90deg, #A8B89A 0 1px, transparent 1px 5px)',
+                background:
+                  'repeating-linear-gradient(90deg, rgb(var(--success)) 0 1px, transparent 1px 5px)',
               }}
             />
             After fee
@@ -393,7 +395,7 @@ function MirrorTooltip({
   const left = flip ? Math.max(8, x - W - 12) : Math.min(containerWidth - W - 8, x + 12);
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-none border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2 text-xs"
+      className="pointer-events-none absolute top-3 z-10 rounded-xl border border-line bg-canvas-card/95 shadow-soft backdrop-blur-sm px-3 py-2 text-xs"
       style={{ left, width: W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">{date}</p>

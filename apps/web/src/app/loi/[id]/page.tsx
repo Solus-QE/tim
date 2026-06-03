@@ -157,7 +157,7 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
               <hr className="my-6 border-line" />
 
               {signed ? (
-                <div className="rounded-none bg-success/10 border border-success/30 p-4 text-sm">
+                <div className="rounded-xl bg-success/10 border border-success/30 p-4 text-sm">
                   <p className="font-semibold text-success">Signed</p>
                   <p className="mt-1 text-ink-muted leading-relaxed">
                     {investor.displayName} signed this Letter on{' '}

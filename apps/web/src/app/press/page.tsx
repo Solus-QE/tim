@@ -123,10 +123,11 @@ export default async function PressPage() {
 
             <Row label="Visual assets">
               <p>
-                There&apos;s no polished brand kit yet. The wordmark in the header is set
-                in Inter; the editorial display face is Fraunces. There&apos;s no logo
-                mark on purpose — the chain and hash motifs across the product do that
-                work.
+                There&apos;s no polished brand kit yet. The look is editorial-finance:
+                body and UI in Inter, headlines in Newsreader (a serif), numeric data in
+                JetBrains Mono — hairline rules and sharp corners, no gradients. The
+                wordmark is set in the headline serif; there&apos;s no logo mark on
+                purpose — the chain and hash motifs across the product do that work.
               </p>
             </Row>
           </dl>

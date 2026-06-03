@@ -92,7 +92,7 @@ export default async function AdminTraderDetailPage({
       <SiteHeader />
       <AdminNav active="traders" />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
+        <header className="border-b border-line">
           <div className="container-wide py-8">
             <div className="flex items-end justify-between flex-wrap gap-4">
               <div>
@@ -128,7 +128,7 @@ export default async function AdminTraderDetailPage({
         </header>
 
         {/* Account + chain summary */}
-        <section className="border-b border-ink/10">
+        <section className="border-b border-line">
           <div className="container-wide py-6 grid gap-3 md:grid-cols-4 text-sm">
             <Stat label="Signed up" value={trader.user.createdAt.toISOString().slice(0, 10)} />
             <Stat label="Days on platform" value={accountAgeDays.toLocaleString()} />
@@ -145,7 +145,7 @@ export default async function AdminTraderDetailPage({
         </section>
 
         {/* Performance summary */}
-        <section className="border-b border-ink/10">
+        <section className="border-b border-line">
           <div className="container-wide py-6">
             <h2 className="text-sm uppercase tracking-wider text-ink-subtle mb-3">
               Performance since signup
@@ -193,12 +193,12 @@ export default async function AdminTraderDetailPage({
 
         {/* Snapshot history */}
         {trader.performanceSnapshots.length > 0 && (
-          <section className="border-b border-ink/10">
+          <section className="border-b border-line">
             <div className="container-wide py-6">
               <h2 className="text-sm uppercase tracking-wider text-ink-subtle mb-3">
                 Snapshot history (newest first, up to 30)
               </h2>
-              <div className="overflow-hidden rounded-none border border-ink/10">
+              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -249,7 +249,7 @@ export default async function AdminTraderDetailPage({
         )}
 
         {/* Investor allocations */}
-        <section className="border-b border-ink/10">
+        <section className="border-b border-line">
           <div className="container-wide py-6">
             <div className="flex items-end justify-between mb-3 flex-wrap gap-3">
               <div>
@@ -291,7 +291,7 @@ export default async function AdminTraderDetailPage({
                 No investor has expressed interest yet.
               </p>
             ) : (
-              <div className="overflow-hidden rounded-none border border-ink/10">
+              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -343,7 +343,7 @@ export default async function AdminTraderDetailPage({
           </div>
         </section>
 
-        <section className="border-t border-ink/10 bg-canvas-alt">
+        <section className="border-t border-line bg-canvas-alt">
           <div className="container-wide py-4 flex items-center justify-between text-xs">
             <Link
               href="/admin/traders"
@@ -375,7 +375,7 @@ function Stat({
   mono?: boolean;
 }) {
   return (
-    <div className="rounded-none border border-ink/10 bg-canvas p-3">
+    <div className="rounded-xl border border-line bg-canvas p-3">
       <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>
@@ -402,7 +402,7 @@ function PerfStat({
         ? 'text-danger'
         : 'text-ink';
   return (
-    <div className="rounded-none border border-ink/10 bg-canvas p-3">
+    <div className="rounded-xl border border-line bg-canvas p-3">
       <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>

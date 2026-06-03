@@ -62,7 +62,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
                 anchor={result.latest_anchor}
               />
             ) : (
-              <div className="rounded-none border border-line bg-canvas-card p-6">
+              <div className="rounded-xl border border-line bg-canvas-card p-6">
                 <p className="font-semibold text-ink">Engine unavailable</p>
                 <p className="text-sm text-ink-muted mt-1">{engineError}</p>
               </div>
@@ -80,7 +80,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
                 canonical representation concatenated with trade #(N−1)&apos;s hash (or 64
                 zeros for trade #0).
               </p>
-              <div className="mt-5 overflow-x-auto rounded-none border border-line bg-canvas-card">
+              <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-canvas-card">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt/50">
                     <tr className="text-[10px] uppercase tracking-[0.18em] text-ink-subtle font-medium">
@@ -189,9 +189,9 @@ function ChainStatusCard({
     // the OpenTimestamps anchor recorded earlier (history altered post-anchor).
     const anchorMismatch = firstMismatch === null && anchorRootMatch === false;
     return (
-      <div className="rounded-none border border-danger/30 bg-danger/5 p-6">
+      <div className="rounded-xl border border-danger/30 bg-danger/5 p-6">
         <div className="flex items-start gap-4">
-          <div className="rounded-none bg-danger/10 border border-danger/30 px-2.5 py-1.5">
+          <div className="rounded-xl bg-danger/10 border border-danger/30 px-2.5 py-1.5">
             <span className="font-mono text-lg leading-none text-danger" aria-hidden>✕</span>
           </div>
           <div className="flex-1">
@@ -210,9 +210,9 @@ function ChainStatusCard({
   }
 
   return (
-    <div className="rounded-none border border-success/30 bg-success/5 p-6">
+    <div className="rounded-xl border border-success/30 bg-success/5 p-6">
       <div className="flex items-start gap-4">
-        <div className="rounded-none bg-success/10 border border-success/30 px-2.5 py-1.5">
+        <div className="rounded-xl bg-success/10 border border-success/30 px-2.5 py-1.5">
           <span className="font-mono text-lg leading-none text-success" aria-hidden>✓</span>
         </div>
         <div className="flex-1 min-w-0">

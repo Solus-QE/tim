@@ -73,15 +73,16 @@ export default async function StressComparePage({
       <SiteHeader />
       <main className="flex-1">
         {trader.isDemoSeed && <DemoSeedBanner />}
-        <header className="border-b border-line">
+        <header className="relative overflow-hidden border-b border-line">
+          <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-hero-wash" aria-hidden />
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <Link
               href={`/t/${slug}/stress` as `/t/${string}/stress`}
-              className="text-sm text-ink-muted hover:text-ink transition-colors"
+              className="text-sm font-medium text-ink-muted transition-colors hover:text-brand"
             >
               ← Back to stress test
             </Link>
-            <h1 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink mt-4">
+            <h1 className="display mt-4 text-4xl font-bold leading-[1.1] text-ink md:text-5xl">
               Every regime, side by side.
             </h1>
             <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed">
@@ -101,7 +102,7 @@ export default async function StressComparePage({
         {error ? (
           <section className="border-b border-line">
             <div className="container-wide py-8">
-              <div className="rounded-none border border-danger/30 bg-danger/5 p-4 text-sm">
+              <div className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm">
                 <p className="font-semibold text-danger">Comparison unavailable</p>
                 <p className="mt-1 text-ink-muted">{error}</p>
               </div>
@@ -113,7 +114,7 @@ export default async function StressComparePage({
             <section className="border-b border-line">
               <div className="container-wide py-10">
                 <div className="flex items-baseline justify-between gap-3 pb-5 flex-wrap">
-                  <h2 className="text-lg font-medium tracking-tight text-ink">
+                  <h2 className="display text-2xl font-bold tracking-tight text-ink">
                     Policy return across {ranked.length} regimes
                   </h2>
                   <p className="text-sm text-ink-subtle">
@@ -134,7 +135,7 @@ export default async function StressComparePage({
                     </span>
                   </p>
                 </div>
-                <div className="rounded-none border border-line bg-canvas-card p-3 md:p-4">
+                <div className="rounded-xl border border-line bg-canvas-card p-3 md:p-4">
                   <StressCompareChart
                     series={ranked.map((r) => ({
                       regime_id: r.regime_id,
@@ -152,7 +153,7 @@ export default async function StressComparePage({
             {/* Comparison matrix */}
             <section className="border-b border-line">
               <div className="container-wide py-10">
-                <h2 className="text-lg font-medium tracking-tight text-ink pb-1">
+                <h2 className="display text-2xl font-bold tracking-tight text-ink pb-1">
                   The numbers
                 </h2>
                 <p className="text-sm text-ink-subtle pb-5">
@@ -160,8 +161,9 @@ export default async function StressComparePage({
                   story, event markers, and the investor lens.
                 </p>
 
+                <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                 {/* Header row */}
-                <div className="hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1.2fr] gap-px bg-line border border-line text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
+                <div className="hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1.2fr] gap-px bg-line text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-semibold">
                   <HeadCell>Regime</HeadCell>
                   <HeadCell align="right">Return</HeadCell>
                   <HeadCell align="right">Max DD</HeadCell>
@@ -170,7 +172,7 @@ export default async function StressComparePage({
                   <HeadCell align="right">Panel spread</HeadCell>
                 </div>
 
-                <div className="grid grid-cols-1 gap-px bg-line border border-line md:border-t-0">
+                <div className="grid grid-cols-1 gap-px bg-line md:border-t md:border-line">
                   {ranked.map((r) => (
                     <Link
                       key={r.regime_id}
@@ -178,7 +180,7 @@ export default async function StressComparePage({
                         `/t/${slug}/stress?regime=${r.regime_id}` as `/t/${string}/stress`
                       }
                       prefetch={false}
-                      className="group grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1.2fr] gap-x-3 gap-y-1 bg-canvas px-4 py-3.5 hover:bg-canvas-card transition-colors"
+                      className="group grid grid-cols-2 gap-x-3 gap-y-1 bg-canvas-card px-4 py-3.5 transition-colors hover:bg-canvas-alt md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1.2fr]"
                     >
                       {/* Regime name + flavor */}
                       <div className="col-span-2 md:col-span-1 flex items-center gap-2 min-w-0">
@@ -219,6 +221,7 @@ export default async function StressComparePage({
                       </Cell>
                     </Link>
                   ))}
+                </div>
                 </div>
                 <p className="mt-3 text-xs text-ink-subtle">
                   Panel spread is how much the four investor archetypes disagree on a
@@ -261,7 +264,7 @@ function HeadCell({
   align?: 'right';
 }) {
   return (
-    <div className={`bg-canvas px-4 py-2.5 ${align === 'right' ? 'text-right' : ''}`}>
+    <div className={`bg-canvas-alt px-4 py-2.5 ${align === 'right' ? 'text-right' : ''}`}>
       {children}
     </div>
   );

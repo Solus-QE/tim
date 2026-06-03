@@ -15,7 +15,7 @@ type Props = {
 };
 
 const PAD = { top: 16, right: 16, bottom: 32, left: 64 };
-const LINE = '#C9A878'; // brass, matching the trader series elsewhere
+const LINE = 'rgb(var(--brand))'; // brand indigo, matching the trader series elsewhere
 
 /**
  * Single-series paper-account equity curve (in dollars), with the starting
@@ -136,7 +136,7 @@ export function PaperEquityChart({ points, baseline, height = 260 }: Props) {
               x2={W - PAD.right}
               y1={t.y}
               y2={t.y}
-              stroke="rgba(255, 255, 255, 0.05)"
+              className="stroke-line"
               vectorEffect="non-scaling-stroke"
             />
             <text
@@ -157,7 +157,7 @@ export function PaperEquityChart({ points, baseline, height = 260 }: Props) {
           x2={W - PAD.right}
           y1={baselineY}
           y2={baselineY}
-          stroke="rgba(255, 255, 255, 0.20)"
+          className="stroke-ink/25"
           strokeDasharray="4 4"
           vectorEffect="non-scaling-stroke"
         />
@@ -166,9 +166,9 @@ export function PaperEquityChart({ points, baseline, height = 260 }: Props) {
         <path
           d={path}
           fill="none"
-          stroke={LINE}
-          strokeWidth={1.5}
-          strokeOpacity={0.9}
+          style={{ stroke: LINE }}
+          strokeWidth={2}
+          strokeOpacity={0.95}
           strokeLinejoin="round"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
@@ -194,7 +194,7 @@ export function PaperEquityChart({ points, baseline, height = 260 }: Props) {
               x2={xs[hoverIdx]!}
               y1={PAD.top}
               y2={PAD.top + innerH}
-              stroke="rgba(255, 255, 255, 0.30)"
+              className="stroke-ink/30"
               strokeDasharray="3 3"
               vectorEffect="non-scaling-stroke"
             />
@@ -202,8 +202,8 @@ export function PaperEquityChart({ points, baseline, height = 260 }: Props) {
               cx={xs[hoverIdx]!}
               cy={ys[hoverIdx]!}
               r={3.5}
-              fill={LINE}
-              stroke="#0E0D0B"
+              style={{ fill: LINE }}
+              className="stroke-canvas"
               strokeWidth={2}
               vectorEffect="non-scaling-stroke"
             />
@@ -243,7 +243,7 @@ function EquityTooltip({
   const left = flip ? Math.max(8, x - W - 12) : Math.min(containerWidth - W - 8, x + 12);
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-none border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2 text-xs"
+      className="pointer-events-none absolute top-3 z-10 rounded-xl border border-line bg-canvas-card/95 shadow-soft backdrop-blur-sm px-3 py-2 text-xs"
       style={{ left, width: W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">{date}</p>

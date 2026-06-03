@@ -38,7 +38,7 @@ export default async function AdminInvestorsPage() {
       <SiteHeader />
       <AdminNav active="investors" />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
+        <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent font-semibold">
               Admin · Investors
@@ -61,7 +61,7 @@ export default async function AdminInvestorsPage() {
             {pending.length === 0 ? (
               <p className="text-sm text-ink-muted">No investors awaiting review.</p>
             ) : (
-              <div className="overflow-hidden rounded-none border border-ink/10">
+              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -91,12 +91,12 @@ export default async function AdminInvestorsPage() {
         </section>
 
         {decided.length > 0 && (
-          <section className="border-t border-ink/10">
+          <section className="border-t border-line">
             <div className="container-wide py-8">
               <h2 className="text-sm uppercase tracking-wider text-ink-subtle mb-3">
                 Recently decided
               </h2>
-              <div className="overflow-hidden rounded-none border border-ink/10">
+              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -142,7 +142,7 @@ export default async function AdminInvestorsPage() {
           </section>
         )}
 
-        <section className="border-t border-ink/10 bg-canvas-alt">
+        <section className="border-t border-line bg-canvas-alt">
           <div className="container-wide py-6 text-xs text-ink-subtle">
             Pre-license, self-declared accredited is enough to flip the bit. Production
             replaces this queue with the Parallel Markets webhook flow per SEC Rule

@@ -80,10 +80,10 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
               type="button"
               onClick={() => setAllocation(amt)}
               className={
-                'px-3 py-1.5 rounded-none border text-sm transition-all nums ' +
+                'nums rounded-sm border px-4 py-1.5 text-sm transition-colors ' +
                 (active
-                  ? 'border-ink/40 bg-ink/5 text-ink font-medium'
-                  : 'border-line bg-canvas-card text-ink-muted hover:border-ink/20 hover:text-ink')
+                  ? 'border-ink bg-ink text-canvas font-semibold'
+                  : 'border-line-strong bg-canvas-card text-ink-muted hover:border-ink/40 hover:text-ink')
               }
             >
               {fmtUsd(amt)}
@@ -105,13 +105,13 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
               if (!Number.isFinite(next)) return;
               setAllocation(Math.min(MAX_ALLOC, Math.max(MIN_ALLOC, Math.round(next))));
             }}
-            className="w-32 rounded-none border border-line bg-canvas-card px-2.5 py-1.5 text-sm text-ink nums tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+            className="w-32 rounded-xl border border-line bg-canvas-card px-2.5 py-1.5 text-sm text-ink nums tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
           />
         </label>
       </div>
 
       {/* Scaled metrics: gross → fee → net, plus path risk. */}
-      <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-px bg-line border border-line">
+      <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft sm:grid-cols-3">
         <OverlayMetric label="Allocation" value={fmtUsd(allocation)} />
         <OverlayMetric
           label="Ending (before fee)"
@@ -149,7 +149,7 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
       </div>
 
       {/* Scaled sparkline: gross path + dimmed after-fee path. */}
-      <div className="mt-4 rounded-none border border-line bg-canvas-card p-3">
+      <div className="mt-4 rounded-xl border border-line bg-canvas-card p-3">
         <Sparkline curve={scaled.curve} netCurve={scaled.fee.netCurve} allocation={allocation} />
       </div>
 
@@ -180,11 +180,9 @@ function OverlayMetric({
   const cls =
     tone === 'positive' ? 'text-success' : tone === 'negative' ? 'text-danger' : 'text-ink';
   return (
-    <div className="bg-canvas px-4 py-4">
-      <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
-        {label}
-      </p>
-      <p className={`mt-2 text-lg nums tracking-tight font-medium leading-none ${cls}`}>
+    <div className="bg-canvas-card px-4 py-4">
+      <p className="label">{label}</p>
+      <p className={`nums mt-2 text-lg font-bold leading-none tracking-tight ${cls}`}>
         {value}
       </p>
       {sub && <p className="mt-1.5 text-[11px] text-ink-subtle nums">{sub}</p>}
@@ -221,7 +219,7 @@ function Sparkline({
   const baselineY = y(allocation);
   const ending = curve[curve.length - 1]!;
   const up = ending >= allocation;
-  const stroke = up ? 'rgb(22 163 74)' : 'rgb(220 38 38)';
+  const stroke = up ? 'rgb(var(--success))' : 'rgb(var(--danger))';
 
   return (
     <svg

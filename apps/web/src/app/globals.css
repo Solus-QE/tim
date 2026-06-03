@@ -2,10 +2,95 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Editorial-finance design system (rebuilt 2026-06). The voice is a serious
+ * financial publication: warm paper, near-black ink, ONE sober navy accent,
+ * hairline rules instead of cards-and-shadows, sharp corners, a serif display
+ * face. No gradients, no pill buttons, no glow. Color is reserved for meaning
+ * (gains / losses), not decoration.
+ *
+ * Tokens are CSS variables so the same Tailwind names (bg-canvas, text-ink,
+ * border-line) resolve per theme. Channel triplets ("26 26 24") are consumed
+ * as `rgb(var(--token) / <alpha-value>)`; translucent tokens (lines) whole.
+ * A section can opt into dark by carrying the `dark` class — it re-scopes the
+ * variables, so an inverted "black page" band works on a paper page.
+ */
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
+
+    /* warm near-black ink on paper */
+    --ink: 26 26 24;          /* #1A1A18 */
+    --ink-muted: 86 82 73;    /* #565249 */
+    --ink-subtle: 140 134 121;/* #8C8679 */
+
+    /* paper surfaces — warm off-white, a deeper band, near-white raised */
+    --canvas: 250 248 243;    /* #FAF8F3 */
+    --canvas-alt: 243 240 232;/* #F3F0E8 */
+    --canvas-card: 255 254 250;/* #FFFEFA */
+
+    /* hairlines — warm ink at low alpha */
+    --line: rgba(26, 26, 24, 0.14);
+    --line-strong: rgba(26, 26, 24, 0.28);
+
+    /* the single accent: a deep, sober editorial blue (links, eyebrows, marks) */
+    --brand: 29 62 99;        /* #1D3E63 */
+    --brand-fg: 250 248 243;
+    --spring: 29 62 99;       /* alias kept so legacy call sites resolve */
+    --spring-fg: 250 248 243;
+
+    --accent: var(--brand);
+    --accent-fg: var(--brand-fg);
+
+    /* P&L semantics — desaturated, print-like, never neon */
+    --success: 30 110 72;     /* #1E6E48 forest */
+    --danger: 178 58 46;      /* #B23A2E brick */
+    --warn: 150 104 18;       /* #966812 ochre */
+
+    --term-green: 30 110 72;
+    --term-amber: 150 104 18;
+
+    /* near-flat: editorial leans on borders, not elevation */
+    --shadow-card: 0 1px 1px rgb(26 26 24 / 0.04);
+    --shadow-card-lg: 0 1px 2px rgb(26 26 24 / 0.06), 0 8px 24px -16px rgb(26 26 24 / 0.2);
+    --shadow-brand: none;
   }
+
+  .dark {
+    color-scheme: dark;
+
+    /* warm off-white ink on near-black paper */
+    --ink: 233 228 218;       /* #E9E4DA */
+    --ink-muted: 167 160 147; /* #A7A093 */
+    --ink-subtle: 121 114 101;/* #7972 65 */
+
+    --canvas: 20 19 17;       /* #141311 */
+    --canvas-alt: 28 26 23;   /* #1C1A17 */
+    --canvas-card: 32 30 26;  /* #201E1A */
+
+    --line: rgba(233, 228, 218, 0.14);
+    --line-strong: rgba(233, 228, 218, 0.28);
+
+    --brand: 124 167 217;     /* #7CA7D9 — lifted so links read on dark paper */
+    --brand-fg: 20 19 17;
+    --spring: 124 167 217;
+    --spring-fg: 20 19 17;
+
+    --accent: var(--brand);
+    --accent-fg: var(--brand-fg);
+
+    --success: 79 176 126;    /* #4FB07E */
+    --danger: 224 106 92;     /* #E06A5C */
+    --warn: 214 162 78;       /* #D6A24E */
+
+    --term-green: 79 176 126;
+    --term-amber: 214 162 78;
+
+    --shadow-card: none;
+    --shadow-card-lg: 0 1px 0 0 rgb(255 255 255 / 0.05), 0 16px 40px -24px rgb(0 0 0 / 0.7);
+    --shadow-brand: none;
+  }
+
   html {
     background-color: theme('colors.canvas.DEFAULT');
     color: theme('colors.ink.DEFAULT');
@@ -13,98 +98,110 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    font-feature-settings: 'ss01';
   }
   .nums {
     font-variant-numeric: tabular-nums;
     font-family: theme('fontFamily.mono');
     letter-spacing: -0.01em;
   }
-  /* Terminal-grade headline: monospace, tight, slashed zero. Every page's
-   * headline uses this one class, so redefining it here re-skins the whole app
-   * at once (data-terminal direction, not editorial-serif). */
+  /* Editorial serif headline. Redefining this one class re-skins every
+   * heading at once. Per-use text-* sizes layer on top. */
   .display {
-    font-family: theme('fontFamily.mono');
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    font-feature-settings: 'zero', 'ss01';
+    font-family: theme('fontFamily.display');
+    font-weight: 600;
+    letter-spacing: -0.018em;
+    line-height: 1.05;
+  }
+  /* Serif lead paragraph — the broadsheet intro voice. */
+  .lede {
+    font-family: theme('fontFamily.display');
+    font-weight: 400;
+    letter-spacing: -0.005em;
+    line-height: 1.5;
+  }
+  /* Wordmark. */
+  .brand-text {
+    font-family: theme('fontFamily.display');
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 12px;
+    height: 12px;
   }
   ::-webkit-scrollbar-track {
-    background: theme('colors.canvas.DEFAULT');
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 999px;
+    background: var(--line-strong);
+    border: 3px solid transparent;
+    background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.16);
-  }
-  input,
-  textarea,
-  select {
-    color-scheme: dark;
+    background: rgb(var(--ink-subtle) / 0.6);
+    background-clip: padding-box;
+    border: 3px solid transparent;
   }
   ::selection {
-    background: theme('colors.accent.soft');
+    background: rgb(var(--brand) / 0.18);
     color: theme('colors.ink.DEFAULT');
   }
-  /* Reduce visual chatter on focus rings for non-keyboard users. */
   :focus:not(:focus-visible) {
     outline: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer components {
   .container-narrow {
-    @apply mx-auto w-full max-w-3xl px-5 md:px-8;
+    @apply mx-auto w-full max-w-3xl px-6 md:px-8;
   }
   .container-wide {
-    @apply mx-auto w-full max-w-6xl px-5 md:px-8;
+    @apply mx-auto w-full max-w-[78rem] px-6 md:px-8;
   }
   .hairline {
     @apply border-t border-line;
   }
-  /* Small-caps section label — used sparingly as a structural cue,
-   * not as decoration on every section. */
-  .label {
-    @apply text-[11px] uppercase tracking-[0.16em] text-ink-subtle font-medium;
-    font-feature-settings: 'cpsp', 'ss01';
-  }
-  /* Terminal kicker — mono, small-caps spacing. Used as a "command" / section
-   * marker, e.g. SISUL // MARKETPLACE. */
+  /* Colored eyebrow — small caps, tracked, the one accent. */
   .kicker {
-    @apply font-mono text-[11px] uppercase tracking-[0.2em] text-ink-subtle;
+    @apply font-sans text-[12px] font-semibold uppercase tracking-[0.16em] text-brand;
   }
-  /* A thin scan/ticker rule: repeating tick marks. Sits under the nav and
-   * under section headers as a terminal motif. */
+  /* Quiet structural label. */
+  .label {
+    @apply font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle;
+  }
+  .elevate {
+    box-shadow: var(--shadow-card);
+  }
+  .elevate-lg {
+    box-shadow: var(--shadow-card-lg);
+  }
+  /* Center-fading hairline. */
   .term-rule {
     height: 1px;
-    background-image: repeating-linear-gradient(
+    background-image: linear-gradient(
       to right,
-      theme('colors.line.strong') 0,
-      theme('colors.line.strong') 1px,
-      transparent 1px,
-      transparent 7px
+      transparent,
+      var(--line-strong),
+      transparent
     );
   }
-  /* Faint coordinate grid for hero/panels. Kept very subtle so it reads as a
-   * terminal backdrop, not decoration. */
-  .term-grid {
-    background-image:
-      linear-gradient(theme('colors.line.DEFAULT') 1px, transparent 1px),
-      linear-gradient(90deg, theme('colors.line.DEFAULT') 1px, transparent 1px);
-    background-size: 34px 34px;
-  }
-  /* Bordered terminal panel (sharp corners, hairline). */
+  /* Bordered block — sharp, flat, hairline. The editorial replacement for the
+   * shadowed rounded card. */
   .panel {
-    @apply border border-line bg-canvas-alt;
+    @apply border border-line bg-canvas-card;
   }
-  /* Status dot for live/online indicators. */
   .dot {
-    @apply inline-block h-[7px] w-[7px] rounded-full align-middle;
+    @apply inline-block h-[7px] w-[7px] align-middle;
   }
 }

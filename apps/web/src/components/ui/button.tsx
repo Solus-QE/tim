@@ -4,23 +4,28 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-none font-mono text-[13px] font-medium tracking-tight transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:border-transparent disabled:bg-canvas-card disabled:text-ink-subtle',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-sans text-sm font-semibold tracking-tight transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/50 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        primary: 'bg-ink text-canvas hover:bg-ink/90',
-        accent: 'bg-accent text-accent-fg hover:bg-accent/90',
+        // Solid-ink workhorse — near-black on paper (cream on black in dark).
+        primary: 'bg-ink text-canvas hover:bg-ink/85',
+        // No more gradient CTA — collapses to the solid-ink workhorse.
+        gradient: 'bg-ink text-canvas hover:bg-ink/85',
+        // The single accent, as a fill (navy).
+        accent: 'bg-brand text-brand-fg hover:bg-brand/90',
+        // Bordered, paper background.
         secondary:
-          'bg-transparent text-ink border border-line hover:bg-ink/[0.04] hover:border-line-strong',
-        outline:
           'border border-line-strong bg-transparent text-ink hover:bg-ink/[0.04]',
-        ghost: 'text-ink-muted hover:text-ink hover:bg-ink/[0.04]',
-        link: 'text-ink underline underline-offset-4 decoration-line hover:decoration-line-strong',
+        outline:
+          'border border-ink/35 bg-transparent text-ink hover:bg-ink/[0.05] hover:border-ink/60',
+        ghost: 'text-ink-muted hover:text-ink hover:bg-ink/[0.05]',
+        link: 'text-brand underline underline-offset-[3px] decoration-1 decoration-brand/50 hover:decoration-brand',
       },
       size: {
-        default: 'h-10 px-5',
-        sm: 'h-9 px-3.5',
-        lg: 'h-11 px-7 text-[15px]',
+        default: 'h-11 px-6',
+        sm: 'h-9 px-4 text-[13px]',
+        lg: 'h-12 px-7 text-[15px]',
         icon: 'h-10 w-10',
       },
     },

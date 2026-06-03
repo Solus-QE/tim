@@ -149,17 +149,17 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
         {/* Hero */}
         <header className="border-b border-line">
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
-            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
+            <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
               <div className="min-w-0">
-                <p className="kicker mb-4">trader // verified track record</p>
-                <h1 className="display text-3xl md:text-4xl lg:text-[2.75rem] leading-[1.05] text-ink">
+                <p className="kicker mb-4">Verified trader</p>
+                <h1 className="display text-4xl leading-[1.03] text-ink md:text-5xl">
                   {trader.displayName}
                 </h1>
-                <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed text-base md:text-lg">
+                <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-muted">
                   {trader.bio}
                 </p>
               </div>
-              <div className="flex flex-col gap-3 shrink-0 lg:items-end text-sm">
+              <div className="flex shrink-0 flex-col gap-3 text-sm lg:items-end">
                 <WatchButton
                   traderSlug={slug}
                   initiallyWatching={isWatching}
@@ -167,13 +167,13 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 />
                 <Link
                   href={`/t/${slug}/stress` as `/t/${string}/stress`}
-                  className="font-mono text-[13px] text-ink hover:text-ink-muted underline underline-offset-4 decoration-line"
+                  className="font-medium text-brand underline-offset-4 hover:underline"
                 >
                   Stress test →
                 </Link>
                 <Link
                   href={`/verify/${slug}`}
-                  className="font-mono text-[13px] text-ink hover:text-ink-muted underline underline-offset-4 decoration-line"
+                  className="font-medium text-brand underline-offset-4 hover:underline"
                 >
                   Verify chain independently
                 </Link>
@@ -188,7 +188,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
             </div>
 
             {/* KPI strip */}
-            <div className="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px border-y border-line bg-line">
+            <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line bg-line md:grid-cols-3 lg:grid-cols-6">
               <Kpi
                 label="12-mo return"
                 value={fmtPct(snapshot ? Number(snapshot.totalReturn ?? 0) : 0)}
@@ -232,9 +232,9 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                   verifyHref={`/verify/${slug}`}
                 />
               ) : (
-                <div className="rounded-none border border-line bg-canvas-card p-4">
+                <div className="rounded-sm border border-line bg-canvas-card p-4">
                   <p className="font-semibold text-ink">Engine unavailable</p>
-                  <p className="text-sm text-ink-muted mt-1">
+                  <p className="mt-1 text-sm text-ink-muted">
                     Could not reach the verification engine. {engineError}
                   </p>
                 </div>
@@ -256,11 +256,11 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 alreadyInvested={hasPaperMirror}
               />
             </div>
-            <div className="border-l border-line pl-5">
-              <p className="text-sm text-ink-subtle">Interest to date</p>
-              <p className="mt-3 nums text-2xl font-medium tracking-tight leading-none text-ink">
+            <div className="rounded-sm border border-line bg-canvas-card p-5">
+              <p className="label">Interest to date</p>
+              <p className="nums mt-3 text-3xl font-bold leading-none tracking-tight text-ink">
                 {interestCount}
-                <span className="ml-2 text-sm text-ink-muted font-normal">
+                <span className="ml-2 text-sm font-normal text-ink-muted">
                   investor{interestCount === 1 ? '' : 's'}
                 </span>
               </p>
@@ -290,12 +290,10 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
         <section className="border-b border-line">
           <div className="container-wide py-12 grid gap-10 lg:grid-cols-3">
             <div className="lg:col-span-2">
-              <div className="border-t border-line pt-5">
-                <div className="px-1 pb-4 flex items-end justify-between gap-3">
+              <div className="rounded-sm border border-line bg-canvas-card p-5">
+                <div className="flex items-end justify-between gap-3 px-1 pb-4">
                   <div>
-                    <h2 className="font-mono text-base font-medium tracking-tight text-ink">
-                      Equity curve
-                    </h2>
+                    <h2 className="display text-xl text-ink">Equity curve</h2>
                     <p className="text-sm text-ink-subtle mt-1">
                       Computed from{' '}
                       <span className="nums text-ink-muted">
@@ -323,7 +321,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-px bg-line border border-line content-start">
+            <div className="grid grid-cols-2 content-start gap-px overflow-hidden rounded-sm border border-line bg-line">
               <DetailMetric
                 label="Total return"
                 value={fmtPct(snapshot ? Number(snapshot.totalReturn ?? 0) : 0)}
@@ -376,7 +374,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
           <div className="container-wide py-14">
             <div className="grid gap-10 md:grid-cols-12">
               <div className="md:col-span-4">
-                <h2 className="text-lg font-medium tracking-tight text-ink">
+                <h2 className="display text-2xl font-bold tracking-tight text-ink">
                   Strategy
                 </h2>
                 <p className="mt-2 text-sm text-ink-subtle">
@@ -401,7 +399,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
             <div className="container-wide py-14">
               <div className="grid gap-10 md:grid-cols-12">
                 <div className="md:col-span-4">
-                  <h2 className="font-mono text-base font-medium tracking-tight text-ink">
+                  <h2 className="display text-2xl font-bold tracking-tight text-ink">
                     Latest Bitcoin commitment
                   </h2>
                   <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
@@ -463,12 +461,14 @@ function Kpi({
   const valueCls =
     tone === 'positive' ? 'text-success' : tone === 'negative' ? 'text-danger' : 'text-ink';
   return (
-    <div className={'bg-canvas px-5 py-4 ' + (large ? 'col-span-2 md:col-span-1' : '')}>
-      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
-        {label}
-      </p>
+    <div
+      className={
+        'bg-canvas-card px-5 py-4 ' + (large ? 'col-span-2 md:col-span-1' : '')
+      }
+    >
+      <p className="label">{label}</p>
       <p
-        className={`mt-2 ${large ? 'text-2xl md:text-3xl' : 'text-xl md:text-2xl'} nums tracking-tight font-medium leading-none ${valueCls}`}
+        className={`mt-2 ${large ? 'text-2xl md:text-3xl' : 'text-xl md:text-2xl'} nums font-bold leading-none tracking-tight ${valueCls}`}
       >
         {value}
       </p>
@@ -488,11 +488,9 @@ function DetailMetric({
   const valueCls =
     tone === 'positive' ? 'text-success' : tone === 'negative' ? 'text-danger' : 'text-ink';
   return (
-    <div className="bg-canvas px-4 py-4">
-      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
-        {label}
-      </p>
-      <p className={`mt-2 text-lg nums tracking-tight font-medium leading-none ${valueCls}`}>
+    <div className="bg-canvas-card px-4 py-4">
+      <p className="label">{label}</p>
+      <p className={`nums mt-2 text-lg font-bold leading-none tracking-tight ${valueCls}`}>
         {value}
       </p>
     </div>

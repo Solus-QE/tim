@@ -39,24 +39,24 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-16 pb-12 md:pt-20 md:pb-14">
-            <p className="kicker mb-5">leaderboard // ranked book</p>
-            <h1 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink">
-              {currentTab.label}.
+            <p className="kicker mb-4">Leaderboard</p>
+            <h1 className="display text-4xl leading-[1.05] text-ink md:text-5xl">
+              {currentTab.label}
             </h1>
-            <p className="mt-5 text-ink-muted max-w-2xl">{currentTab.subtitle}.</p>
+            <p className="mt-5 max-w-2xl text-lg text-ink-muted">{currentTab.subtitle}.</p>
           </div>
         </header>
         <section>
           <div className="container-wide py-10">
-            <div className="mb-8 flex items-center gap-1 border-b border-line">
+            <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-3">
               {TABS.map((t) => (
                 <Link
                   key={t.key}
                   href={`/leaderboard?rank=${t.key}` as const}
                   className={
-                    'px-4 py-3 font-mono text-[13px] transition-colors border-b -mb-px ' +
+                    'border-b-2 pb-2 -mb-3 text-sm font-medium transition-colors ' +
                     (t.key === rank
-                      ? 'border-ink text-ink font-medium'
+                      ? 'border-ink text-ink'
                       : 'border-transparent text-ink-muted hover:text-ink')
                   }
                   prefetch={false}
@@ -65,16 +65,16 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 </Link>
               ))}
             </div>
-            <div className="overflow-hidden border border-line">
+            <div className="overflow-hidden rounded-sm border border-line bg-canvas-card">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium border-b border-line">
-                    <th className="text-left px-5 py-3 w-12">#</th>
-                    <th className="text-left px-5 py-3">Trader</th>
-                    <th className="text-right px-5 py-3">Total return</th>
-                    <th className="text-right px-5 py-3">Sharpe</th>
-                    <th className="text-right px-5 py-3">Max drawdown</th>
-                    <th className="text-right px-5 py-3">Trades</th>
+                  <tr className="label border-b border-line bg-canvas-alt text-ink-subtle">
+                    <th className="w-12 px-5 py-3.5 text-left font-semibold">#</th>
+                    <th className="px-5 py-3.5 text-left font-semibold">Trader</th>
+                    <th className="px-5 py-3.5 text-right font-semibold">Total return</th>
+                    <th className="px-5 py-3.5 text-right font-semibold">Sharpe</th>
+                    <th className="px-5 py-3.5 text-right font-semibold">Max drawdown</th>
+                    <th className="px-5 py-3.5 text-right font-semibold">Trades</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -85,7 +85,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
               </table>
             </div>
             {sorted.length === 0 && (
-              <p className="text-ink-muted mt-6 text-center">No verified traders yet.</p>
+              <p className="mt-6 text-center text-ink-muted">No verified traders yet.</p>
             )}
           </div>
         </section>
@@ -97,19 +97,19 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
 
 function Row({ rank, trader }: { rank: number; trader: TraderCardData }) {
   return (
-    <tr className="border-t border-line hover:bg-ink/[0.03] transition-colors">
-      <td className="px-5 py-4 nums text-ink-subtle">{rank}</td>
+    <tr className="border-t border-line transition-colors hover:bg-ink/[0.03]">
+      <td className="nums px-5 py-4">
+        <span className={rank <= 3 ? 'font-bold text-ink' : 'text-ink-subtle'}>
+          {rank}
+        </span>
+      </td>
       <td className="px-5 py-4">
         <Link
           href={`/t/${trader.publicSlug}`}
-          className="text-ink hover:text-ink-muted transition-colors"
+          className="display text-base text-ink underline-offset-4 hover:underline"
         >
           {trader.displayName}
-          {trader.isDemoSeed && (
-            <span className="ml-2 text-xs italic text-ink-subtle font-normal">
-              demo
-            </span>
-          )}
+          {trader.isDemoSeed && <span className="label ml-2 align-middle text-warn">Demo</span>}
         </Link>
       </td>
       <td

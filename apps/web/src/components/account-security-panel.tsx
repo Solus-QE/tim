@@ -157,10 +157,10 @@ export function AccountSecurityPanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <section className="rounded-none border border-line bg-canvas p-5">
+      <section className="rounded-2xl border border-line bg-canvas-card p-5 shadow-soft">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-mono text-base font-semibold">Password</h2>
+            <h2 className="text-base font-bold tracking-tight text-ink">Password</h2>
             <p className="mt-1 text-sm text-ink-muted">
               {hasPassword
                 ? 'Use your password for normal sign-in.'
@@ -192,10 +192,10 @@ export function AccountSecurityPanel({
         </form>
       </section>
 
-      <section className="rounded-none border border-line bg-canvas p-5">
+      <section className="rounded-2xl border border-line bg-canvas-card p-5 shadow-soft">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-mono text-base font-semibold">Two-factor authentication</h2>
+            <h2 className="text-base font-bold tracking-tight text-ink">Two-factor authentication</h2>
             <p className="mt-1 text-sm text-ink-muted">
               Require an authenticator-app code after the password check.
             </p>
@@ -228,7 +228,7 @@ export function AccountSecurityPanel({
             <div>
               <p className="text-xs uppercase tracking-wider text-ink-subtle">Setup key</p>
               <div className="mt-2 flex items-center gap-2">
-                <code className="block flex-1 rounded-none border border-line bg-canvas-alt px-3 py-2 text-sm nums">
+                <code className="block flex-1 rounded-xl border border-line bg-canvas-alt px-3 py-2 text-sm nums">
                   {setup.secret}
                 </code>
                 <Button type="button" size="icon" variant="outline" onClick={copySecret} title="Copy setup key">
@@ -323,7 +323,7 @@ function StatusPill({ ok, children }: { ok: boolean; children: React.ReactNode }
   return (
     <span
       className={
-        'rounded-none px-2 py-1 text-xs font-medium ' +
+        'rounded-xl px-2 py-1 text-xs font-medium ' +
         (ok ? 'bg-success/10 text-success' : 'bg-canvas-alt text-ink-muted')
       }
     >

@@ -191,16 +191,17 @@ export default async function StressPage({
       <SiteHeader />
       <main className="flex-1">
         {trader.isDemoSeed && <DemoSeedBanner />}
-        <header className="border-b border-line">
+        <header className="relative overflow-hidden border-b border-line">
+          <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-hero-wash" aria-hidden />
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <Link
               href={`/t/${slug}`}
-              className="text-sm text-ink-muted hover:text-ink transition-colors"
+              className="text-sm font-medium text-ink-muted transition-colors hover:text-brand"
             >
               ← Back to {trader.displayName}
             </Link>
-            <h1 className="display text-3xl md:text-[2.5rem] leading-[1.1] text-ink mt-4">
-              Stress test.
+            <h1 className="display mt-4 text-4xl font-bold leading-[1.1] text-ink md:text-5xl">
+              Stress test
             </h1>
             <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed">
               The verified track record answers <em>what did happen</em>. This page
@@ -249,10 +250,10 @@ export default async function StressPage({
                       href={`/t/${slug}/stress?regime=${r.id}` as `/t/${string}/stress`}
                       prefetch={false}
                       className={
-                        'group inline-flex items-center gap-2 px-3 py-1.5 rounded-none border text-sm transition-all ' +
+                        'group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-sm transition-all ' +
                         (active
-                          ? 'border-ink/40 bg-ink/5 text-ink font-medium shadow-sm'
-                          : 'border-line bg-canvas-card text-ink-muted hover:border-ink/20 hover:text-ink hover:bg-canvas')
+                          ? 'border-brand bg-brand/10 text-brand font-semibold shadow-soft'
+                          : 'border-line bg-canvas-card text-ink-muted hover:border-ink/20 hover:text-ink hover:bg-canvas-alt')
                       }
                     >
                       <span>{r.name}</span>
@@ -290,7 +291,7 @@ export default async function StressPage({
                       </span>
                     )}
                   </div>
-                  <h2 className="mt-2 text-lg font-medium tracking-tight text-ink">
+                  <h2 className="mt-2 display text-2xl font-bold tracking-tight text-ink">
                     Define your own scenario.
                   </h2>
                   <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
@@ -326,7 +327,7 @@ export default async function StressPage({
                   <div>
                     <div className="flex items-baseline justify-between gap-3 pb-5 flex-wrap">
                       <div>
-                        <h2 className="text-lg font-medium tracking-tight text-ink">
+                        <h2 className="display text-2xl font-bold tracking-tight text-ink">
                           Policy under {displayName}
                         </h2>
                         <p className="text-sm text-ink-subtle mt-1">
@@ -360,7 +361,7 @@ export default async function StressPage({
                         <p className="italic pt-1 opacity-70">Hover for day-by-day detail</p>
                       </div>
                     </div>
-                    <div className="text-ink rounded-none border border-line bg-canvas-card p-3 md:p-4">
+                    <div className="text-ink rounded-xl border border-line bg-canvas-card p-3 md:p-4">
                       <StressChart
                         simulated={runResult.results.equity_curve}
                         actual={runResult.trader_actual_curve}
@@ -383,7 +384,7 @@ export default async function StressPage({
                   </div>
 
                   {/* Metrics grid */}
-                  <div className="grid grid-cols-2 gap-px bg-line border border-line content-start">
+                  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft content-start">
                     <Metric
                       label="Policy return"
                       value={fmtPct(runResult.results.total_return)}
@@ -442,7 +443,7 @@ export default async function StressPage({
               <div className="container-wide py-12">
                 <div className="grid gap-12 md:grid-cols-12">
                   <div className="md:col-span-4">
-                    <h2 className="text-lg font-medium tracking-tight text-ink">
+                    <h2 className="display text-2xl font-bold tracking-tight text-ink">
                       What happened
                     </h2>
                     <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
@@ -476,7 +477,7 @@ export default async function StressPage({
                       </div>
                     )}
 
-                    <div className="rounded-none border border-warn/30 bg-warn/5 p-3.5 text-xs text-warn/90 leading-relaxed">
+                    <div className="rounded-xl border border-warn/30 bg-warn/5 p-3.5 text-xs text-warn/90 leading-relaxed">
                       <strong className="text-warn">Important:</strong> Single
                       deterministic path. The policy is rules-derived from
                       observed behavior, not the trader&apos;s actual algorithm.
@@ -493,7 +494,7 @@ export default async function StressPage({
                 <div className="container-wide py-12">
                   <div className="grid gap-12 md:grid-cols-12">
                     <div className="md:col-span-4">
-                      <h2 className="text-lg font-medium tracking-tight text-ink">
+                      <h2 className="display text-2xl font-bold tracking-tight text-ink">
                         Adversarial resilience
                       </h2>
                       <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
@@ -510,7 +511,7 @@ export default async function StressPage({
                           testing.
                         </p>
                       ) : resilienceError ? (
-                        <div className="rounded-none border border-danger/30 bg-danger/5 p-4 text-sm">
+                        <div className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm">
                           <p className="font-semibold text-danger">Resilience test failed</p>
                           <p className="mt-1 text-ink-muted">{resilienceError}</p>
                         </div>
@@ -546,7 +547,7 @@ export default async function StressPage({
               <div className="container-wide py-12">
                 <div className="grid gap-12 md:grid-cols-12">
                   <div className="md:col-span-4">
-                    <h2 className="text-lg font-medium tracking-tight text-ink">
+                    <h2 className="display text-2xl font-bold tracking-tight text-ink">
                       Your mirrored account
                     </h2>
                     <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
@@ -573,7 +574,7 @@ export default async function StressPage({
                 <div className="container-wide py-12">
                   <div className="grid gap-12 md:grid-cols-12">
                     <div className="md:col-span-4">
-                      <h2 className="text-lg font-medium tracking-tight text-ink">
+                      <h2 className="display text-2xl font-bold tracking-tight text-ink">
                         Investor lens
                       </h2>
                       <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
@@ -592,7 +593,7 @@ export default async function StressPage({
                       <p className="text-ink leading-relaxed text-[15px]">
                         {runResult.personas.consensus}
                       </p>
-                      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-px bg-line border border-line">
+                      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft">
                         {runResult.personas.verdicts.map((v) => (
                           <PersonaCard key={v.persona_id} verdict={v} />
                         ))}
@@ -618,7 +619,7 @@ export default async function StressPage({
               <div className="container-wide py-12">
                 <div className="grid gap-12 md:grid-cols-12">
                   <div className="md:col-span-4">
-                    <h2 className="text-lg font-medium tracking-tight text-ink">
+                    <h2 className="display text-2xl font-bold tracking-tight text-ink">
                       Policy thresholds
                     </h2>
                     <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
@@ -626,7 +627,7 @@ export default async function StressPage({
                       chain. The simulator runs these decisions day-by-day.
                     </p>
                   </div>
-                  <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-px bg-line border border-line">
+                  <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft">
                     <PolicyMetric
                       label="Base notional"
                       value={`${(runResult.results.policy_summary.base_notional_pct! * 100).toFixed(0)}%`}
@@ -832,7 +833,7 @@ function ResiliencePanel({ data }: { data: StressResilienceResponse }) {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-line border border-line">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft">
         <Metric
           label="Baseline return"
           value={fmtPct(data.baseline_return)}
@@ -876,7 +877,7 @@ function Metric({
   const cls =
     tone === 'positive' ? 'text-success' : tone === 'negative' ? 'text-danger' : 'text-ink';
   return (
-    <div className="bg-canvas px-4 py-4">
+    <div className="bg-canvas-card px-4 py-4">
       <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>
@@ -899,7 +900,7 @@ function PolicyMetric({
   sub: string;
 }) {
   return (
-    <div className="bg-canvas px-4 py-4">
+    <div className="bg-canvas-card px-4 py-4">
       <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>
@@ -941,7 +942,7 @@ function Panel({ children }: { children: React.ReactNode }) {
 function ErrorPanel({ title, detail }: { title: string; detail: string }) {
   return (
     <Panel>
-      <div className="rounded-none border border-danger/30 bg-danger/5 p-4 text-sm">
+      <div className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm">
         <p className="font-semibold text-danger">{title}</p>
         <p className="mt-1 text-ink-muted">{detail}</p>
       </div>
@@ -963,7 +964,7 @@ const VERDICT_STYLES: Record<
 function PersonaCard({ verdict }: { verdict: PersonaVerdict }) {
   const style = VERDICT_STYLES[verdict.verdict];
   return (
-    <div className="group bg-canvas px-5 py-5 transition-colors duration-150 hover:bg-canvas-card">
+    <div className="group bg-canvas-card px-5 py-5 transition-colors duration-150 hover:bg-canvas-alt">
       <div className="flex items-baseline justify-between gap-3 mb-3">
         <div>
           <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">

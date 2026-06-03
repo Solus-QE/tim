@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { getSession } from '@/lib/auth';
 import { loadPlatformStats } from '@/lib/traders';
+import { Button } from './ui/button';
 import { SignOutButton } from './sign-out-button';
+import { ThemeToggle } from './theme-toggle';
 
 export async function SiteHeader() {
   const session = await getSession();
@@ -11,60 +13,66 @@ export async function SiteHeader() {
   } catch {
     stats = null;
   }
+  const isAdmin = session?.user.role === 'admin';
 
   return (
-    <header className="border-b border-line bg-canvas">
-      <div className="container-wide flex h-14 items-center justify-between">
-        <Link
-          href="/"
-          className="flex items-center gap-2 font-mono text-sm tracking-tight text-ink"
-        >
-          <span className="dot bg-term-green shadow-[0_0_6px_rgba(143,181,115,0.7)]" />
-          <span className="font-semibold">SISUL</span>
-          <span className="hidden text-ink-subtle sm:inline">// algo-trader capital</span>
+    <header className="sticky top-0 z-50 border-b border-line bg-canvas/90 backdrop-blur-md">
+      <div className="container-wide flex h-16 items-center justify-between gap-4">
+        <Link href="/" className="shrink-0">
+          <span className="brand-text text-xl text-ink">Sisul</span>
         </Link>
-        <nav className="flex items-center gap-5 font-mono text-[13px] md:gap-6">
-          <NavLink href="/marketplace">marketplace</NavLink>
-          <NavLink href="/leaderboard">leaderboard</NavLink>
-          <NavLink href="/how-it-works">how_it_works</NavLink>
+
+        <nav className="hidden items-center gap-7 md:flex">
+          <NavLink href="/marketplace">Marketplace</NavLink>
+          <NavLink href="/leaderboard">Leaderboard</NavLink>
+          <NavLink href="/how-it-works">How it works</NavLink>
+          {session && <NavLink href="/dashboard">Dashboard</NavLink>}
+          {session && <NavLink href="/dashboard/paper">Paper</NavLink>}
+          {isAdmin && <NavLink href="/admin/traders">Admin</NavLink>}
+        </nav>
+
+        <div className="flex items-center gap-4">
+          <ThemeToggle />
           {session ? (
             <>
-              <NavLink href="/dashboard">dashboard</NavLink>
-              <NavLink href="/dashboard/paper">paper</NavLink>
-              <NavLink href="/dashboard/security">security</NavLink>
-              {session.user.role === 'admin' && (
-                <>
-                  <CmdLink href="/admin/traders">admin/traders</CmdLink>
-                  <CmdLink href="/admin/investors">admin/investors</CmdLink>
-                  <CmdLink href="/admin/subscriptions">admin/waitlist</CmdLink>
-                </>
-              )}
-              <SignOutButton />
+              <Link
+                href="/dashboard/security"
+                className="hidden text-sm font-medium text-ink-muted transition-colors hover:text-ink sm:inline-block"
+              >
+                Account
+              </Link>
+              <SignOutButton variant="outline" />
             </>
           ) : (
-            <Link
-              href="/sign-in"
-              className="text-ink transition-colors hover:text-ink-muted"
-            >
-              sign_in
-            </Link>
+            <>
+              <Link
+                href="/sign-in"
+                className="hidden text-sm font-semibold text-ink-muted transition-colors hover:text-ink sm:inline-block"
+              >
+                Sign in
+              </Link>
+              <Button asChild size="sm" variant="primary" className="hidden sm:inline-flex">
+                <Link href="/marketplace">Browse traders</Link>
+              </Button>
+            </>
           )}
-        </nav>
+        </div>
       </div>
 
-      {/* Scan rule + live status strip — the terminal status bar. */}
-      <div className="term-rule" aria-hidden />
-      <div className="container-wide flex h-7 items-center gap-x-4 overflow-hidden whitespace-nowrap font-mono text-[11px] text-ink-subtle md:gap-x-6">
-        <span className="flex items-center gap-1.5 text-ink-muted">
-          <span className="dot animate-pulse bg-term-amber" />
-          PRE-LICENSE
-        </span>
-        <span className="hidden text-ink-subtle sm:inline">no capital deployed</span>
-        <span className="ml-auto flex items-center gap-x-4 md:gap-x-6">
-          <Tick label="verified" value={stats?.verifiedTraderCount} />
-          <Tick label="chain_trades" value={stats?.chainTradeCount} />
-          <Tick label="btc_anchors" value={stats?.anchorCount} />
-        </span>
+      {/* Newspaper-style status rule — regulatory note left, live counts right. */}
+      <div className="border-t border-line bg-canvas-alt">
+        <div className="container-wide flex h-8 items-center gap-x-3 overflow-hidden whitespace-nowrap text-[11px] text-ink-subtle">
+          <span className="flex items-center gap-1.5 font-medium uppercase tracking-[0.1em] text-ink-muted">
+            <span className="dot bg-term-amber" />
+            Pre-license
+          </span>
+          <span className="hidden text-ink-subtle sm:inline">· no capital deployed</span>
+          <span className="ml-auto flex items-center gap-x-3 md:gap-x-5">
+            <Tick label="Verified" value={stats?.verifiedTraderCount} />
+            <Tick label="Chain trades" value={stats?.chainTradeCount} />
+            <Tick label="BTC anchors" value={stats?.anchorCount} />
+          </span>
+        </div>
       </div>
     </header>
   );
@@ -74,18 +82,7 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
-      className="hidden text-ink-muted transition-colors hover:text-ink md:inline-block"
-    >
-      {children}
-    </Link>
-  );
-}
-
-function CmdLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="hidden text-accent/80 transition-colors hover:text-accent lg:inline-block"
+      className="border-b-2 border-transparent py-0.5 text-sm font-medium text-ink-muted transition-colors hover:border-ink/30 hover:text-ink"
     >
       {children}
     </Link>
@@ -94,11 +91,10 @@ function CmdLink({ href, children }: { href: string; children: React.ReactNode }
 
 function Tick({ label, value }: { label: string; value: number | undefined }) {
   return (
-    <span className="hidden items-baseline gap-1 sm:inline-flex">
-      <span>{label}</span>
-      <span className="text-ink-subtle">=</span>
-      <span className="nums text-ink-muted">
-        {value === undefined ? '--' : value.toLocaleString()}
+    <span className="hidden items-baseline gap-1.5 sm:inline-flex">
+      <span className="uppercase tracking-[0.08em]">{label}</span>
+      <span className="nums font-semibold text-ink-muted">
+        {value === undefined ? '—' : value.toLocaleString()}
       </span>
     </span>
   );

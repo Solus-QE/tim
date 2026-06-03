@@ -100,7 +100,7 @@ export function PaperOrderForm() {
           <label className="block text-xs uppercase tracking-wider text-ink-subtle mb-1">
             Side
           </label>
-          <div className="inline-flex rounded-none border border-line p-0.5">
+          <div className="inline-flex rounded-xl border border-line p-0.5">
             <button
               type="button"
               onClick={() => setSide('buy')}

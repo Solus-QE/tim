@@ -13,14 +13,14 @@ export default function AboutPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main className="relative flex-1">
         <article className="container-narrow py-16 md:py-24">
-          <p className="label">About</p>
-          <h1 className="display text-2xl md:text-[2.5rem] leading-[1.1] mt-4 text-ink max-w-2xl">
+          <p className="kicker mb-4">About</p>
+          <h1 className="display mt-2 max-w-2xl text-4xl leading-[1.05] text-ink md:text-5xl">
             A US trader on a $50K account with a real edge has nowhere to take it.
             We&apos;re building the place.
           </h1>
-          <p className="mt-6 text-ink-muted leading-relaxed text-base md:text-lg max-w-2xl">
+          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted">
             Sisul connects algorithmic traders with accredited investors through
             separately managed accounts under an RIA umbrella. There&apos;s no shortage
             of profitable traders, and no shortage of capital looking for returns. What
@@ -31,7 +31,7 @@ export default function AboutPage() {
           </p>
 
           <section className="mt-16">
-            <h2 className="text-xl md:text-2xl font-medium text-ink tracking-tight">
+            <h2 className="display text-2xl md:text-3xl font-bold text-ink tracking-tight">
               Why now
             </h2>
             <div className="mt-4 space-y-4 text-ink-muted leading-relaxed">
@@ -54,7 +54,7 @@ export default function AboutPage() {
           </section>
 
           <section className="mt-16">
-            <h2 className="text-xl md:text-2xl font-medium text-ink tracking-tight">
+            <h2 className="display text-2xl md:text-3xl font-bold text-ink tracking-tight">
               What we won&apos;t compromise on
             </h2>
             <dl className="mt-6 divide-y divide-line border-y border-line">
@@ -81,7 +81,7 @@ export default function AboutPage() {
           </section>
 
           <section className="mt-16">
-            <h2 className="text-xl md:text-2xl font-medium text-ink tracking-tight">
+            <h2 className="display text-2xl md:text-3xl font-bold text-ink tracking-tight">
               What we&apos;re building right now
             </h2>
             <div className="mt-4 space-y-4 text-ink-muted leading-relaxed">
@@ -116,7 +116,7 @@ export default function AboutPage() {
           </section>
 
           <section className="mt-16">
-            <h2 className="text-xl md:text-2xl font-medium text-ink tracking-tight">
+            <h2 className="display text-2xl md:text-3xl font-bold text-ink tracking-tight">
               Contact
             </h2>
             <p className="mt-4 text-ink-muted leading-relaxed">
@@ -150,9 +150,9 @@ export default function AboutPage() {
 
 function Principle({ term, children }: { term: string; children: React.ReactNode }) {
   return (
-    <div className="py-5 grid gap-1.5 sm:grid-cols-[14rem,1fr] sm:gap-6">
-      <dt className="text-ink font-medium tracking-tight">{term}</dt>
-      <dd className="text-sm text-ink-muted leading-relaxed">{children}</dd>
+    <div className="grid gap-1.5 py-5 sm:grid-cols-[14rem,1fr] sm:gap-6">
+      <dt className="font-semibold tracking-tight text-ink">{term}</dt>
+      <dd className="text-sm leading-relaxed text-ink-muted">{children}</dd>
     </div>
   );
 }

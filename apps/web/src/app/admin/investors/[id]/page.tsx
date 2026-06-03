@@ -72,7 +72,7 @@ export default async function AdminInvestorDetailPage({
       <SiteHeader />
       <AdminNav active="investors" />
       <main className="flex-1">
-        <header className="border-b border-ink/10">
+        <header className="border-b border-line">
           <div className="container-wide py-8">
             <div className="flex items-end justify-between flex-wrap gap-4">
               <div>
@@ -102,7 +102,7 @@ export default async function AdminInvestorDetailPage({
           </div>
         </header>
 
-        <section className="border-b border-ink/10">
+        <section className="border-b border-line">
           <div className="container-wide py-6 grid gap-3 md:grid-cols-4 text-sm">
             <Stat label="Signed up" value={investor.user.createdAt.toISOString().slice(0, 10)} />
             <Stat label="Days on platform" value={accountAgeDays.toLocaleString()} />
@@ -114,7 +114,7 @@ export default async function AdminInvestorDetailPage({
           </div>
         </section>
 
-        <section className="border-b border-ink/10">
+        <section className="border-b border-line">
           <div className="container-wide py-6">
             <div className="flex items-end justify-between mb-3 flex-wrap gap-3">
               <h2 className="text-sm uppercase tracking-wider text-ink-subtle">
@@ -130,7 +130,7 @@ export default async function AdminInvestorDetailPage({
                 No allocation intents on file.
               </p>
             ) : (
-              <div className="overflow-hidden rounded-none border border-ink/10">
+              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -186,7 +186,7 @@ export default async function AdminInvestorDetailPage({
         </section>
 
         {investor.watchlistItems.length > 0 && (
-          <section className="border-b border-ink/10">
+          <section className="border-b border-line">
             <div className="container-wide py-6">
               <h2 className="text-sm uppercase tracking-wider text-ink-subtle mb-3">
                 Watchlist
@@ -196,7 +196,7 @@ export default async function AdminInvestorDetailPage({
                   <Link
                     key={w.id}
                     href={`/t/${w.trader.publicSlug}` as `/t/${string}`}
-                    className="text-sm border border-ink/10 bg-canvas px-3 py-2 hover:border-line-strong transition-colors"
+                    className="text-sm border border-line bg-canvas px-3 py-2 hover:border-line-strong transition-colors"
                   >
                     <p className="font-medium truncate">{w.trader.displayName}</p>
                     <p className="text-xs text-ink-subtle nums">
@@ -209,7 +209,7 @@ export default async function AdminInvestorDetailPage({
           </section>
         )}
 
-        <section className="border-t border-ink/10 bg-canvas-alt">
+        <section className="border-t border-line bg-canvas-alt">
           <div className="container-wide py-4 flex items-center justify-between text-xs">
             <Link
               href="/admin/investors"
@@ -233,7 +233,7 @@ export default async function AdminInvestorDetailPage({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-none border border-ink/10 bg-canvas p-3">
+    <div className="rounded-xl border border-line bg-canvas p-3">
       <p className="text-[10px] uppercase tracking-[0.16em] text-ink-subtle font-medium">
         {label}
       </p>

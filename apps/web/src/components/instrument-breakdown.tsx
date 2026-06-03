@@ -68,12 +68,12 @@ export function InstrumentBreakdown({ trades }: { trades: TradeLike[] }) {
               {b.instrument}
             </span>
             <div
-              className="h-1 bg-line rounded-sm overflow-hidden"
+              className="h-1.5 overflow-hidden bg-ink/[0.06]"
               role="img"
               aria-label={`${(b.share * 100).toFixed(1)}% of trades`}
             >
               <div
-                className="h-full bg-ink/60"
+                className="h-full bg-brand"
                 style={{ width: `${Math.max(2, b.share * 100)}%` }}
               />
             </div>

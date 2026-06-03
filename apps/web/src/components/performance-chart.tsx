@@ -140,7 +140,9 @@ export function PerformanceChart({
     [xs, W],
   );
 
-  const stroke = isUp ? '#A8B89A' : '#C97B6B';
+  // Theme-aware via CSS vars (set through `style`, since SVG presentation
+  // attributes don't parse var()). Direction stays color-coded.
+  const stroke = isUp ? 'rgb(var(--success))' : 'rgb(var(--danger))';
   const tooltip = hoverIdx !== null ? buildTooltip(points[hoverIdx]!, startingEquity) : null;
 
   return (
@@ -165,8 +167,8 @@ export function PerformanceChart({
       >
         <defs>
           <linearGradient id="equity-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={stroke} stopOpacity="0.18" />
-            <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+            <stop offset="0%" style={{ stopColor: stroke }} stopOpacity="0.2" />
+            <stop offset="100%" style={{ stopColor: stroke }} stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -178,7 +180,7 @@ export function PerformanceChart({
               x2={W - PAD.right}
               y1={t.y}
               y2={t.y}
-              stroke="rgba(255, 255, 255, 0.05)"
+              className="stroke-line"
               vectorEffect="non-scaling-stroke"
             />
             <text
@@ -199,7 +201,7 @@ export function PerformanceChart({
           x2={W - PAD.right}
           y1={baselineY}
           y2={baselineY}
-          stroke="rgba(255, 255, 255, 0.20)"
+          className="stroke-ink/25"
           strokeDasharray="4 4"
           vectorEffect="non-scaling-stroke"
         />
@@ -211,8 +213,8 @@ export function PerformanceChart({
             <path
               d={path}
               fill="none"
-              stroke={stroke}
-              strokeWidth={1.75}
+              style={{ stroke }}
+              strokeWidth={2}
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
@@ -242,7 +244,7 @@ export function PerformanceChart({
               x2={xs[hoverIdx]!}
               y1={PAD.top}
               y2={PAD.top + innerH}
-              stroke="rgba(255, 255, 255, 0.30)"
+              className="stroke-ink/30"
               strokeDasharray="3 3"
               vectorEffect="non-scaling-stroke"
             />
@@ -250,8 +252,8 @@ export function PerformanceChart({
               cx={xs[hoverIdx]!}
               cy={ys[hoverIdx]!}
               r={4}
-              fill={stroke}
-              stroke="#0A0B0E"
+              style={{ fill: stroke }}
+              className="stroke-canvas"
               strokeWidth={2}
               vectorEffect="non-scaling-stroke"
             />
@@ -297,7 +299,7 @@ function Tooltip({
   const positive = delta >= 0;
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-none border border-line bg-canvas-alt/95 backdrop-blur-sm px-3 py-2 text-xs"
+      className="pointer-events-none absolute top-3 z-10 rounded-xl border border-line bg-canvas-card/95 shadow-soft backdrop-blur-sm px-3 py-2 text-xs"
       style={{ left, width: W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">

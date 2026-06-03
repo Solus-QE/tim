@@ -2,27 +2,26 @@ import Link from 'next/link';
 
 /**
  * The "seeded demo profile" banner shown on any surface that renders a
- * demo-seeded trader (`isDemoSeed === true`). Extracted from the trader
- * profile page so the trader profile, the stress page, and the stress
- * comparison page all render the exact same synthetic-data label — a visitor
- * landing directly on a demo trader's stress URL must still see it.
- *
- * Renders the same full-width bordered strip the profile page used inline; the
- * caller is responsible for only mounting it when `trader.isDemoSeed` is true.
+ * demo-seeded trader (`isDemoSeed === true`). Kept deliberately visible — a
+ * visitor landing directly on a demo trader's URL must still see that the
+ * performance is synthetic.
  */
 export function DemoSeedBanner() {
   return (
-    <div className="border-b border-line">
-      <div className="container-wide py-3 text-xs italic text-ink-muted flex items-center justify-between flex-wrap gap-2">
-        <span>
+    <div className="border-b border-warn/20 bg-warn/[0.07]">
+      <div className="container-wide flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs text-ink-muted">
+        <span className="flex items-center gap-2">
+          <span className="border border-warn/40 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warn">
+            Demo
+          </span>
           Seeded demo profile. Trades are synthetic; the hash chain — and your
           ability to re-derive it — are real.
         </span>
         <Link
           href="/how-it-works"
-          className="text-ink-muted hover:text-ink underline underline-offset-4 decoration-line"
+          className="font-medium text-ink-muted underline underline-offset-4 hover:text-ink"
         >
-          how verification works
+          How verification works
         </Link>
       </div>
     </div>

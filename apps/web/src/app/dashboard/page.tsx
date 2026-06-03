@@ -189,9 +189,9 @@ export default async function DashboardPage() {
 
         {/* Allocation intents (investor-side) */}
         {investorProfile && (
-          <section className="border-t border-ink/10">
+          <section className="border-t border-line">
             <div className="container-wide py-8">
-              <h2 className="font-mono text-lg font-semibold tracking-tight">Your allocation intents</h2>
+              <h2 className="display text-2xl font-bold tracking-tight text-ink">Your allocation intents</h2>
               <p className="text-sm text-ink-muted mt-1">
                 Non-binding expressions of interest. We&apos;ll contact you when the
                 allocation can actually be opened (post-license).
@@ -205,7 +205,7 @@ export default async function DashboardPage() {
                   to add one.
                 </p>
               ) : (
-                <div className="mt-4 overflow-hidden rounded-none border border-ink/10">
+                <div className="mt-4 overflow-hidden rounded-2xl border border-line shadow-soft">
                   <table className="w-full text-sm">
                     <thead className="bg-canvas-alt text-xs uppercase text-ink-subtle">
                       <tr>
@@ -258,9 +258,9 @@ export default async function DashboardPage() {
 
         {/* Watchlist (investor-side) */}
         {investorProfile && watchlist.length > 0 && (
-          <section className="border-t border-ink/10">
+          <section className="border-t border-line">
             <div className="container-wide py-8">
-              <h2 className="font-mono text-lg font-semibold tracking-tight">Watchlist</h2>
+              <h2 className="display text-2xl font-bold tracking-tight text-ink">Watchlist</h2>
               <p className="text-sm text-ink-muted mt-1">
                 Traders you&apos;ve starred. Lower-commitment than an allocation intent;
                 useful for tracking strategies before deciding on an amount.
@@ -273,7 +273,7 @@ export default async function DashboardPage() {
                     <Link
                       key={w.id}
                       href={`/t/${w.trader.publicSlug}`}
-                      className="block border border-ink/10 bg-canvas p-4 hover:border-line-strong transition-colors"
+                      className="block rounded-2xl border border-line bg-canvas-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-soft-lg"
                     >
                       <div className="flex items-baseline justify-between gap-3">
                         <p className="font-medium truncate">{w.trader.displayName}</p>
@@ -300,9 +300,9 @@ export default async function DashboardPage() {
 
         {/* Letters of Intent in flight (investor-side, prominent) */}
         {investorProfile && investorLois.length > 0 && (
-          <section className="border-t border-ink/10 bg-canvas-alt">
+          <section className="border-t border-line bg-canvas-alt">
             <div className="container-wide py-8">
-              <h2 className="font-mono text-lg font-semibold tracking-tight">Letters of Intent</h2>
+              <h2 className="display text-2xl font-bold tracking-tight text-ink">Letters of Intent</h2>
               <p className="text-sm text-ink-muted mt-1">
                 Non-binding declarations of intent to allocate. Pre-license sandbox flow —
                 production replaces this with DocuSign envelopes that satisfy the E-SIGN Act.
@@ -311,7 +311,7 @@ export default async function DashboardPage() {
                 {investorLois.map((ai) => (
                   <div
                     key={ai.id}
-                    className="rounded-none border border-ink/10 bg-canvas p-4 flex items-start justify-between gap-3"
+                    className="rounded-2xl border border-line bg-canvas-card p-4 shadow-soft flex items-start justify-between gap-3"
                   >
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate">{ai.trader.displayName}</p>
@@ -338,11 +338,11 @@ export default async function DashboardPage() {
 
         {/* Incoming investor interest (trader-side) */}
         {traderProfile && (
-          <section className="border-t border-ink/10">
+          <section className="border-t border-line">
             <div className="container-wide py-8">
               <div className="flex items-end justify-between gap-3 flex-wrap">
                 <div>
-                  <h2 className="font-mono text-lg font-semibold tracking-tight">Investor interest</h2>
+                  <h2 className="display text-2xl font-bold tracking-tight text-ink">Investor interest</h2>
                   <p className="text-sm text-ink-muted mt-1">
                     Accredited investors who have expressed non-binding interest in your
                     strategy. Pre-license, none of this moves money.
@@ -378,7 +378,7 @@ export default async function DashboardPage() {
                       strong
                     />
                   </div>
-                  <div className="mt-6 overflow-hidden rounded-none border border-ink/10">
+                  <div className="mt-6 overflow-hidden rounded-2xl border border-line shadow-soft">
                     <table className="w-full text-sm">
                       <thead className="bg-canvas-alt text-xs uppercase text-ink-subtle">
                         <tr>
@@ -402,7 +402,7 @@ export default async function DashboardPage() {
                             <td className="p-3 text-xs">
                               <span
                                 className={
-                                  'rounded-none px-2 py-0.5 ' +
+                                  'rounded-xl px-2 py-0.5 ' +
                                   (ai.status === 'loi_signed'
                                     ? 'bg-success/10 text-success font-medium'
                                     : ai.status === 'active'
@@ -434,7 +434,7 @@ export default async function DashboardPage() {
 
 function Stat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="rounded-none border border-ink/10 bg-canvas p-4">
+    <div className="rounded-2xl border border-line bg-canvas-card p-4 shadow-soft">
       <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
       <p className={`mt-1 ${strong ? 'text-2xl' : 'text-xl'} font-semibold nums`}>{value}</p>
     </div>

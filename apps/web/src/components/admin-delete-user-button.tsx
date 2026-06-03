@@ -75,7 +75,7 @@ export function AdminDeleteUserButton({ userId, email, reason }: Props) {
   }
 
   return (
-    <div className="rounded-none border border-danger/30 bg-danger/5 p-4 max-w-md">
+    <div className="rounded-xl border border-danger/30 bg-danger/5 p-4 max-w-md">
       <p className="text-sm font-semibold text-danger">Confirm deletion</p>
       <p className="text-xs text-ink-muted mt-1 leading-relaxed">
         Type the user&apos;s email to confirm. This deletes their profile, every trade
