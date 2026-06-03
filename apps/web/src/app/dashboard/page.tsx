@@ -240,7 +240,7 @@ export default async function DashboardPage() {
                                 {ai.letterOfIntent.signedAt ? 'Signed ✓' : 'Sign →'}
                               </Link>
                             ) : (
-                              <span className="text-ink-subtle">—</span>
+                              <span className="text-ink-subtle">-</span>
                             )}
                           </td>
                           <td className="p-3 text-ink-subtle nums text-xs">
@@ -304,8 +304,8 @@ export default async function DashboardPage() {
             <div className="container-wide py-8">
               <h2 className="display text-2xl font-bold tracking-tight text-ink">Letters of Intent</h2>
               <p className="text-sm text-ink-muted mt-1">
-                Non-binding declarations of intent to allocate. Pre-license sandbox flow —
-                production replaces this with DocuSign envelopes that satisfy the E-SIGN Act.
+                Non-binding declarations of intent to allocate. This is a pre-license sandbox flow;
+                production replaces it with DocuSign envelopes that satisfy the E-SIGN Act.
               </p>
               <div className="mt-4 grid gap-3 md:grid-cols-2">
                 {investorLois.map((ai) => (
@@ -351,8 +351,8 @@ export default async function DashboardPage() {
                 {traderProfile.status !== 'verified' && (
                   <p className="text-xs text-ink-subtle">
                     Your profile is{' '}
-                    <strong className="text-ink uppercase">{traderProfile.status}</strong> —
-                    investors discover you only after admin verification.
+                    <strong className="text-ink uppercase">{traderProfile.status}</strong>.
+                    Investors discover you only after admin verification.
                   </p>
                 )}
               </div>

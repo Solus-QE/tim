@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 /**
  * Theme toggle. Icon visibility is driven by the `.dark` class on <html>
  * (set by the no-flash script before React hydrates), so there's no
- * hydration mismatch and no flicker — the moon shows in light mode (tap to
+ * hydration mismatch and no flicker, the moon shows in light mode (tap to
  * go dark), the sun in dark mode (tap to go light).
  */
 export function ThemeToggle({ className }: { className?: string }) {

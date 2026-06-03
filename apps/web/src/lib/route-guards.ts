@@ -11,7 +11,7 @@
 
 /**
  * Prisma cuids start with `c` followed by 24 alphanumerics. We accept a small
- * length range (20–30) to remain forward-compatible with cuid2 (~25 chars).
+ * length range (20-30) to remain forward-compatible with cuid2 (~25 chars).
  *
  * Used by every admin route that takes an id from a URL param, so a path
  * shaped like `/admin/trader/<garbage>/approve` never reaches the database.
@@ -42,7 +42,7 @@ export function safeFilenameFromSlug(slug: string): string {
  * sign-in path. In production this is off by default; the operator can opt
  * back in with ALLOW_DIRECT_SIGNIN=1 for internal demos on the prod build.
  *
- * Pure function — takes the env values explicitly so the test can drive both
+ * Pure function, takes the env values explicitly so the test can drive both
  * sides without mutating process.env.
  */
 export function directSignInAllowed(env: {
@@ -60,7 +60,7 @@ export function directSignInAllowed(env: {
  * file does: the admin routes that consume them require a session + a live
  * DB, so they can't be exercised end-to-end in a unit test. Extracting the
  * policy into pure predicates gives each rule one canonical definition that
- * both the route and `tests/admin-guards.test.mjs` import — so the test
+ * both the route and `tests/admin-guards.test.mjs` import, so the test
  * exercises the real decision instead of a hand-copied duplicate that can
  * silently drift from the route.
  */
@@ -77,7 +77,7 @@ export function isSelfTarget(targetId: string, sessionUserId: string): boolean {
 /**
  * True when `targetEmail` is the configured break-glass ADMIN_EMAIL. Pass the
  * raw env value; we trim + lowercase it here. An unset/blank env disables the
- * guard (returns false) — there is no protected account to match against.
+ * guard (returns false), there is no protected account to match against.
  */
 export function isConfiguredAdminEmail(
   targetEmail: string,

@@ -3,7 +3,7 @@
  *
  * Kept separate from persisted PerformanceSnapshot fields (Sharpe, Sortino,
  * etc.) because these are cheap to recompute and we want them to update
- * the moment the chain extends — no batch job to wait for.
+ * the moment the chain extends, no batch job to wait for.
  *
  * Pure functions; safe to call during SSR.
  */
@@ -29,7 +29,7 @@ export type DerivedMetrics = {
   /** Median holding period in days. Less skewed by long-tail outliers. */
   medianHoldingDays: number | null;
   /** Calendar days spanned by the trade history. Useful for "12mo return"
-   *  context — if the history is 4 months, the "12-mo" label is misleading. */
+   *  context, if the history is 4 months, the "12-mo" label is misleading. */
   historyDays: number;
 };
 
@@ -61,7 +61,7 @@ export function deriveMetrics(
       openLots.set(t.instrument, lots);
       continue;
     }
-    // sell — close against oldest open lots.
+    // sell, close against oldest open lots.
     let remaining = qty;
     while (remaining > 0 && lots.length > 0) {
       const lot = lots[0]!;
@@ -110,7 +110,7 @@ export function deriveMetrics(
 
 /** Format a holding period in days as a human-friendly span. */
 export function fmtHoldingPeriod(days: number | null | undefined): string {
-  if (days === null || days === undefined || !Number.isFinite(days)) return '—';
+  if (days === null || days === undefined || !Number.isFinite(days)) return '-';
   if (days < 1) {
     const hours = Math.max(1, Math.round(days * 24));
     return `${hours}h`;

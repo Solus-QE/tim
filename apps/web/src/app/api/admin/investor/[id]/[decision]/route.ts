@@ -4,7 +4,7 @@
  * Mirrors the trader-approval route at /api/admin/trader/[id]/[decision].
  * The investor's `accreditedStatus` enum has more states than the trader
  * status, but the admin decision flow only moves a `pending` investor to
- * either `verified` or `rejected` — same UX shape as traders.
+ * either `verified` or `rejected`, same UX shape as traders.
  *
  * Authorization, CSRF, and rate-limiting follow the same pattern as the
  * trader route so a regression on one is hard to apply without breaking
@@ -69,7 +69,7 @@ export async function POST(
 
   try {
     // Atomic: status update + audit row. Same guarantee the trader path
-    // gives — the audit log can never disagree with the actual status flip.
+    // gives, the audit log can never disagree with the actual status flip.
     await prisma.$transaction([
       prisma.investorProfile.update({
         where: { id },

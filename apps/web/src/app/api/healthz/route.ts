@@ -17,7 +17,7 @@ type Check = { ok: boolean; latencyMs: number; detail?: string };
 
 /**
  * Coarse error label for healthz. We log the full error server-side but
- * only return a short category to the caller — uptime monitors don't need
+ * only return a short category to the caller, uptime monitors don't need
  * raw error strings, and the unauthenticated healthz endpoint should not
  * disclose internal hostnames, IPs, or stack traces.
  */

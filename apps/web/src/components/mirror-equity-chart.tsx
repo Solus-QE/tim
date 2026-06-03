@@ -182,9 +182,13 @@ export function MirrorEquityChart({
     <div
       ref={containerRef}
       className="relative select-none"
-      style={{ height }}
+      style={{ height, touchAction: 'none' }}
       onMouseMove={(e) => onMove(e.clientX)}
       onMouseLeave={() => setHoverIdx(null)}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        if (t) onMove(t.clientX);
+      }}
       onTouchMove={(e) => {
         const t = e.touches[0];
         if (t) onMove(t.clientX);
@@ -283,49 +287,43 @@ export function MirrorEquityChart({
           </text>
         ))}
 
-        {/* Hover overlay */}
+        {/* Hover overlay, crosshair + markers glide between snaps */}
         {hoverIdx !== null && xs[hoverIdx] !== undefined && (
-          <g>
-            <line
-              x1={xs[hoverIdx]!}
-              x2={xs[hoverIdx]!}
-              y1={PAD.top}
-              y2={PAD.top + innerH}
-              className="stroke-ink/30"
-              strokeDasharray="3 3"
-              vectorEffect="non-scaling-stroke"
-            />
-            <circle
-              cx={xs[hoverIdx]!}
-              cy={traderYs[hoverIdx]!}
-              r={3.5}
-              style={{ fill: 'rgb(var(--brand))' }}
-              className="stroke-canvas"
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-            />
-            <circle
-              cx={xs[hoverIdx]!}
-              cy={investorYs[hoverIdx]!}
-              r={3.5}
-              style={{ fill: 'rgb(var(--success))' }}
-              className="stroke-canvas"
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-            />
-            {hasNet && netYs[hoverIdx] !== undefined && (
-              <circle
-                cx={xs[hoverIdx]!}
-                cy={netYs[hoverIdx]!}
-                r={3}
-                style={{ fill: 'rgb(var(--success))' }}
-                fillOpacity={0.5}
-                className="stroke-canvas"
-                strokeWidth={2}
+          <>
+            <g style={{ transform: `translateX(${xs[hoverIdx]!}px)`, transition: 'transform 90ms linear' }}>
+              <line
+                x1={0}
+                x2={0}
+                y1={PAD.top}
+                y2={PAD.top + innerH}
+                className="stroke-ink/35"
                 vectorEffect="non-scaling-stroke"
               />
+              <g style={{ transform: `translateY(${PAD.top + innerH}px)` }}>
+                <rect x={-30} y={4} width={60} height={17} rx={2} className="fill-ink" />
+                <text
+                  x={0}
+                  y={16}
+                  textAnchor="middle"
+                  className="fill-canvas"
+                  style={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}
+                >
+                  {formatDateShort(points[hoverIdx]!.at)}
+                </text>
+              </g>
+            </g>
+            <g style={{ transform: `translate(${xs[hoverIdx]!}px, ${traderYs[hoverIdx]!}px)`, transition: 'transform 90ms linear' }}>
+              <circle r={4} style={{ fill: 'rgb(var(--brand))' }} className="stroke-canvas" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            </g>
+            <g style={{ transform: `translate(${xs[hoverIdx]!}px, ${investorYs[hoverIdx]!}px)`, transition: 'transform 90ms linear' }}>
+              <circle r={4} style={{ fill: 'rgb(var(--success))' }} className="stroke-canvas" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            </g>
+            {hasNet && netYs[hoverIdx] !== undefined && (
+              <g style={{ transform: `translate(${xs[hoverIdx]!}px, ${netYs[hoverIdx]!}px)`, transition: 'transform 90ms linear' }}>
+                <circle r={3} style={{ fill: 'rgb(var(--success))' }} fillOpacity={0.5} className="stroke-canvas" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+              </g>
             )}
-          </g>
+          </>
         )}
       </svg>
 
@@ -395,7 +393,7 @@ function MirrorTooltip({
   const left = flip ? Math.max(8, x - W - 12) : Math.min(containerWidth - W - 8, x + 12);
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-xl border border-line bg-canvas-card/95 shadow-soft backdrop-blur-sm px-3 py-2 text-xs"
+      className="pointer-events-none absolute top-3 z-10 rounded-sm border border-line bg-canvas-card/95 shadow-soft backdrop-blur-sm px-3 py-2 text-xs"
       style={{ left, width: W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">{date}</p>

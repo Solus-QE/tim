@@ -9,7 +9,7 @@ type Props = {
   loiId: string;
   /** Investor's display name, prefilled into the signature field. */
   defaultName: string;
-  /** Investor's email — shown read-only so they can confirm they're signed in
+  /** Investor's email, shown read-only so they can confirm they're signed in
    *  as the right person before attesting. */
   investorEmail: string;
 };

@@ -1,5 +1,5 @@
 /**
- * Alpaca preview — fetch executions for the requesting user's Alpaca account
+ * Alpaca preview, fetch executions for the requesting user's Alpaca account
  * (mock or paper, decided by the engine) and return them to the browser
  * for review before they're submitted to /api/trader/onboard.
  *

@@ -47,7 +47,7 @@ export async function POST(req: Request) {
       create: {
         userId: user.id,
         displayName: parsed.data.displayName,
-        // Self-declared maps to "pending" — we don't grant `verified` without
+        // Self-declared maps to "pending", we don't grant `verified` without
         // a real KYC partner (Parallel Markets).
         accreditedStatus: parsed.data.accreditedSelfDeclared ? 'pending' : 'unverified',
       },

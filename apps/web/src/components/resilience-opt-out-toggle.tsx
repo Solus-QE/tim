@@ -49,8 +49,8 @@ export function ResilienceOptOutToggle({ initialOptOut }: { initialOptOut: boole
         <p className="text-xs font-medium text-ink">Adversarial resilience testing</p>
         <p className="text-[11px] text-ink-subtle mt-0.5 leading-relaxed">
           {enabled
-            ? 'Enabled — viewers can run a resilience test against your strategy.'
-            : 'Opted out — the resilience disclosure is hidden on your profile.'}
+            ? 'Enabled, viewers can run a resilience test against your strategy.'
+            : 'Opted out, the resilience disclosure is hidden on your profile.'}
         </p>
         {error && <p className="text-[10px] text-danger mt-1">{error}</p>}
       </div>

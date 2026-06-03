@@ -26,7 +26,7 @@ function escapeCsvField(value: string | null | undefined): string {
   let v = value;
   // Defang formula-like cells by prefixing with a single quote, which spreadsheet
   // apps treat as a literal-text marker that is not part of the rendered value.
-  // The prefix is invisible in Excel/Sheets but visible in plain-text tooling —
+  // The prefix is invisible in Excel/Sheets but visible in plain-text tooling,
   // an acceptable trade-off for "this cell can never be a formula."
   if (FORMULA_PREFIX.test(v)) {
     v = `'${v}`;

@@ -21,7 +21,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   return {
-    title: `Stress comparison — ${slug}`,
+    title: `Stress comparison: ${slug}`,
     description:
       "One trader's behavioral policy played against every market regime, side by side.",
     robots: { index: false },
@@ -86,8 +86,8 @@ export default async function StressComparePage({
               Every regime, side by side.
             </h1>
             <p className="mt-5 text-ink-muted max-w-2xl leading-relaxed">
-              The same behavioral policy — derived from {trader.displayName}&apos;s
-              verified chain — played against every market regime in the library.
+              The same behavioral policy, derived from {trader.displayName}&apos;s
+              verified chain, played against every market regime in the library.
               Curves are aligned on <em>scenario progress</em> rather than calendar
               days, so a long secular bull and a one-day crash sit on the same axis
               and you can read where the strategy holds and where it breaks.
@@ -225,7 +225,7 @@ export default async function StressComparePage({
                 </div>
                 <p className="mt-3 text-xs text-ink-subtle">
                   Panel spread is how much the four investor archetypes disagree on a
-                  regime — high spread means your own risk tolerance is the tiebreaker.
+                  regime. High spread means your own risk tolerance is the tiebreaker.
                 </p>
               </div>
             </section>

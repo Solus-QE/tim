@@ -49,10 +49,10 @@ export default async function OG({ params }: { params: { slug: string } }) {
   const maxDd = snap?.maxDrawdown ? Number(snap.maxDrawdown) : null;
 
   const fmtPct = (v: number | null) =>
-    v === null ? '—' : `${v > 0 ? '+' : ''}${(v * 100).toFixed(2)}%`;
+    v === null ? '-' : `${v > 0 ? '+' : ''}${(v * 100).toFixed(2)}%`;
   const fmtPctUnsigned = (v: number | null) =>
-    v === null ? '—' : `${(v * 100).toFixed(2)}%`;
-  const fmtNum = (v: number | null) => (v === null ? '—' : v.toFixed(2));
+    v === null ? '-' : `${(v * 100).toFixed(2)}%`;
+  const fmtNum = (v: number | null) => (v === null ? '-' : v.toFixed(2));
 
   const returnColor =
     totalReturn === null ? '#3A4255' : totalReturn >= 0 ? '#0F7B5F' : '#B12A2A';

@@ -1,12 +1,12 @@
 /**
- * High-watermark performance fee — client-side mirror of the engine's
+ * High-watermark performance fee, client-side mirror of the engine's
  * authoritative Python implementation in
  * `apps/engine/engine/mirror/fees.py`. **Keep the two in sync.**
  *
  * The engine computes the exact (Decimal) fee for the mirror dashboard. This
  * TS copy exists only for display-only surfaces that already scale a curve
  * client-side and want the after-fee figures without an extra engine
- * round-trip — today, the Stress Lab investor-allocation overlay.
+ * round-trip, today, the Stress Lab investor-allocation overlay.
  *
  * Model (continuous gross high-watermark accrual): the high-watermark starts
  * at `startingEquity`; a fee accrues only on equity that sets a new high above

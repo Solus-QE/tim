@@ -89,6 +89,16 @@ class Settings(BaseSettings):
         default=0.4, alias="ALPACA_ORDER_POLL_INTERVAL_S"
     )
 
+    # ---- Transition B (post-license) feature gate ----
+    # The single, auditable switch that will enable the real managed-SMA money
+    # path (Alpaca Broker API, per-investor sub-accounts). It is OFF, and until
+    # that path is actually built, turning it ON is a hard boot error (a tripwire
+    # so a half-built live path can never go hot from a stray env var). Real
+    # execution is gated on THIS flag, never on ALPACA_BACKEND=live — the Trading
+    # API `live` path stays read-only forever. See docs/transition-to-live.md
+    # "Transition B".
+    licensed_live_enabled: bool = Field(default=False, alias="LICENSED_LIVE_ENABLED")
+
     model_config = SettingsConfigDict(
         env_file=None,  # we use dotenv ourselves above
         extra="ignore",
@@ -97,6 +107,7 @@ class Settings(BaseSettings):
 
 
 _DEV_FALLBACK_SECRET = "dev_only_replace_me"
+_VALID_BACKENDS = frozenset({"mock", "paper", "live"})
 
 
 def _is_production() -> bool:
@@ -122,5 +133,33 @@ def get_settings() -> Settings:
         raise RuntimeError(
             "ENGINE_SHARED_SECRET must be set in production. "
             'Generate one with: python -c "import secrets; print(secrets.token_hex(32))"'
+        )
+
+    # Validate the Alpaca backend at boot rather than lazily at first request,
+    # so a typo'd ALPACA_BACKEND surfaces as a clear startup error.
+    backend = s.alpaca_backend.lower().strip()
+    if backend not in _VALID_BACKENDS:
+        raise RuntimeError(
+            f"ALPACA_BACKEND={s.alpaca_backend!r} is invalid; "
+            f"expected one of: {', '.join(sorted(_VALID_BACKENDS))}."
+        )
+    # A non-mock backend with no credentials fails every import/order at request
+    # time with a confusing 503. In production, fail at boot instead.
+    if backend in ("paper", "live") and _is_production() and not (
+        s.alpaca_api_key_id and s.alpaca_api_secret_key
+    ):
+        raise RuntimeError(
+            f"ALPACA_BACKEND={backend} requires ALPACA_API_KEY_ID and "
+            "ALPACA_API_SECRET_KEY in production."
+        )
+    # Tripwire: the licensed live-money path (Transition B) is not implemented.
+    # The flag exists so the seam is explicit and greppable, but enabling it
+    # before the Broker-API path is built must hard fail, never silently no-op.
+    if s.licensed_live_enabled:
+        raise RuntimeError(
+            "LICENSED_LIVE_ENABLED is set, but the licensed managed-SMA (Alpaca "
+            "Broker API) money path is not implemented. This flag is a forward "
+            "seam only; do not enable it until Transition B lands. See "
+            "docs/transition-to-live.md."
         )
     return s

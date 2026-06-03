@@ -8,7 +8,7 @@ import { mirrorRatio, seedMirrorFills } from '@/lib/paper-mirror';
 
 const Body = z.object({
   traderSlug: z.string().min(1).max(80).regex(/^[a-z0-9-]+$/, 'Invalid trader slug'),
-  // Paper allocation. Integer USD (Decimal column; no floats). $1K–$100M.
+  // Paper allocation. Integer USD (Decimal column; no floats). $1K-$100M.
   amountUsd: z.number().int().min(1_000).max(100_000_000),
 });
 
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   // new mirror with the desk's history scaled by the ratio so its ledger equals
   // `desk x ratio`. That keeps the engine's proportional fills correct going
   // forward and makes every number derived in lib/paper.ts reconcile. A flat
-  // desk (or no desk yet) seeds nothing — the common case is unchanged.
+  // desk (or no desk yet) seeds nothing, the common case is unchanged.
   const desk = await prisma.paperAccount.findFirst({
     where: { traderId: trader.id, kind: 'trader' },
     select: { id: true, startingEquityUsd: true },

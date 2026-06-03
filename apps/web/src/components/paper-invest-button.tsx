@@ -15,11 +15,11 @@ type Props = {
 };
 
 /**
- * "Mirror in paper" CTA on the trader profile. PAPER SIMULATION — opens a
+ * "Mirror in paper" CTA on the trader profile. PAPER SIMULATION, opens a
  * fake-money mirror account that receives proportionally-scaled copies of the
  * trader's paper-desk fills going forward. Distinct from the historical-replay
  * mirror (/dashboard/mirror): this one tracks the trader's *live* paper orders.
- * No accreditation gate — no real money is ever involved.
+ * No accreditation gate, no real money is ever involved.
  */
 export function PaperInvestButton({ traderSlug, traderName, isSignedIn, alreadyInvested }: Props) {
   const router = useRouter();
@@ -71,7 +71,7 @@ export function PaperInvestButton({ traderSlug, traderName, isSignedIn, alreadyI
           </div>
           <p className="text-sm text-ink-muted mt-1">
             A fake-money simulation: your paper account receives proportionally-scaled copies of{' '}
-            {traderName}&apos;s paper-desk orders going forward. No real money — illustrates the
+            {traderName}&apos;s paper-desk orders going forward. No real money, illustrates the
             post-license mechanic only.
           </p>
         </div>

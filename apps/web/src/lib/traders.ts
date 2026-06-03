@@ -45,7 +45,7 @@ export type PlatformStats = {
   sampleVerifiedSlug: string | null;
 };
 
-/** Below this many real signups we don't surface the waitlist number at all —
+/** Below this many real signups we don't surface the waitlist number at all,
  *  a single-digit count reads as weakness, and inflating it would break the
  *  trust thesis. The non-numeric trust band stands on its own. */
 export const WAITLIST_DISPLAY_FLOOR = 25;
@@ -91,7 +91,7 @@ export function sortTraders(traders: TraderCardData[], key: SortKey): TraderCard
       arr.sort((a, b) => safe(b.metrics.sharpe, -Infinity) - safe(a.metrics.sharpe, -Infinity));
       break;
     case 'drawdown':
-      // Lowest drawdown (least pain) first — value is positive fraction so ascending.
+      // Lowest drawdown (least pain) first, value is positive fraction so ascending.
       arr.sort((a, b) => safe(a.metrics.maxDrawdown, Infinity) - safe(b.metrics.maxDrawdown, Infinity));
       break;
     case 'name':

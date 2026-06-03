@@ -6,7 +6,7 @@
  *     allocation_intents (and their LOIs), watchlist_items
  *   - investor_profile → allocation_intents (and their LOIs), watchlist_items
  *
- * The admin_audit table does NOT cascade — adminUserId is intentionally
+ * The admin_audit table does NOT cascade, adminUserId is intentionally
  * FK-less so the audit trail outlives the actor. The same property applies
  * to the row we write here: the deletion event is logged, and the log
  * survives even if the deleting admin's account is itself deleted later.
@@ -15,7 +15,7 @@
  *   - Refuse to delete the operator's own account.
  *   - Refuse to delete the ADMIN_EMAIL holder.
  *   - Refuse to delete the *last remaining* admin, regardless of email
- *     match — keeps the system recoverable.
+ *     match, keeps the system recoverable.
  *
  * The destructive nature warrants a confirmation step on the client; the
  * API itself accepts any DELETE that passes the guards. We separate
@@ -109,7 +109,7 @@ export async function DELETE(
     // Atomic: write the audit row, then delete. We write the audit row
     // BEFORE the delete because the row references `target` data; if the
     // delete failed after the audit write, the audit would still
-    // accurately describe an attempted action — which is what audit logs
+    // accurately describe an attempted action, which is what audit logs
     // are for. The transaction rolls back both halves on engine errors.
     await prisma.$transaction([
       prisma.adminAudit.create({

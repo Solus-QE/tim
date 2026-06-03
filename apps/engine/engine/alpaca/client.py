@@ -653,8 +653,42 @@ def get_alpaca_client(backend_override: str | None = None) -> AlpacaClient:
         return AlpacaHTTPClient("paper")
     if backend == "live":
         # Pre-license we never select "live" from the marketplace flow; the
-        # only difference from "paper" is the base URL.
+        # only difference from "paper" is the base URL. SEAM (Transition B):
+        # real managed-SMA execution does NOT go through here — the Trading API
+        # `live` path stays read-only forever. It goes through the Broker client
+        # below, gated on settings.licensed_live_enabled.
         return AlpacaHTTPClient("live")
     raise AlpacaBackendUnavailable(
         f"Unknown ALPACA_BACKEND={backend!r}. Expected one of: mock, paper, live."
+    )
+
+
+# =============================================================================
+# SEAM (Transition B): licensed managed-SMA money path — Alpaca Broker API
+# =============================================================================
+#
+# Post-license, each investor holds a real sub-account (SMA) traded via the
+# Broker API. That is a *different* product from the Trading API above: a
+# different base URL (broker-api.alpaca.markets), different auth (HTTP Basic
+# with a broker key, not the APCA-API-* headers), and a per-account order
+# surface (POST /v1/trading/accounts/{account_id}/orders). The new client lands
+# HERE, beside MockAlpacaClient / AlpacaHTTPClient, implementing account
+# lifecycle (create / KYC / fund) plus per-sub-account trading. It MUST be gated
+# on settings.licensed_live_enabled — never on ALPACA_BACKEND=live. The exact
+# `investor = desk x ratio` proportionality used by the paper sim does not
+# survive real per-account fills; see docs/transition-to-live.md "Transition B".
+
+
+def get_broker_client() -> AlpacaClient:
+    """Return the licensed Broker-API client for the managed-SMA money path.
+
+    NOT IMPLEMENTED pre-license. This is the explicit, greppable seam for
+    Transition B: a real implementation creates/KYCs investor sub-accounts and
+    places per-account orders via the Alpaca Broker API, gated behind
+    settings.licensed_live_enabled (which itself hard-fails at boot until this
+    lands — see engine.config.get_settings). See docs/transition-to-live.md.
+    """
+    raise NotImplementedError(
+        "The licensed Broker-API money path is not built pre-license. "
+        "See docs/transition-to-live.md (Transition B)."
     )

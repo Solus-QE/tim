@@ -15,6 +15,6 @@ export function applyTheme(theme: Theme): void {
   try {
     window.localStorage.setItem('theme', theme);
   } catch {
-    /* private mode / storage disabled — non-fatal */
+    /* private mode / storage disabled, non-fatal */
   }
 }

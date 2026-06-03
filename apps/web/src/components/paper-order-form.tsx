@@ -18,13 +18,13 @@ type LastFill = {
 };
 
 /**
- * The trader's paper-desk order ticket. PAPER ONLY — posts to /api/paper/order,
+ * The trader's paper-desk order ticket. PAPER ONLY, posts to /api/paper/order,
  * which fills against a simulated mark in the engine and scales the fill into
  * every active investor mirror account. The desk is created lazily on the first
  * order, so a trader with no desk yet just places one to open it.
  *
  * Quantities are whole/fractional shares; the engine prices the fill (no
- * client-supplied price — that would defeat the simulation's determinism).
+ * client-supplied price, that would defeat the simulation's determinism).
  */
 export function PaperOrderForm() {
   const router = useRouter();
@@ -145,7 +145,7 @@ export function PaperOrderForm() {
           className="nums"
         />
         <p className="text-xs text-ink-subtle mt-1">
-          Sells close your open position FIFO — you can only sell what the desk holds.
+          Sells close your open position FIFO, you can only sell what the desk holds.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">

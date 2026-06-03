@@ -8,7 +8,7 @@
  * coordinate across regions.
  *
  * When we scale horizontally, swap the storage backend behind `rateLimit()`
- * for an Upstash client — the call site doesn't change.
+ * for an Upstash client, the call site doesn't change.
  *
  * Behavior: fixed-window counter per `(bucket, identifier)` pair. Each
  * window is `windowMs`; up to `limit` requests are allowed per window.
@@ -24,7 +24,7 @@ const STORE = new Map<string, Counter>();
 
 // Periodically prune expired entries so the Map doesn't grow unbounded.
 // We use a lazy sweep: every N accesses we walk up to 64 entries in Map
-// insertion order (oldest first — the ones most likely to have expired)
+// insertion order (oldest first, the ones most likely to have expired)
 // and drop any past their reset time. Cheap and bounded; no setInterval
 // that holds the process open.
 let opsSinceLastSweep = 0;
@@ -51,7 +51,7 @@ export type RateLimitResult = {
 export type RateLimitOpts = {
   /** Unique label per route, e.g. "auth:sign-in" or "subscribe". */
   bucket: string;
-  /** Per-client identifier — typically a hashed IP, or `ip:userId` for authed. */
+  /** Per-client identifier, typically a hashed IP, or `ip:userId` for authed. */
   identifier: string;
   /** Max allowed requests per window. */
   limit: number;
@@ -103,7 +103,7 @@ export function rateLimit(opts: RateLimitOpts): RateLimitResult {
  * `x-forwarded-for` header is the canonical client IP.
  *
  * Hashed (truncated SHA-256) so we don't store raw IPs in the rate-limit
- * map — that's defensible-by-default for any future audit of in-memory state.
+ * map, that's defensible-by-default for any future audit of in-memory state.
  */
 import { createHash } from 'node:crypto';
 

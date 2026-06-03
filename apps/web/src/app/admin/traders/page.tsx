@@ -45,7 +45,7 @@ export default async function AdminTradersPage() {
             </h1>
             <p className="mt-2 text-ink-muted text-sm max-w-2xl">
               Approving makes the trader discoverable in the marketplace and leaderboard.
-              The chain itself is verifiable from the moment they sign up — approval is
+              The chain itself is verifiable from the moment they sign up, approval is
               about discoverability and surface-area liability, not trust.
             </p>
           </div>

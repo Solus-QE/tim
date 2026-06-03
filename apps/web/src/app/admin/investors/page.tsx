@@ -127,7 +127,7 @@ export default async function AdminInvestorsPage() {
                             {i.allocationIntents.length}
                           </td>
                           <td className="p-3 text-right nums text-ink-muted">
-                            {totalInterest > 0 ? fmtUsd(totalInterest) : '—'}
+                            {totalInterest > 0 ? fmtUsd(totalInterest) : '-'}
                           </td>
                           <td className="p-3 text-ink-subtle nums text-xs">
                             {i.createdAt.toISOString().slice(0, 10)}

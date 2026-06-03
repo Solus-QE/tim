@@ -18,12 +18,12 @@ const RL = { limit: 30, windowMs: 60_000 } as const;
 /**
  * Withdraw an investor's interest in a trader.
  *
- * Sets the intent to `withdrawn` (terminal-ish — re-expressing interest
+ * Sets the intent to `withdrawn` (terminal-ish, re-expressing interest
  * creates a fresh record via /api/intent). We never delete the row so
  * the trader's "interest to date" history stays auditable.
  *
  * Signed LOIs do NOT auto-withdraw: signing was a deliberate act. We
- * mark the intent withdrawn but leave the LOI row alone — the signed
+ * mark the intent withdrawn but leave the LOI row alone, the signed
  * pdf record stands. Post-license this maps to "I'd consider this
  * trader again later but not right now."
  */

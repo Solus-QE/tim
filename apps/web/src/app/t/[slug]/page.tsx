@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const trader = await prisma.traderProfile.findUnique({ where: { publicSlug: slug } });
   if (!trader) return { title: 'Not found' };
   return {
-    title: `${trader.displayName} — Verified trader`,
+    title: `${trader.displayName}: verified trader`,
     description:
       trader.bio || 'Cryptographically verified algorithmic trading track record on Sisul.',
   };
@@ -291,25 +291,17 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
           <div className="container-wide py-12 grid gap-10 lg:grid-cols-3">
             <div className="lg:col-span-2">
               <div className="rounded-sm border border-line bg-canvas-card p-5">
-                <div className="flex items-end justify-between gap-3 px-1 pb-4">
-                  <div>
-                    <h2 className="display text-xl text-ink">Equity curve</h2>
-                    <p className="text-sm text-ink-subtle mt-1">
-                      Computed from{' '}
-                      <span className="nums text-ink-muted">
-                        {verifyResult?.chain_length ?? snapshot?.tradeCount ?? 0}
-                      </span>{' '}
-                      verified trades · starting equity{' '}
-                      <span className="nums text-ink-muted">$100,000</span>{' '}
-                      illustrative. Hover for date and value.
-                    </p>
-                  </div>
-                  <div className="hidden md:block text-right shrink-0">
-                    <p className="text-xs text-ink-subtle">Current</p>
-                    <p className="mt-1 nums font-medium text-ink text-lg leading-none">
-                      {fmtUsd(snapshot ? Number(snapshot.equity) : null, 0)}
-                    </p>
-                  </div>
+                <div className="px-1 pb-4">
+                  <h2 className="display text-xl text-ink">Equity curve</h2>
+                  <p className="text-sm text-ink-subtle mt-1">
+                    Computed from{' '}
+                    <span className="nums text-ink-muted">
+                      {verifyResult?.chain_length ?? snapshot?.tradeCount ?? 0}
+                    </span>{' '}
+                    verified trades · starting equity{' '}
+                    <span className="nums text-ink-muted">$100,000</span>{' '}
+                    illustrative. Scrub to read any point; switch ranges to zoom.
+                  </p>
                 </div>
                 <div className="-mx-1">
                   {equityPoints.length > 0 ? (
@@ -413,7 +405,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                     <AnchorRow label="Root hash" value={shortHash(anchor.rootHash, 12, 6)} mono />
                     <AnchorRow
                       label="Trade range"
-                      value={`#${anchor.tradeRangeStart} – #${anchor.tradeRangeEnd}`}
+                      value={`#${anchor.tradeRangeStart} to #${anchor.tradeRangeEnd}`}
                     />
                     <AnchorRow
                       label="Anchored at"
@@ -432,7 +424,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                       </span>{' '}
                       trade
                       {verifyResult.chain_length - anchor.tradeRangeEnd - 1 === 1 ? '' : 's'}{' '}
-                      recorded after this anchor — chain-linked but not yet anchored to
+                      recorded after this anchor, chain-linked but not yet anchored to
                       Bitcoin. Re-anchoring runs on the next batch.
                     </p>
                   )}

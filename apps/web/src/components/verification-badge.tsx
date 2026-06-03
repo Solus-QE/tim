@@ -10,7 +10,7 @@ type Props = {
 
 /**
  * Trust signal that fronts every trader profile. Either we can prove the
- * chain is intact or we can't — no middle ground.
+ * chain is intact or we can't, no middle ground.
  */
 export function VerificationBadge({ isValid, chainLength, rootHash, verifyHref }: Props) {
   if (!isValid) {

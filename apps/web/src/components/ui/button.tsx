@@ -8,9 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Solid-ink workhorse — near-black on paper (cream on black in dark).
+        // Solid-ink workhorse, near-black on paper (cream on black in dark).
         primary: 'bg-ink text-canvas hover:bg-ink/85',
-        // No more gradient CTA — collapses to the solid-ink workhorse.
+        // No more gradient CTA, collapses to the solid-ink workhorse.
         gradient: 'bg-ink text-canvas hover:bg-ink/85',
         // The single accent, as a fill (navy).
         accent: 'bg-brand text-brand-fg hover:bg-brand/90',

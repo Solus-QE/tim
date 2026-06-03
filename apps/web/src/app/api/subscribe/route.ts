@@ -22,7 +22,7 @@ const Body = z.object({
     .optional(),
 });
 
-// 5 subscribes / minute / IP — much more than a real signer needs.
+// 5 subscribes / minute / IP, much more than a real signer needs.
 const RL = { limit: 5, windowMs: 60_000 } as const;
 
 export async function POST(req: Request) {

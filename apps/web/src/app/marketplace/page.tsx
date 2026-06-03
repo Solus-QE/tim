@@ -12,7 +12,7 @@ import {
 } from '@/lib/traders';
 
 export const metadata: Metadata = {
-  title: 'Marketplace — Verified algorithmic traders',
+  title: 'Marketplace: verified algorithmic traders',
   description:
     'Browse cryptographically verified algorithmic trading track records on Sisul. All trades hash-chained and tamper-evident.',
 };
@@ -95,7 +95,7 @@ export default async function MarketplacePage({
               )}
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-muted">
-              Every track record below is verified — you can re-derive the chain
+              Every track record below is verified. You can re-derive the chain
               yourself and check it. The traders listed now are seeded demos while
               real applicants onboard, and each one is marked as a demo.
             </p>
@@ -103,7 +103,7 @@ export default async function MarketplacePage({
         </header>
 
         <section className="container-wide py-10">
-          {/* Filter bar — GET form so the URL drives state, no client JS. */}
+          {/* Filter bar, GET form so the URL drives state, no client JS. */}
           <form
             method="get"
             action="/marketplace"

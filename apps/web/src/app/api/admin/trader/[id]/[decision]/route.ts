@@ -42,7 +42,7 @@ export async function POST(
 
   try {
     // Atomically: flip the trader status, write the audit row. If either
-    // half fails, neither commits — the audit log can never be out of sync
+    // half fails, neither commits, the audit log can never be out of sync
     // with the actual status change.
     await prisma.$transaction([
       prisma.traderProfile.update({
@@ -63,7 +63,7 @@ export async function POST(
         },
       }),
     ]);
-    // Keep the console line too — Axiom / Sentry pick it up immediately,
+    // Keep the console line too, Axiom / Sentry pick it up immediately,
     // while the DB row is the durable record we'd hand a regulator.
     console.info('admin_decision', {
       adminUserId: session.user.id,

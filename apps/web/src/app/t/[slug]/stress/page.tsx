@@ -59,7 +59,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   return {
-    title: `Stress test — ${slug}`,
+    title: `Stress test: ${slug}`,
     description:
       'Single-path behavioral stress test of a verified trader\'s strategy across market regimes.',
     robots: { index: false },
@@ -207,13 +207,13 @@ export default async function StressPage({
               The verified track record answers <em>what did happen</em>. This page
               answers <em>what would happen</em>: a behavioral policy derived from
               this trader&apos;s chain, played day-by-day against market regimes
-              they haven&apos;t traded through. One deterministic path per regime
-              — no Monte Carlo, no distribution, no fan chart. Single causal
+              they haven&apos;t traded through. One deterministic path per regime,
+              with no Monte Carlo, no distribution, and no fan chart. A single causal
               story you can audit.
             </p>
             <p className="mt-3 text-xs text-ink-subtle italic max-w-2xl leading-relaxed">
               Edge degrades in regimes the strategy didn&apos;t train on, slippage
-              widens with vol, and the policy sits out under drawdown — the
+              widens with vol, and the policy sits out under drawdown. These are the
               standard failures of real trading reflected back at simulation
               speed. Behavioral simulation, not investment advice.
             </p>
@@ -275,7 +275,7 @@ export default async function StressPage({
           </section>
         )}
 
-        {/* Custom regime builder — define and run your own synthetic scenario. */}
+        {/* Custom regime builder, define and run your own synthetic scenario. */}
         {!regimesError && (
           <section className="border-b border-line bg-canvas-card/40">
             <div className="container-wide py-8">
@@ -297,7 +297,7 @@ export default async function StressPage({
                   <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
                     Set an annualized drift and volatility, a horizon, and any
                     single-day shocks. The same behavioral policy is replayed
-                    against the path you describe — built on the fly, never stored.
+                    against the path you describe, built on the fly, never stored.
                   </p>
                   {isCustom && (
                     <Link
@@ -448,7 +448,7 @@ export default async function StressPage({
                     </h2>
                     <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
                       Composed deterministically from the policy decisions. The
-                      same input always yields the same paragraph — no LLM,
+                      same input always yields the same paragraph, with no LLM,
                       cached forever.
                     </p>
                   </div>
@@ -488,7 +488,7 @@ export default async function StressPage({
               </div>
             </section>
 
-            {/* Adversarial resilience — opt-in (?resilience=1), curated regimes only. */}
+            {/* Adversarial resilience, opt-in (?resilience=1), curated regimes only. */}
             {!isCustom && activeRegime && (
               <section className="border-b border-line">
                 <div className="container-wide py-12">
@@ -499,7 +499,7 @@ export default async function StressPage({
                       </h2>
                       <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
                         How much of the edge survives a competitor who knows the
-                        playbook and fades the policy&apos;s fills — hardest on
+                        playbook and fades the policy&apos;s fills, hardest on
                         forced stop exits. A resilience disclosure, not a verdict
                         on the trader.
                       </p>
@@ -541,7 +541,7 @@ export default async function StressPage({
               </section>
             )}
 
-            {/* Investor-allocation overlay — the simulated path scaled to the
+            {/* Investor-allocation overlay, the simulated path scaled to the
                 viewer's own dollars. Pure linear scaling of the policy curve. */}
             <section className="border-b border-line">
               <div className="container-wide py-12">
@@ -568,7 +568,7 @@ export default async function StressPage({
               </div>
             </section>
 
-            {/* Investor Persona Lens — multi-archetype reading of the result */}
+            {/* Investor Persona Lens, multi-archetype reading of the result */}
             {runResult.personas && runResult.personas.verdicts.length > 0 && (
               <section className="border-b border-line">
                 <div className="container-wide py-12">
@@ -580,11 +580,11 @@ export default async function StressPage({
                       <p className="mt-2 text-sm text-ink-subtle leading-relaxed">
                         The same result, read through four investor archetypes.
                         Each weights drawdown, return, recovery, and survival
-                        differently. The spread itself is the signal — when the
+                        differently. The spread itself is the signal. When the
                         panel disagrees, your own tolerance is the tiebreaker.
                       </p>
                       <p className="mt-3 text-xs text-ink-subtle italic leading-relaxed">
-                        Deterministic verdicts. Not allocation advice — a
+                        Deterministic verdicts. Not allocation advice, just a
                         disclosure of how different profiles would read these
                         numbers.
                       </p>
@@ -614,7 +614,7 @@ export default async function StressPage({
               </section>
             )}
 
-            {/* Policy thresholds — for the curious */}
+            {/* Policy thresholds, for the curious */}
             <section className="border-b border-line">
               <div className="container-wide py-12">
                 <div className="grid gap-12 md:grid-cols-12">

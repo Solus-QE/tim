@@ -11,7 +11,7 @@ import { isLikelyCuid } from '@/lib/route-guards';
  *
  * Nudges an allocation intent from `interest` to `loi_requested` once a Letter
  * of Intent row already exists for it. This used to happen as a side effect of
- * rendering GET /loi/[id] — a state-changing write inside a page render, which
+ * rendering GET /loi/[id], a state-changing write inside a page render, which
  * gets none of the request guards and could be triggered by a prefetch, an
  * <img>, or a forced navigation. It now lives behind this explicit,
  * same-origin + rate-limited + session-guarded POST, invoked by the LOI page
@@ -19,7 +19,7 @@ import { isLikelyCuid } from '@/lib/route-guards';
  *
  * Ownership is enforced the same way the sign route (PATCH /api/intent/loi)
  * does it: resolve the intent through the LOI, and refuse if the intent's
- * investor isn't the session user. Idempotent — a no-op once the intent has
+ * investor isn't the session user. Idempotent, a no-op once the intent has
  * already moved past `interest`.
  *
  * Like the sibling intent routes, this writes no admin_audit row: it's a

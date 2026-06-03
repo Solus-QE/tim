@@ -58,7 +58,7 @@ export default function RegulatoryPage() {
             </ol>
             <p>
               Until both are in place, every part of the platform that involves actual money
-              movement is disabled, and the legal structure here is the limiting factor — not
+              movement is disabled, and the legal structure here is the limiting factor, not
               the engineering.
             </p>
           </section>
@@ -70,7 +70,7 @@ export default function RegulatoryPage() {
               <li>The performance shown on demo profiles is synthetic and clearly marked.</li>
               <li>No statement on this site should be construed as personalized investment advice.</li>
               <li>
-                Past performance — even fully verified past performance — does not guarantee
+                Past performance, even fully verified past performance, does not guarantee
                 future results. Investments involve substantial risk of loss including possible
                 loss of principal.
               </li>

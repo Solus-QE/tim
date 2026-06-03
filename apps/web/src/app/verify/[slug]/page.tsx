@@ -274,12 +274,12 @@ function AnchorStatusLabel({
     return (
       <span className="text-success font-medium">
         Confirmed in Bitcoin block{' '}
-        {anchor.bitcoin_height != null ? anchor.bitcoin_height.toLocaleString() : '—'}
+        {anchor.bitcoin_height != null ? anchor.bitcoin_height.toLocaleString() : '-'}
       </span>
     );
   }
   if (status === 'stub') {
-    return <span className="text-ink-subtle">Local dev anchor — not anchored to Bitcoin</span>;
+    return <span className="text-ink-subtle">Local dev anchor, not anchored to Bitcoin</span>;
   }
   return <span className="text-warn">Pending Bitcoin confirmation</span>;
 }

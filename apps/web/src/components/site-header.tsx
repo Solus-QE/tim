@@ -59,7 +59,7 @@ export async function SiteHeader() {
         </div>
       </div>
 
-      {/* Newspaper-style status rule — regulatory note left, live counts right. */}
+      {/* Newspaper-style status rule, regulatory note left, live counts right. */}
       <div className="border-t border-line bg-canvas-alt">
         <div className="container-wide flex h-8 items-center gap-x-3 overflow-hidden whitespace-nowrap text-[11px] text-ink-subtle">
           <span className="flex items-center gap-1.5 font-medium uppercase tracking-[0.1em] text-ink-muted">
@@ -94,7 +94,7 @@ function Tick({ label, value }: { label: string; value: number | undefined }) {
     <span className="hidden items-baseline gap-1.5 sm:inline-flex">
       <span className="uppercase tracking-[0.08em]">{label}</span>
       <span className="nums font-semibold text-ink-muted">
-        {value === undefined ? '—' : value.toLocaleString()}
+        {value === undefined ? '-' : value.toLocaleString()}
       </span>
     </span>
   );

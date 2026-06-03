@@ -12,7 +12,7 @@ export function PaperSimBanner() {
           Paper
         </span>
         <span className="text-ink-muted">
-          Paper simulation — no real money moves. Orders fill against a simulated
+          Paper simulation, no real money moves. Orders fill against a simulated
           market; mirrored allocations illustrate the post-license mechanic only.
         </span>
       </div>

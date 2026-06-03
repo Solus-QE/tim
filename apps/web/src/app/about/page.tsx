@@ -24,7 +24,7 @@ export default function AboutPage() {
             Sisul connects algorithmic traders with accredited investors through
             separately managed accounts under an RIA umbrella. There&apos;s no shortage
             of profitable traders, and no shortage of capital looking for returns. What
-            the US is missing is a safe, legal rail between the two — so individual
+            the US is missing is a safe, legal rail between the two, so individual
             quants end up launching funds they can&apos;t afford, grinding prop-firm
             challenges, or posting screenshots on Twitter. We think that&apos;s a
             problem of verification and structure, not a fact of life.
@@ -74,7 +74,7 @@ export default function AboutPage() {
               </Principle>
               <Principle term="Pre-license, no money moves.">
                 We are not an RIA yet. Until that&apos;s solved, every &quot;allocate&quot;
-                button is a non-binding signal — and the regulatory page says so in plain
+                button is a non-binding signal, and the regulatory page says so in plain
                 language.
               </Principle>
             </dl>
@@ -93,7 +93,7 @@ export default function AboutPage() {
               <p>
                 Alongside the software: RIA partnership conversations and the Series 65
                 path. Both are required before any real money moves, and both are slower
-                than shipping code — which is exactly why they&apos;re the gate.
+                than shipping code, which is exactly why they&apos;re the gate.
               </p>
               <p>
                 The roadmap that drives the work lives in{' '}

@@ -123,7 +123,7 @@ export default async function AdminSubscriptionsPage({
                       <tr key={s.id} className="border-t border-ink/5">
                         <td className="p-3 nums text-xs">{s.email}</td>
                         <td className="p-3 text-ink-muted">{s.persona}</td>
-                        <td className="p-3 text-ink-subtle text-xs">{s.source ?? '—'}</td>
+                        <td className="p-3 text-ink-subtle text-xs">{s.source ?? '-'}</td>
                         <td className="p-3 text-right nums text-xs text-ink-subtle">
                           {s.createdAt.toISOString().slice(0, 10)}
                         </td>

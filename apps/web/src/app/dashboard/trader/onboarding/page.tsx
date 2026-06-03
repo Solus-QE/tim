@@ -29,7 +29,7 @@ export default async function TraderOnboardingPage() {
           </h1>
           <p className="mt-3 text-ink-muted leading-relaxed">
             We&apos;ll pull your executions directly from Alpaca, hash and chain them, and
-            create a public, verifiable profile. Broker-sourced only — user-pasted trade
+            create a public, verifiable profile. Broker-sourced only. User-pasted trade
             lists would defeat the whole verification thesis. New profiles publish in{' '}
             <em>pending_verification</em> status; an admin approves before you appear in
             the marketplace.

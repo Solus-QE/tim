@@ -1,6 +1,6 @@
 /**
  * Pure derivation of a paper account's positions / cash / equity from its fill
- * ledger. PAPER SIMULATION — display only. The authoritative ledger (Decimal)
+ * ledger. PAPER SIMULATION, display only. The authoritative ledger (Decimal)
  * lives in the DB and is computed by the engine; this derives a view for the
  * dashboards. Realized PnL is read from the stored per-fill value; positions
  * and unrealized PnL are derived FIFO and marked at each symbol's last fill
@@ -112,7 +112,7 @@ export type PaperEquityPoint = {
 };
 
 /**
- * Replay the ledger fill-by-fill and snapshot account equity after each fill —
+ * Replay the ledger fill-by-fill and snapshot account equity after each fill,
  * the time series behind the equity chart. Open positions are marked at the
  * last fill price seen for each symbol (the only "current price" a self-contained
  * paper sim has), so equity steps at fill times and is flat between them.

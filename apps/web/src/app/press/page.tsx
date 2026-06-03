@@ -23,7 +23,7 @@ export default async function PressPage() {
           </h1>
           <p className="mt-6 text-ink-muted leading-relaxed text-lg max-w-2xl">
             The short version of what Sisul is, what it isn&apos;t, and the few numbers we
-            have today. We&apos;d rather be accurate than impressive — if anything here
+            have today. We&apos;d rather be accurate than impressive. If anything here
             is wrong or out of date, please tell us.
           </p>
 
@@ -40,7 +40,7 @@ export default async function PressPage() {
                 Sisul is a pre-launch marketplace connecting profitable algorithmic
                 traders with accredited US investors. Trades are chain-verified (SHA-256,
                 anchored to Bitcoin via OpenTimestamps) and run in separately managed
-                accounts under an RIA umbrella, with performance fees only — no
+                accounts under an RIA umbrella, with performance fees only. No
                 management fee, no lock-up, no 2-and-20. The structure is SMA plus
                 sub-advisor, not a pooled fund.
               </p>
@@ -90,21 +90,21 @@ export default async function PressPage() {
             <Row label="Comparable companies">
               <ul className="space-y-2">
                 <li>
-                  <strong className="text-ink">Darwinex</strong> (UK/EU) — closest in
+                  <strong className="text-ink">Darwinex</strong> (UK/EU): closest in
                   product shape; $432M+ allocated. Can&apos;t legally serve US investors.
                 </li>
                 <li>
-                  <strong className="text-ink">Interactive Advisors</strong> (US) — closest
+                  <strong className="text-ink">Interactive Advisors</strong> (US): closest
                   US analogue. SEC RIA since 2008, ~68 curated portfolios. Every portfolio
                   manager has to be their own RIA, which excludes individual algo traders
                   by design.
                 </li>
                 <li>
-                  <strong className="text-ink">Collective2</strong> (US) — a signals
+                  <strong className="text-ink">Collective2</strong> (US): a signals
                   newsletter on a flat subscription, not capital allocation.
                 </li>
                 <li>
-                  <strong className="text-ink">Numerai</strong> — closer to a hedge fund
+                  <strong className="text-ink">Numerai</strong>: closer to a hedge fund
                   consuming data-scientist signals than a marketplace of independent
                   traders.
                 </li>
@@ -125,9 +125,9 @@ export default async function PressPage() {
               <p>
                 There&apos;s no polished brand kit yet. The look is editorial-finance:
                 body and UI in Inter, headlines in Newsreader (a serif), numeric data in
-                JetBrains Mono — hairline rules and sharp corners, no gradients. The
+                JetBrains Mono. Hairline rules and sharp corners, no gradients. The
                 wordmark is set in the headline serif; there&apos;s no logo mark on
-                purpose — the chain and hash motifs across the product do that work.
+                purpose. The chain and hash motifs across the product do that work.
               </p>
             </Row>
           </dl>

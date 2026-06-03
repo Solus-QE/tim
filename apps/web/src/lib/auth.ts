@@ -4,7 +4,7 @@
  * Goals:
  * - Real session semantics: HTTP-only signed cookies, server-side session
  *   records, and immediate logout revocation.
- * - No external service dependency (Clerk, Auth0) — pre-license we just need
+ * - No external service dependency (Clerk, Auth0), pre-license we just need
  *   to know who's signed in so we can save their profile + intents.
  * - Clean abstraction: every page asks for `getSession()`, never touches
  *   cookie internals. Swapping to Clerk later is replacing this file only.
@@ -23,7 +23,7 @@ import type { Prisma, User, UserRole } from '@tim/db';
 // In production we use the `__Host-` prefix. Browsers enforce extra rules for
 // `__Host-`-prefixed cookies: must be `Secure`, must use `Path=/`, and must
 // have no `Domain` attribute. That makes them un-overwritable by a sibling
-// subdomain or a downgraded-protocol page — closing a class of cookie-fixation
+// subdomain or a downgraded-protocol page, closing a class of cookie-fixation
 // attacks at the browser layer.
 //
 // We keep the unprefixed name in dev / preview so http://localhost works

@@ -10,7 +10,7 @@ import { sortTradesForChain } from '@/lib/trade-ordering';
 /**
  * Trader onboarding.
  *
- * The trade list is fetched server-side from Alpaca using (accountId, days) —
+ * The trade list is fetched server-side from Alpaca using (accountId, days),
  * the client never gets to supply trades. This is the verification thesis:
  * "we hashed exactly what the broker reported." A direct API caller (curl)
  * cannot fabricate executions because the server doesn't trust any
@@ -45,7 +45,7 @@ const Body = z.object({
     .max(60)
     .regex(SLUG_RE, 'Use lowercase letters, numbers, and single internal hyphens.'),
   performanceFeeShare: z.number().min(0.05).max(0.5),
-  // Alpaca fetch parameters — these drive the server-side re-fetch.
+  // Alpaca fetch parameters, these drive the server-side re-fetch.
   alpacaAccountId: z
     .string()
     .max(64)
@@ -143,7 +143,7 @@ export async function POST(req: Request) {
 
   // Drift check: the server's fresh fetch should match the user's preview.
   // If a new trade settled between preview and submit, refuse rather than
-  // silently include it — the user reviewed and approved a specific snapshot.
+  // silently include it, the user reviewed and approved a specific snapshot.
   const firstExecId = trades[0]!.alpaca_exec_id;
   const lastExecId = trades[trades.length - 1]!.alpaca_exec_id;
   const driftDetected =

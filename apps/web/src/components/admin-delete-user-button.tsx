@@ -8,14 +8,14 @@ import { Input } from './ui/input';
 type Props = {
   userId: string;
   email: string;
-  /** "trader" or "investor" — controls the post-delete redirect destination. */
+  /** "trader" or "investor", controls the post-delete redirect destination. */
   reason: 'trader' | 'investor';
 };
 
 /**
  * Two-step destructive confirmation before calling the DELETE API.
  *
- * The user must type the target email exactly. This isn't crypto — it's a
+ * The user must type the target email exactly. This isn't crypto, it's a
  * speed bump that prevents an admin from misclicking a delete on the
  * wrong row. The server enforces the real safety guards (self-delete,
  * ADMIN_EMAIL, last-admin).
@@ -80,7 +80,7 @@ export function AdminDeleteUserButton({ userId, email, reason }: Props) {
       <p className="text-xs text-ink-muted mt-1 leading-relaxed">
         Type the user&apos;s email to confirm. This deletes their profile, every trade
         they recorded, every allocation intent involving them, and every watchlist
-        item — irreversible. The admin audit log row is preserved.
+        item, irreversible. The admin audit log row is preserved.
       </p>
       <p className="mt-3 text-xs text-ink-subtle">
         Email: <span className="nums text-ink">{email}</span>

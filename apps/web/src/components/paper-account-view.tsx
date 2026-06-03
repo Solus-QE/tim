@@ -149,7 +149,7 @@ export function PaperFillsTable({
                         : 'text-ink-subtle')
                   }
                 >
-                  {f.realizedPnlUsd === 0 ? '—' : fmtUsd(f.realizedPnlUsd, 2)}
+                  {f.realizedPnlUsd === 0 ? '-' : fmtUsd(f.realizedPnlUsd, 2)}
                 </td>
               </tr>
             ))}

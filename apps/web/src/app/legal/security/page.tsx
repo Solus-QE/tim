@@ -35,7 +35,7 @@ export default function SecurityPage() {
             <p>
               The chain is anchored to the Bitcoin blockchain via OpenTimestamps. Once
               a batch confirms, the root commitment is provably from before that
-              timestamp — independent of whether we&apos;re still around.
+              timestamp, independent of whether we&apos;re still around.
             </p>
           </Section>
 
@@ -59,7 +59,7 @@ export default function SecurityPage() {
               each other only over HTTPS. Mutating engine endpoints require a shared
               secret carried in an{' '}
               <code className="font-mono text-ink/80">Authorization</code> header and
-              compared in constant time. Verification reads are public — that&apos;s the
+              compared in constant time. Verification reads are public, which is the
               whole point of independent verification.
             </p>
           </Section>
@@ -89,7 +89,7 @@ export default function SecurityPage() {
               salted password hashes; encrypted TOTP secrets if enabled; display name
               for investor profiles; bio, strategy text, and verified trades for
               traders; non-binding allocation intents and self-attested LOI records.
-              Nothing financial — no SSNs, no bank info, no signed agreements with
+              Nothing financial: no SSNs, no bank info, no signed agreements with
               binding force.
             </p>
             <p>

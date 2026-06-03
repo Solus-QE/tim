@@ -10,7 +10,7 @@
  * `Referer` as fallback) whose host matches our own host.
  *
  * Trust model: this protects against forged requests *from a browser
- * session*. It does NOT replace auth — every state-changing route still
+ * session*. It does NOT replace auth, every state-changing route still
  * calls `requireSession()` / `requireAdmin()` separately.
  */
 
@@ -47,7 +47,7 @@ export function isSameOrigin(req: Request): boolean {
     }
   }
 
-  // No Origin and no Referer on a state-changing request — refuse.
+  // No Origin and no Referer on a state-changing request, refuse.
   // Server-to-server callers should hit dedicated, secret-gated endpoints
   // (engine ENGINE_SHARED_SECRET), not these.
   return false;

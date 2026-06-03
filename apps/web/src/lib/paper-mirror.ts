@@ -3,7 +3,7 @@
  * mirror account, used when an investor opens a paper mirror mid-stream.
  *
  * Why this exists: the paper sim's thesis (and the historical `/mirror` replay)
- * is that an investor mirror is *exactly proportional* to the desk — the
+ * is that an investor mirror is *exactly proportional* to the desk, the
  * investor's ledger equals the desk's ledger times their ratio, from inception.
  * The engine's `compute_order` (apps/engine/engine/paper/sim.py) relies on that
  * invariant: it scales each new order's qty by the ratio and books the mirror's

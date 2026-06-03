@@ -8,7 +8,7 @@ import { Input } from './ui/input';
 /**
  * Trader onboarding.
  *
- * Trade history comes from Alpaca only — the verification thesis of the
+ * Trade history comes from Alpaca only, the verification thesis of the
  * platform is "we read your real broker history, hash it, and pin it." A
  * user-pasted CSV would let anyone fabricate a track record and get a
  * cryptographically valid (but factually meaningless) marketplace listing.
@@ -207,7 +207,7 @@ export function TraderOnboardingForm({ defaultEmail }: { defaultEmail: string })
         </Field>
         <Field
           label="Performance fee"
-          hint="Your share of profits you generate for investors. Typical: 15–25%."
+          hint="Your share of profits you generate for investors. Typical: 15 to 25%."
         >
           <div className="flex items-center gap-3">
             <input

@@ -11,7 +11,7 @@ const Body = z.object({
     .min(1)
     .max(80)
     .regex(/^[a-z0-9-]+$/, 'Invalid trader slug'),
-  // Whole dollars only — the Prisma column is Decimal(20,2) so fractional
+  // Whole dollars only, the Prisma column is Decimal(20,2) so fractional
   // input would silently truncate. The UI sends in 5K steps; this stops
   // direct-API callers from supplying 50000.7777.
   amountUsd: z.number().int().min(10_000).max(100_000_000),

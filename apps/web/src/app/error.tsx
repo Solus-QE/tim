@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
  * Root error boundary. Next.js renders this when a server or client error
  * escapes a page. We log to console (which Sentry will pick up in prod
  * once wired) and show a calm fallback. Importantly we DO NOT show the
- * error message — leaking stack traces or DB errors to the user is the
+ * error message, leaking stack traces or DB errors to the user is the
  * default behavior we're overriding here.
  */
 export default function GlobalError({

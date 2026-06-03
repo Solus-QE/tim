@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 /**
  * The "seeded demo profile" banner shown on any surface that renders a
- * demo-seeded trader (`isDemoSeed === true`). Kept deliberately visible — a
+ * demo-seeded trader (`isDemoSeed === true`). Kept deliberately visible, a
  * visitor landing directly on a demo trader's URL must still see that the
  * performance is synthetic.
  */
@@ -14,8 +14,8 @@ export function DemoSeedBanner() {
           <span className="border border-warn/40 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warn">
             Demo
           </span>
-          Seeded demo profile. Trades are synthetic; the hash chain — and your
-          ability to re-derive it — are real.
+          Seeded demo profile. Trades are synthetic; the hash chain, and your
+          ability to re-derive it, are real.
         </span>
         <Link
           href="/how-it-works"

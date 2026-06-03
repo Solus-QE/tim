@@ -228,7 +228,7 @@ export default async function PaperDashboardPage() {
                 </div>
               ) : (
                 <p className="text-sm text-ink-muted">
-                  No fills yet — place an order above to open your desk.
+                  No fills yet. Place an order above to open your desk.
                 </p>
               )}
             </div>

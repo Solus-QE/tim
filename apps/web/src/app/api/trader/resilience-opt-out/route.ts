@@ -2,7 +2,7 @@
  * Trader self-service toggle for adversarial resilience testing.
  *
  * When opted out, the `/stress/resilience` surface is suppressed for this
- * trader — the web hides it and the engine refuses it (403). Trader-only:
+ * trader, the web hides it and the engine refuses it (403). Trader-only:
  * keyed to the signed-in user's own trader profile, never another's.
  */
 
@@ -17,7 +17,7 @@ const Body = z.object({ optOut: z.boolean() });
 
 const RL = { limit: 30, windowMs: 60_000 } as const;
 
-/** POST { optOut: boolean } — set the caller's own adversarial-testing opt-out. */
+/** POST { optOut: boolean }, set the caller's own adversarial-testing opt-out. */
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return originRejectedResponse();
 

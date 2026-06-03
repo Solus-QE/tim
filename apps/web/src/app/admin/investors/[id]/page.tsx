@@ -109,7 +109,7 @@ export default async function AdminInvestorDetailPage({
             <Stat label="Active intents" value={activeIntents.length.toLocaleString()} />
             <Stat
               label="Total interest"
-              value={totalInterest > 0 ? fmtUsd(totalInterest) : '—'}
+              value={totalInterest > 0 ? fmtUsd(totalInterest) : '-'}
             />
           </div>
         </section>
@@ -170,7 +170,7 @@ export default async function AdminInvestorDetailPage({
                               <span className="text-ink-muted">Pending</span>
                             )
                           ) : (
-                            <span className="text-ink-subtle">—</span>
+                            <span className="text-ink-subtle">-</span>
                           )}
                         </td>
                         <td className="p-3 text-ink-subtle nums text-xs">

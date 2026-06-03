@@ -20,7 +20,7 @@ const MAX_SHOCK_ROWS = 6;
 
 // Quick-fill presets. Percentages are annualized drift / vol; shocks are
 // single-day percentage moves. These exist so the builder is usable in one
-// click — and so the demo lands a meaningful curve without fiddling.
+// click, and so the demo lands a meaningful curve without fiddling.
 const PRESETS: {
   label: string;
   muPct: number;
@@ -160,7 +160,7 @@ export function CustomRegimeBuilder({
         </div>
         {shocks.length === 0 ? (
           <p className="text-xs text-ink-subtle italic">
-            None. Add a shock to drop (or spike) the market on a specific day — a
+            None. Add a shock to drop (or spike) the market on a specific day, a
             gap-down, a flash crash, a relief rally.
           </p>
         ) : (
@@ -206,7 +206,7 @@ export function CustomRegimeBuilder({
           {isPending ? 'Running…' : 'Run custom regime'}
         </Button>
         <span className="text-xs text-ink-subtle">
-          Deterministic and ephemeral — nothing is stored.
+          Deterministic and ephemeral, nothing is stored.
         </span>
       </div>
     </form>

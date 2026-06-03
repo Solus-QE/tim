@@ -23,14 +23,14 @@ const ENGINE_SECRET = resolveEngineSecret();
 
 // Per-call timeout budgets. Without these a hung engine (slow broker call,
 // runaway query) hangs the web request and ties up a Vercel function slot.
-// Budgets are generous — typical hot paths are sub-100ms.
+// Budgets are generous, typical hot paths are sub-100ms.
 const TIMEOUTS_MS = {
   verify: 5_000,
   mirror: 5_000,
   build: 15_000, // includes a network OTS call when anchoring is enabled
   stressRun: 10_000, // first cold run derives DNA + simulator pass
   stressCompare: 20_000, // up to N cold sims in one pass (DNA derived once)
-  stressCustom: 10_000, // always a cold sim — custom regimes are never cached
+  stressCustom: 10_000, // always a cold sim, custom regimes are never cached
   stressResilience: 15_000, // two sims (baseline + adversarial) per call
   stressMisc: 5_000,
   alpacaImport: 20_000, // Alpaca activities pagination
@@ -64,7 +64,7 @@ async function engineErrorFrom(res: Response, label: string): Promise<EngineHttp
  * fetch() wrapper that aborts after `timeoutMs` and surfaces a clear error.
  *
  * Important: the AbortController is keyed off this single call. Don't share
- * controllers across calls — a stale abort would silently kill an unrelated
+ * controllers across calls, a stale abort would silently kill an unrelated
  * later request.
  */
 async function fetchWithTimeout(
@@ -120,7 +120,7 @@ export type EngineVerifyResponse = {
 
 /**
  * Re-derives a trader's chain through the engine and returns the result.
- * Throws on non-2xx — the caller decides what to show.
+ * Throws on non-2xx, the caller decides what to show.
  */
 export async function verifyTrader(slug: string): Promise<EngineVerifyResponse> {
   const res = await fetchWithTimeout(`${ENGINE_URL}/verify/${encodeURIComponent(slug)}`, {
@@ -171,7 +171,7 @@ export type MirrorReplayResponse = {
   }>;
 };
 
-/** Replay a trader's history into an investor's allocation. Public — it's a
+/** Replay a trader's history into an investor's allocation. Public, it's a
  *  read-only what-if simulation, not a money-moving action. */
 export async function getMirrorReplay(
   slug: string,
@@ -228,7 +228,7 @@ export type ChainBuildResponse = {
 
 /**
  * Compute the hash chain + metrics + anchor for a list of trades.
- * Stateless — caller persists. Requires the engine shared secret.
+ * Stateless, caller persists. Requires the engine shared secret.
  */
 export async function buildChain(trades: ChainInputTrade[]): Promise<ChainBuildResponse> {
   const res = await fetchWithTimeout(`${ENGINE_URL}/chain/build`, {
@@ -335,7 +335,7 @@ export type StressRunResponse = {
   trader_actual_total_return: number;
   narrative: string;
   generated_at: string;
-  /** Investor Persona Lens — multi-archetype verdict on this run. */
+  /** Investor Persona Lens, multi-archetype verdict on this run. */
   personas: PersonaPanel;
 };
 
@@ -385,7 +385,7 @@ export async function runStress(opts: {
 // ----- Stress Lab: custom (user-defined) regime ----------------------------
 
 /** A user-defined synthetic regime run. Same `results` shape as `runStress`,
- *  but ephemeral on the engine — built from the supplied parameters, simulated,
+ *  but ephemeral on the engine, built from the supplied parameters, simulated,
  *  and returned without persisting (so there's no report_id / cached flag). */
 export type StressCustomResponse = {
   trader_slug: string;
@@ -405,7 +405,7 @@ export type StressCustomResponse = {
 /**
  * Run the trader's behavioral policy against a regime the viewer defines
  * (annualized drift + vol + optional one-day shocks). Deterministic and
- * ephemeral — the engine clamps the parameters into a safe range, builds the
+ * ephemeral, the engine clamps the parameters into a safe range, builds the
  * path, simulates, and returns; nothing is stored. Public, like the other
  * stress reads.
  */
@@ -577,7 +577,7 @@ export async function interviewPolicy(opts: {
  *
  * The engine decides which backend serves the request (mock by default,
  * paper when ALPACA_BACKEND=paper and API keys are configured). The web
- * never talks to Alpaca directly — the engine isolates that surface.
+ * never talks to Alpaca directly, the engine isolates that surface.
  *
  * Requires the engine shared secret, so this is server-side only.
  */
@@ -635,7 +635,7 @@ export type PaperOrderResponse = {
  * Fill a trader's PAPER order and scale it into every active investor mirror.
  *
  * PAPER ONLY: the engine refuses this on the `live` backend. The result is pure
- * compute — the caller (a BFF route) persists the returned fills. Requires the
+ * compute, the caller (a BFF route) persists the returned fills. Requires the
  * engine shared secret, so this is server-side only. Throws `EngineHttpError`
  * on a 4xx (e.g. oversell) so the route can surface the message.
  */

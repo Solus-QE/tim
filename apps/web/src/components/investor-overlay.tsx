@@ -5,7 +5,7 @@
  *
  * The simulator runs the policy on a $100K notional account. An investor who
  * mirrored this trader with an allocation of $A sees the *same* percentage
- * path scaled to $A — the mirror ratio is exactly linear (see the engine's
+ * path scaled to $A, the mirror ratio is exactly linear (see the engine's
  * mirror replay: investor PnL = trader PnL × ratio, no rounding drift). So we
  * scale the already-fetched equity curve client-side; no extra engine call,
  * and the honest framing is "this is your dollars on the same simulated path,"
@@ -13,11 +13,11 @@
  *
  * We also project the trader's high-watermark performance fee over the scaled
  * curve (display only) so the allocator sees gross vs after-fee. The fee math
- * mirrors the engine's authoritative version — see lib/performance-fee.ts.
+ * mirrors the engine's authoritative version, see lib/performance-fee.ts.
  *
  * Surfaces the numbers an allocator actually weighs: projected ending balance
  * (gross and after-fee), the performance fee, the worst dollar drawdown from
- * peak, and the lowest the account would have sat — all in their own money.
+ * peak, and the lowest the account would have sat, all in their own money.
  */
 
 import { useMemo, useState } from 'react';
@@ -154,7 +154,7 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
       </div>
 
       <p className="mt-3 text-xs text-ink-subtle italic leading-relaxed">
-        Your dollars on the same simulated {regimeName} path — a linear scaling of
+        Your dollars on the same simulated {regimeName} path, a linear scaling of
         the policy curve, not a separate simulation. Mirroring is exactly
         proportional, so the percentage path is identical at every allocation;
         only the dollar figures change. After-fee figures apply this trader&apos;s{' '}

@@ -5,7 +5,7 @@
  * latest anchor, and the OpenTimestamps proof (base64). A third party can
  * download this file and re-derive the chain locally to confirm.
  *
- * Public on purpose — independent verifiability is the product. No auth,
+ * Public on purpose, independent verifiability is the product. No auth,
  * no session, no CSRF. We do rate-limit, mostly to prevent scraping of all
  * traders from one box.
  */
@@ -97,7 +97,7 @@ export async function GET(
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      // Encourage download — the file is the verification artifact.
+      // Encourage download, the file is the verification artifact.
       'Content-Disposition': `attachment; filename="${safeFilenameFromSlug(slug)}-verification.json"`,
       'Cache-Control': 'public, max-age=30, s-maxage=30',
     },

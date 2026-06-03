@@ -32,8 +32,8 @@ export default async function LandingPage() {
             <p className="lede mt-6 max-w-xl text-xl text-ink-muted">
               Sisul connects profitable algorithmic traders with accredited US
               investors. We pull a trader&apos;s full history from their broker, hash
-              it into a tamper-evident chain, and anchor it to Bitcoin — so the edge
-              is provable before a dollar moves.
+              it into a tamper-evident chain, and anchor it to Bitcoin. The edge is
+              provable before a dollar moves.
             </p>
             <div className="mt-9 flex flex-col items-start gap-x-6 gap-y-4 sm:flex-row sm:items-center">
               <Button asChild size="lg" variant="primary">
@@ -77,7 +77,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ── How it works — broadsheet conditions ─────────────────────── */}
+      {/* ── How it works, broadsheet conditions ─────────────────────── */}
       <section className="border-b border-line">
         <div className="container-wide py-20 md:py-28">
           <div className="max-w-3xl">
@@ -87,7 +87,7 @@ export default async function LandingPage() {
             </h2>
             <p className="lede mt-5 max-w-2xl text-lg text-ink-muted">
               Every US platform has one or two of these. You need all four for an
-              individual algo trader to manage outside money — safely, legally, and
+              individual algo trader to manage outside money safely, legally, and
               with a record anyone can check.
             </p>
           </div>
@@ -99,7 +99,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ── The opening — $432M figure ───────────────────────────────── */}
+      {/* ── The opening, $432M figure ───────────────────────────────── */}
       <section className="border-b border-line bg-canvas-alt">
         <div className="container-wide grid gap-x-12 gap-y-8 py-20 md:grid-cols-[0.9fr_1.1fr] md:items-center md:py-28">
           <div>
@@ -111,7 +111,7 @@ export default async function LandingPage() {
           <div className="max-w-xl">
             <p className="lede text-xl text-ink md:text-2xl">
               routed to individual traders in Europe through Darwinex&apos;s regulated
-              marketplace. The model works — it just can&apos;t legally take US money,
+              marketplace. The model works. It just can&apos;t legally take US money,
               and nobody has built the US version.
             </p>
             <p className="mt-5 leading-relaxed text-ink-muted">
@@ -142,13 +142,13 @@ export default async function LandingPage() {
             </div>
             <p className="mt-6 text-xs leading-relaxed text-ink-subtle">
               The $432M is Darwinex&apos;s number, not ours. Sisul has allocated
-              nothing — no real money moves here pre-license.
+              nothing. No real money moves here pre-license.
             </p>
           </div>
         </div>
       </section>
 
-      {/* ── Featured traders — league table ──────────────────────────── */}
+      {/* ── Featured traders, league table ──────────────────────────── */}
       {featured.length > 0 && (
         <section className="border-b border-line">
           <div className="container-wide py-20 md:py-28">
@@ -159,7 +159,7 @@ export default async function LandingPage() {
                   Ranked by risk-adjusted return.
                 </h2>
                 <p className="lede mt-4 text-lg text-ink-muted">
-                  Seeded demos while real traders onboard — but the chain is real, and
+                  Seeded demos while real traders onboard, but the chain is real and
                   you can verify it yourself.
                 </p>
               </div>
@@ -190,7 +190,7 @@ export default async function LandingPage() {
         </section>
       )}
 
-      {/* ── Get started — two sides ──────────────────────────────────── */}
+      {/* ── Get started, two sides ──────────────────────────────────── */}
       <section className="border-b border-line">
         <div className="container-wide py-20 md:py-28">
           <p className="kicker">Get started</p>
@@ -202,7 +202,7 @@ export default async function LandingPage() {
               className="md:pr-12"
               tag="For traders"
               title="Get your real track record verified."
-              body="Prove your edge now. Once Sisul is licensed, we handle the legal, compliance, and investor side — you just keep trading."
+              body="Prove your edge now. Once Sisul is licensed, we handle the legal, compliance, and investor side. You just keep trading."
               fee="At launch you keep 20% of the profits. Today it's free; verification costs nothing."
               cta="Join trader waitlist"
               persona="trader"
@@ -247,11 +247,11 @@ export default async function LandingPage() {
             />
             <FAQ
               q="What's the fee structure?"
-              a="Performance fees only. A trader earns a percentage of the profit they make for you (usually 15–25%), and Sisul takes a cut of that. There are no management fees and no fees on losses. It's high-watermark, so you never pay twice for the same gain."
+              a="Performance fees only. A trader earns a percentage of the profit they make for you (usually 15 to 25%), and Sisul takes a cut of that. There are no management fees and no fees on losses. It's high-watermark, so you never pay twice for the same gain."
             />
             <FAQ
               q="Do I need to be an accredited investor?"
-              a="Yes. SEC rules require it for the size and risk profile this platform targets — generally $1M+ net worth (excluding your home) or $200K+ income for two years. We verify status through Parallel Markets."
+              a="Yes. SEC rules require it for the size and risk profile this platform targets. Generally that means $1M+ net worth (excluding your home) or $200K+ income for two years. We verify status through Parallel Markets."
             />
             <FAQ
               q="Is Sisul a registered investment adviser?"
@@ -265,7 +265,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ── Closing — inverted band ──────────────────────────────────── */}
+      {/* ── Closing, inverted band ──────────────────────────────────── */}
       <section className="dark border-t border-line bg-canvas text-ink">
         <div className="container-wide grid items-end gap-12 py-20 md:grid-cols-12 md:py-28">
           <div className="md:col-span-7">
@@ -299,7 +299,7 @@ const CONDITIONS = [
   {
     n: '02',
     title: 'Your money stays in your account',
-    body: 'Allocations live in your own brokerage account — no pooled fund, no lock-up. Sisul only ever gets permission to place trades, never custody. Pre-license, nothing is allocated yet.',
+    body: 'Allocations live in your own brokerage account. No pooled fund, no lock-up. Sisul only ever gets permission to place trades, never custody. Pre-license, nothing is allocated yet.',
   },
   {
     n: '03',
@@ -324,7 +324,7 @@ function InlineStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Editorial fund tear-sheet — the featured trader as a financial fact box.
+/** Editorial fund tear-sheet, the featured trader as a financial fact box.
  *  Hairline borders, real data, no chrome or tilt. */
 function HeroTearSheet({ trader }: { trader: TraderCardData | null }) {
   if (!trader) {
@@ -354,7 +354,7 @@ function HeroTearSheet({ trader }: { trader: TraderCardData | null }) {
           <TearRow label="Recorded trades" value={trader.metrics.tradeCount.toLocaleString()} />
         </dl>
         <p className="mt-4 text-[11px] leading-relaxed text-ink-subtle">
-          Root hash anchored to Bitcoin via OpenTimestamps — tamper-evident and
+          Root hash anchored to Bitcoin via OpenTimestamps. Tamper-evident and
           independently verifiable at <span className="nums">/verify</span>.
         </p>
       </div>

@@ -20,7 +20,7 @@ import { prisma } from '@/lib/db';
 const RL = { limit: 30, windowMs: 60_000 } as const;
 
 export async function GET(req: Request) {
-  // No CSRF check — GET with `Authorization` from URL is by design.
+  // No CSRF check, GET with `Authorization` from URL is by design.
   // Rate limit guards against bulk token-guessing on the off chance an
   // attacker has a token oracle (they don't; HMAC).
   const rl = rateLimit({
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const token = url.searchParams.get('token') ?? '';
-  // Cap before doing crypto work — a 100KB token is an attacker waste-our-CPU vector.
+  // Cap before doing crypto work, a 100KB token is an attacker waste-our-CPU vector.
   if (token.length === 0 || token.length > 600) {
     return redirectNoStore(new URL('/sign-in?error=link_invalid', url));
   }

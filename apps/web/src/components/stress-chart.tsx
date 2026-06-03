@@ -219,7 +219,7 @@ export function StressChart({
   // days (Shift = 10-day jumps), Home / End jump to ends, Escape clears the
   // hover state. The same crosshair + tooltip render that mouse hover drives.
   //
-  // This is the accessibility path for the chart — a sighted-only mouse
+  // This is the accessibility path for the chart, a sighted-only mouse
   // interaction would lock keyboard and screen-reader users out of the
   // day-by-day detail the tooltip surfaces.
   //
@@ -280,7 +280,7 @@ export function StressChart({
           ? `, events: ${(layout.eventsByDay.get(hoverDay!) ?? [])
               .map(
                 (e) =>
-                  (EVENT_STYLES[e.kind]?.name ?? e.kind) + ' — ' + e.reason,
+                  (EVENT_STYLES[e.kind]?.name ?? e.kind) + ', ' + e.reason,
               )
               .join('; ')}`
           : ''
@@ -318,7 +318,7 @@ export function StressChart({
         role="img"
         aria-label="Stress simulation chart with policy equity, drawdown, and event markers."
       >
-        {/* Equity panel — grid */}
+        {/* Equity panel, grid */}
         {layout.eqTicks.map((t, i) => (
           <g key={`eq-tick-${i}`}>
             <line
@@ -380,7 +380,7 @@ export function StressChart({
           vectorEffect="non-scaling-stroke"
         />
 
-        {/* Event markers — slightly larger + halo when the crosshair lands on
+        {/* Event markers, slightly larger + halo when the crosshair lands on
             an event day, so the user sees the marker the tooltip refers to. */}
         {layout.visibleEvents.map((e, i) => {
           const style = EVENT_STYLES[e.kind] ?? { color: 'currentColor', label: '·', name: e.kind };
@@ -502,7 +502,7 @@ export function StressChart({
           DRAWDOWN
         </text>
 
-        {/* Hover crosshair — spans both panels so the user can read both at once. */}
+        {/* Hover crosshair, spans both panels so the user can read both at once. */}
         {hoverActive && (
           <g>
             <line
@@ -552,7 +552,7 @@ export function StressChart({
         )}
       </svg>
 
-      {/* HTML tooltip layer — positioned in container pixel space so it
+      {/* HTML tooltip layer, positioned in container pixel space so it
           doesn't get squashed by the SVG's preserveAspectRatio="none". */}
       {hoverActive && (
         <StressTooltip

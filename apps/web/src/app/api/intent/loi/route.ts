@@ -31,7 +31,7 @@ const SignBody = z.object({
 });
 
 const REQUEST_RL = { limit: 15, windowMs: 60_000 } as const;
-// Signing is more sensitive — tighter window. Repeated POSTs to PATCH look
+// Signing is more sensitive, tighter window. Repeated POSTs to PATCH look
 // like name-guessing or abuse on a leaked LOI id; the 403 in the body still
 // catches mis-targeted ones, but rate-limiting blocks the volume.
 const SIGN_RL = { limit: 10, windowMs: 60_000 } as const;
@@ -39,7 +39,7 @@ const SIGN_RL = { limit: 10, windowMs: 60_000 } as const;
 /**
  * POST /api/intent/loi
  * Investor requests a (sandbox) Letter of Intent for a trader they've
- * already expressed interest in. Idempotent — a second request returns the
+ * already expressed interest in. Idempotent, a second request returns the
  * existing LOI row instead of creating a duplicate.
  *
  * Pre-license, this is a self-attested sandbox flow. Production replaces
@@ -131,7 +131,7 @@ export async function POST(req: Request) {
     const loi = await prisma.letterOfIntent.create({
       data: {
         allocationIntentId: intent.id,
-        // No DocuSign envelope yet — pre-license sandbox flow.
+        // No DocuSign envelope yet, pre-license sandbox flow.
         docusignEnvelopeId: null,
       },
     });

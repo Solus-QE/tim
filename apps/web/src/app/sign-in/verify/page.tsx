@@ -14,7 +14,7 @@ type SearchParams = Promise<{ token?: string }>;
  *
  * This page exists so the URL pattern `/sign-in/verify?token=...` is
  * shareable (clean and explanatory) while the heavy lifting stays in the
- * API route. There's no UI shown — `redirect()` returns 307 immediately.
+ * API route. There's no UI shown, `redirect()` returns 307 immediately.
  */
 export default async function VerifyMagicLinkPage({
   searchParams,

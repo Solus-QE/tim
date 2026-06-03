@@ -56,7 +56,7 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
 
   // If somehow the LOI exists but the intent fell back to "interest" (e.g.
   // re-expressed before signing), the ledger should read "loi_requested". We
-  // no longer mutate during render — a state-changing write inside a GET gets
+  // no longer mutate during render, a state-changing write inside a GET gets
   // no CSRF / rate-limit guard and could be driven by a prefetch or forced
   // navigation. Instead we render read-only and mount a client component that
   // POSTs to the guarded /api/intent/loi-request route, which is ownership-

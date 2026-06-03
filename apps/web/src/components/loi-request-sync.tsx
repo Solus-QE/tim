@@ -14,7 +14,7 @@ type Props = {
  * Background: a Letter of Intent can exist while its allocation intent has
  * fallen back to `interest` (e.g. the investor re-expressed interest after the
  * LOI was created but before signing). The ledger should read `loi_requested`
- * in that case. That nudge used to run as a write inside the GET page render —
+ * in that case. That nudge used to run as a write inside the GET page render,
  * a state change with no CSRF / rate-limit guard, triggerable by a prefetch or
  * forced navigation.
  *

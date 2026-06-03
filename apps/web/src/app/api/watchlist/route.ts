@@ -1,5 +1,5 @@
 /**
- * Investor watchlist — star/unstar a trader.
+ * Investor watchlist, star/unstar a trader.
  *
  * Lower-friction than allocation intent: no amount, no notes, no LOI.
  * Just "I want to keep an eye on this strategy." Useful for trader-side
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
   }
 }
 
-/** DELETE = remove from watchlist (also idempotent — 404-less). */
+/** DELETE = remove from watchlist (also idempotent, 404-less). */
 export async function DELETE(req: Request) {
   if (!isSameOrigin(req)) return originRejectedResponse();
 
@@ -118,7 +118,7 @@ export async function DELETE(req: Request) {
       /* empty body is fine if the query param was provided */
     }
   }
-  // Validate the same way the POST body schema would — caps length + matches the
+  // Validate the same way the POST body schema would, caps length + matches the
   // slug regex enforced by trader onboarding. Defends against unbounded
   // query-string input feeding a DB query.
   const slugCheck = Body.safeParse({ traderSlug });

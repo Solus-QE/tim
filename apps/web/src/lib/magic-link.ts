@@ -10,7 +10,7 @@
  * makes replay fail even after a restart or across horizontally scaled web
  * instances, while avoiding storage of the full bearer token.
  *
- * Tokens expire in 15 minutes — both via signature timestamp and the
+ * Tokens expire in 15 minutes, both via signature timestamp and the
  * server-side TTL check on redemption.
  */
 
@@ -138,9 +138,9 @@ export async function consumeMagicLinkToken(
  * Deliver a magic link to the user.
  *
  * Three delivery modes, in priority order:
- *   1. Resend (production) — `RESEND_API_KEY` + `MAIL_FROM` set.
+ *   1. Resend (production), `RESEND_API_KEY` + `MAIL_FROM` set.
  *      Posts to Resend's REST API; no SDK install required.
- *   2. Generic webhook — `MAGIC_LINK_WEBHOOK_URL` set. Useful for
+ *   2. Generic webhook, `MAGIC_LINK_WEBHOOK_URL` set. Useful for
  *      Inngest / custom queues / staging environments.
  *   3. Console log (development-only fallback). Dev convenience so the
  *      local flow works without any email service. **Never** runs in
@@ -152,7 +152,7 @@ export async function consumeMagicLinkToken(
  * a new link; the attacker shouldn't get a delivery-failure signal that
  * confirms the email exists in our system. In production we log a
  * delivery-status line that contains the email's hash but never the
- * link or the email itself — enough to debug delivery, never enough to
+ * link or the email itself, enough to debug delivery, never enough to
  * sign in as the user.
  */
 export async function deliverMagicLink(email: string, link: string): Promise<void> {
@@ -160,7 +160,7 @@ export async function deliverMagicLink(email: string, link: string): Promise<voi
 
   // Dev convenience: print the link to the console so a developer can
   // sign in without configuring email at all. Production *never* logs the
-  // link or the email — see the doc-comment above for the reasoning.
+  // link or the email, see the doc-comment above for the reasoning.
   if (!isProduction) {
     console.info('[magic-link]', { email, link });
   }
@@ -220,15 +220,15 @@ function renderMagicLinkText(link: string): string {
     '',
     link,
     '',
-    'If you did not request this, you can ignore the email — no action is taken until the link is clicked.',
+    'If you did not request this, you can ignore the email, no action is taken until the link is clicked.',
     '',
-    '— Sisul',
+    '- Sisul',
   ].join('\n');
 }
 
 function renderMagicLinkHtml(link: string): string {
   // Inline-style HTML so it renders in clients that strip <style>. Kept minimal
-  // — the link is the load-bearing element. We escape the URL because while
+  //, the link is the load-bearing element. We escape the URL because while
   // it's not user-supplied today, the magic-link payload is signed user data
   // and we never want a future change to introduce an HTML-injection vector.
   const esc = link
@@ -245,6 +245,6 @@ function renderMagicLinkHtml(link: string): string {
   </p>
   <p style="font-size: 12px; line-height: 1.5; color: #666; margin: 0 0 8px;">Or paste this URL into your browser:</p>
   <p style="font-size: 12px; line-height: 1.5; color: #666; word-break: break-all; margin: 0 0 24px;"><a href="${esc}" style="color: #666;">${esc}</a></p>
-  <p style="font-size: 12px; line-height: 1.5; color: #999; margin: 0;">If you did not request this, you can ignore the email — no action is taken until the link is clicked.</p>
+  <p style="font-size: 12px; line-height: 1.5; color: #999; margin: 0;">If you did not request this, you can ignore the email, no action is taken until the link is clicked.</p>
 </body></html>`;
 }

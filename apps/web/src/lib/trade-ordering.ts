@@ -14,9 +14,9 @@
  * The sort key, in order:
  *   1. `executed_at` ascending (parsed as a timestamp).
  *   2. `alpaca_exec_id` ascending (Alpaca fill IDs), with a missing/null id
- *      treated as the empty string — so an empty id sorts before any non-empty
+ *      treated as the empty string, so an empty id sorts before any non-empty
  *      id.
- *   3. Original input index ascending — a stable tiebreak so two trades that
+ *   3. Original input index ascending, a stable tiebreak so two trades that
  *      collide on (timestamp, execId) keep their incoming order.
  */
 

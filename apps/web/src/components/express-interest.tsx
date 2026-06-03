@@ -239,7 +239,7 @@ export function ExpressInterest({
   }
 
   let headlineLabel = 'Express interest';
-  let headlineBody = `Tell us how much you'd consider allocating to ${traderName} when live. Non-binding — no money moves now.`;
+  let headlineBody = `Tell us how much you'd consider allocating to ${traderName} when live. Non-binding, no money moves now.`;
   if (isActive) {
     headlineLabel = 'Simulated mirror subscription';
     headlineBody = `Simulating ${fmtUsd(savedAmount ?? 0)} mirrored against ${traderName}'s verified history. The simulated ledger and equity curve are in your mirror dashboard. No money moves pre-license.`;

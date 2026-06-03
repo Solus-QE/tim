@@ -24,7 +24,7 @@ const TRUST = [
   },
   {
     title: 'Your capital stays in your brokerage',
-    body: 'Allocations run as separately managed accounts in your own Alpaca account — no pooling, no custody.',
+    body: 'Allocations run as separately managed accounts in your own Alpaca account. No pooling, no custody.',
   },
   {
     title: 'Performance fees only, high-watermark',

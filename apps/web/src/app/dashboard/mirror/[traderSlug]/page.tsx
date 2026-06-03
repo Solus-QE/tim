@@ -277,7 +277,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
                             }
                           >
                             {Number(t.realized_pnl_investor) === 0
-                              ? '—'
+                              ? '-'
                               : fmtUsd(Number(t.realized_pnl_investor))}
                           </td>
                         </tr>

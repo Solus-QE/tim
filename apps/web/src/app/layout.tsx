@@ -14,7 +14,7 @@ const jetbrains = JetBrains_Mono({
   variable: '--font-mono',
 });
 
-// Editorial serif for headlines and lead text — a financial-publication voice
+// Editorial serif for headlines and lead text, a financial-publication voice
 // (think a broadsheet masthead), the opposite of a templated sans hero. Inter
 // carries body/UI; mono is reserved for numeric data.
 const display = Newsreader({
@@ -27,14 +27,14 @@ const display = Newsreader({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Sisul — Algorithmic trader capital marketplace',
+    default: 'Sisul: algorithmic trader capital marketplace',
     template: '%s · Sisul',
   },
   description:
     'Sisul connects profitable algorithmic traders with accredited US investors. Cryptographically verified track records. Performance fees only.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'),
   openGraph: {
-    title: 'Sisul — Algorithmic trader capital marketplace',
+    title: 'Sisul: algorithmic trader capital marketplace',
     description:
       'Cryptographically verified track records. Performance fees only. Built for accredited US investors.',
     type: 'website',

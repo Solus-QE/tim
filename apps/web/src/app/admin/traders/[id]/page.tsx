@@ -138,7 +138,7 @@ export default async function AdminTraderDetailPage({
             />
             <Stat
               label="Latest root"
-              value={latestAnchor ? shortHash(latestAnchor.rootHash, 8, 6) : '—'}
+              value={latestAnchor ? shortHash(latestAnchor.rootHash, 8, 6) : '-'}
               mono
             />
           </div>
@@ -325,7 +325,7 @@ export default async function AdminTraderDetailPage({
                               <span className="text-ink-muted">Pending</span>
                             )
                           ) : (
-                            <span className="text-ink-subtle">—</span>
+                            <span className="text-ink-subtle">-</span>
                           )}
                         </td>
                         <td className="p-3 text-ink-subtle nums text-xs">

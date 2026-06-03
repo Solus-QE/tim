@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     );
   }
 
-  // 6. Ensure the trader's paper desk exists (default $100K notional — the base
+  // 6. Ensure the trader's paper desk exists (default $100K notional, the base
   //    the mirror ratio assumes). Web owns DB writes, so the desk is created here.
   const desk = await prisma.paperAccount.upsert({
     where: { userId_traderId_kind: { userId: user.id, traderId: trader.id, kind: 'trader' } },

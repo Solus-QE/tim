@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 export const metadata: Metadata = {
   title: 'How it works',
   description:
-    'How Sisul verifies a trader’s track record, keeps investor money in the investor’s own account, and charges performance fees only — under an RIA umbrella.',
+    'How Sisul verifies a trader’s track record, keeps investor money in the investor’s own account, and charges performance fees only, under an RIA umbrella.',
 };
 
 export default function HowItWorksPage() {
@@ -19,7 +19,7 @@ export default function HowItWorksPage() {
         </h1>
         <p className="mt-6 text-lg leading-relaxed text-ink-muted">
           For an individual algorithmic trader to manage other people&apos;s money in
-          the US — legally, with a track record anyone can check — a few things all
+          the US, legally, with a track record anyone can check, a few things all
           have to be true at once. Here is each one, and how we handle it.
         </p>
       </header>
@@ -37,7 +37,7 @@ export default function HowItWorksPage() {
             Every so often we stamp the chain&apos;s root hash onto the Bitcoin
             blockchain through OpenTimestamps. After that, no trade in the history can
             be edited, removed, or invented without it showing. You don&apos;t have to
-            take our word for any of it — anyone can re-derive the chain and check it
+            take our word for any of it. Anyone can re-derive the chain and check it
             against the same root.
           </p>
           <p className="text-sm">
@@ -59,7 +59,7 @@ export default function HowItWorksPage() {
           </p>
           <p>
             Sisul&apos;s role is narrow: we get limited authority to place trades in your
-            account — just enough to mirror the trader&apos;s trades in proportion to
+            account, just enough to mirror the trader&apos;s trades in proportion to
             what you&apos;ve allocated. We don&apos;t move cash, we don&apos;t change who
             owns the account, and we have no access to your assets beyond placing those
             trades.
@@ -75,14 +75,14 @@ export default function HowItWorksPage() {
           </p>
           <p>
             This is the part nobody else does. US platforms either make every manager
-            become an RIA — which shuts out individual algo traders — or they run
+            become an RIA, which shuts out individual algo traders, or they run
             offshore. Neither works for a trader running a real edge on a $50K account.
             The sub-advisor structure does.
           </p>
           <p className="text-sm">
             We&apos;re pre-license today. Getting the RIA registered, or partnering
-            under an existing one, is the gate before live trading. Everything else —
-            verification, onboarding, the marketplace — already runs, and is how we
+            under an existing one, is the gate before live trading. Everything else,
+            verification, onboarding, the marketplace, already runs, and is how we
             prove the rest works before that gate opens.
           </p>
         </Section>
@@ -90,7 +90,7 @@ export default function HowItWorksPage() {
         <Section n="04" title="You pay on profits, or not at all">
           <p>
             A trader earns a default 20% of the profit they make for each investor.
-            Sisul takes a cut of that — it&apos;s how the platform makes money — and the
+            Sisul takes a cut of that, which is how the platform makes money, and the
             trader keeps the rest. No monthly subscription, no fee on the capital you
             allocate, no fee when you lose.
           </p>

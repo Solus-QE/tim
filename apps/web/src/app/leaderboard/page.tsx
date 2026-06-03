@@ -7,7 +7,7 @@ import type { TraderCardData } from '@/components/trader-card';
 import { fmtPct, fmtPctUnsigned, fmtRatio } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Leaderboard — Top algorithmic traders',
+  title: 'Leaderboard: top algorithmic traders',
   description:
     'Top verified algorithmic traders on Sisul ranked by total return, risk-adjusted return, and drawdown discipline.',
 };

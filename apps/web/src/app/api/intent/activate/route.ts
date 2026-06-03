@@ -18,7 +18,7 @@ const RL = { limit: 20, windowMs: 60_000 } as const;
 /**
  * Promote an existing `interest` intent to `active` (a subscription).
  *
- * Pre-license, "active" doesn't move money — it's a simulation subscription
+ * Pre-license, "active" doesn't move money, it's a simulation subscription
  * that drives the mirror dashboard. The user-facing copy keeps this honest:
  * "you'd allocate $X if we were live; here's what would have happened."
  *

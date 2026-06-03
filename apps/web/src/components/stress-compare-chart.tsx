@@ -5,7 +5,7 @@
  * a percent-return line; the trader's actual recorded curve is the dashed
  * reference. Because regimes run for different numbers of days, the x-axis is
  * *scenario progress* (0 → 100% of each regime's own length), not an absolute
- * day index — so "where does each strategy sit a third of the way through its
+ * day index, so "where does each strategy sit a third of the way through its
  * stress" is a fair read.
  *
  * Interaction mirrors StressChart's idiom so the two feel like one tool:
@@ -331,7 +331,7 @@ export function StressCompareChart({ series, actual, startingEquity }: Props) {
         />
       )}
 
-      {/* legend — hover to emphasize a line */}
+      {/* legend, hover to emphasize a line */}
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
         {layout.paths.map((p) => {
           const dim = focused !== null && focused !== p.regime_id;

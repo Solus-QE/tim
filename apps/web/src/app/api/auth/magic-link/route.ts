@@ -1,5 +1,5 @@
 /**
- * POST /api/auth/magic-link — request a one-time sign-in link.
+ * POST /api/auth/magic-link, request a one-time sign-in link.
  *
  * Returns 200 regardless of whether the email is known to us; this avoids
  * email-enumeration via response timing or status code. The link itself
@@ -28,7 +28,7 @@ const Body = z.object({
   role: z.enum(['trader', 'investor']),
 });
 
-// Very tight — requesting magic links is the email-spam attack surface.
+// Very tight, requesting magic links is the email-spam attack surface.
 const RL = { limit: 5, windowMs: 60_000 } as const;
 
 export async function POST(req: Request) {

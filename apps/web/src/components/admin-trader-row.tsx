@@ -76,7 +76,7 @@ export function AdminTraderRow({
       <td className="p-3 text-right nums text-danger">{fmtPctUnsigned(maxDrawdown, 1)}</td>
       <td className="p-3 text-right nums text-ink-subtle">{tradeCount.toLocaleString()}</td>
       <td className="p-3 nums text-xs text-ink-subtle">
-        {rootHash ? shortHash(rootHash, 8, 6) : '—'}
+        {rootHash ? shortHash(rootHash, 8, 6) : '-'}
       </td>
       <td className="p-3">
         <Link
