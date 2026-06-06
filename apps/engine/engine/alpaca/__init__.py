@@ -23,6 +23,7 @@ from .client import (
     AlpacaOrderFill,
     MockAlpacaClient,
     get_alpaca_client,
+    get_broker_client,
 )
 
 __all__ = [
@@ -36,4 +37,8 @@ __all__ = [
     "AlpacaOrderFill",
     "MockAlpacaClient",
     "get_alpaca_client",
+    # Transition B seam (post-license). Exported so the licensed managed-SMA
+    # money path is a first-class, greppable part of the package surface; the
+    # implementation hard-fails until built. See docs/transition-to-live.md.
+    "get_broker_client",
 ]

@@ -17,7 +17,10 @@
  * only the overlay re-renders per pointer move.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { monotonePath } from '@/lib/chart-path';
+import { useRafCallback } from '@/lib/use-raf-callback';
 
 export type CompareSeries = {
   regime_id: string;
@@ -112,12 +115,9 @@ export function StressCompareChart({ series, actual, startingEquity }: Props) {
 
     const buildPath = (returns: number[]) => {
       const n = returns.length;
-      return returns
-        .map((v, i) => {
-          const p = n <= 1 ? 0 : i / (n - 1);
-          return `${i === 0 ? 'M' : 'L'}${x(p).toFixed(1)},${y(v).toFixed(1)}`;
-        })
-        .join(' ');
+      const xsArr = returns.map((_, i) => x(n <= 1 ? 0 : i / (n - 1)));
+      const ysArr = returns.map((v) => y(v));
+      return monotonePath(xsArr, ysArr);
     };
 
     const paths = seriesReturns.map((r, i) => ({
@@ -141,17 +141,13 @@ export function StressCompareChart({ series, actual, startingEquity }: Props) {
     return { x, y, paths, actualPath, actualReturns, yTicks, zeroY: y(0) };
   }, [series, actual, startingEquity, innerW, innerH]);
 
-  const onMove = useCallback(
-    (clientX: number) => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const px = clientX - rect.left;
-      const userX = (px / rect.width) * W;
-      const p = Math.min(1, Math.max(0, (userX - PAD.left) / innerW));
-      setHoverP(p);
-    },
-    [W, innerW],
-  );
+  // rAF-coalesced so the crosshair tracks the pointer at one update per frame.
+  const { schedule: scheduleMove, cancel: cancelMove } = useRafCallback((clientX: number) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const userX = ((clientX - rect.left) / rect.width) * W;
+    setHoverP(Math.min(1, Math.max(0, (userX - PAD.left) / innerW)));
+  });
 
   if (series.length === 0) {
     return (
@@ -179,13 +175,21 @@ export function StressCompareChart({ series, actual, startingEquity }: Props) {
     <div
       ref={containerRef}
       className="relative select-none"
-      onMouseMove={(e) => onMove(e.clientX)}
-      onMouseLeave={() => setHoverP(null)}
-      onTouchMove={(e) => {
-        const t = e.touches[0];
-        if (t) onMove(t.clientX);
+      onPointerMove={(e) => scheduleMove(e.clientX)}
+      onPointerLeave={() => {
+        cancelMove();
+        setHoverP(null);
       }}
-      onTouchEnd={() => setHoverP(null)}
+      onPointerCancel={() => {
+        cancelMove();
+        setHoverP(null);
+      }}
+      onPointerUp={(e) => {
+        if (e.pointerType === 'touch') {
+          cancelMove();
+          setHoverP(null);
+        }
+      }}
     >
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -401,7 +405,7 @@ function CompareTooltip({
 
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-xl border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
+      className="pointer-events-none absolute top-3 z-10 rounded-sm border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
       style={{ left, width: TOOLTIP_W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">

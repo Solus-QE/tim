@@ -23,6 +23,7 @@
 import { useMemo, useState } from 'react';
 import { fmtPct, fmtPctUnsigned, fmtUsd } from '@/lib/utils';
 import { highWatermarkFee } from '@/lib/performance-fee';
+import { monotonePath } from '@/lib/chart-path';
 
 type Props = {
   /** Simulated policy equity curve (USD, on the sim's starting equity). */
@@ -105,13 +106,13 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
               if (!Number.isFinite(next)) return;
               setAllocation(Math.min(MAX_ALLOC, Math.max(MIN_ALLOC, Math.round(next))));
             }}
-            className="w-32 rounded-xl border border-line bg-canvas-card px-2.5 py-1.5 text-sm text-ink nums tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+            className="w-32 rounded-sm border border-line bg-canvas-card px-2.5 py-1.5 text-sm text-ink nums tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
           />
         </label>
       </div>
 
       {/* Scaled metrics: gross → fee → net, plus path risk. */}
-      <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line bg-line sm:grid-cols-3">
         <OverlayMetric label="Allocation" value={fmtUsd(allocation)} />
         <OverlayMetric
           label="Ending (before fee)"
@@ -149,7 +150,7 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
       </div>
 
       {/* Scaled sparkline: gross path + dimmed after-fee path. */}
-      <div className="mt-4 rounded-xl border border-line bg-canvas-card p-3">
+      <div className="mt-4 rounded-sm border border-line bg-canvas-card p-3">
         <Sparkline curve={scaled.curve} netCurve={scaled.fee.netCurve} allocation={allocation} />
       </div>
 
@@ -212,8 +213,7 @@ function Sparkline({
   const range = hi - lo || 1;
   const x = (i: number) => pad + (i / (curve.length - 1)) * (W - 2 * pad);
   const y = (v: number) => pad + (H - 2 * pad) - ((v - lo) / range) * (H - 2 * pad);
-  const toPath = (c: number[]) =>
-    c.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const toPath = (c: number[]) => monotonePath(c.map((_, i) => x(i)), c.map((v) => y(v)));
   const d = toPath(curve);
   const dNet = toPath(netCurve);
   const baselineY = y(allocation);

@@ -1,6 +1,9 @@
 'use client';
 
-import { useMemo, useRef, useState, useCallback, useEffect } from 'react';
+import { useMemo, useRef, useState, useEffect } from 'react';
+
+import { monotonePath } from '@/lib/chart-path';
+import { useRafCallback } from '@/lib/use-raf-callback';
 
 export type MirrorEquityPoint = {
   at: string;
@@ -114,8 +117,7 @@ export function MirrorEquityChart({
     const investorYs = investorReturns.map(y);
     const netYs = netReturns.map(y);
 
-    const toPath = (ys: number[]) =>
-      ys.map((yi, i) => `${i === 0 ? 'M' : 'L'}${xs[i]!.toFixed(2)} ${yi.toFixed(2)}`).join(' ');
+    const toPath = (yy: number[]) => monotonePath(xs, yy);
 
     const tickCount = 4;
     const ticks = Array.from({ length: tickCount + 1 }, (_, i) => {
@@ -149,24 +151,21 @@ export function MirrorEquityChart({
     };
   }, [points, traderStartingEquity, investorAllocation, innerW, innerH]);
 
-  const onMove = useCallback(
-    (clientX: number) => {
-      if (!containerRef.current || xs.length === 0) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const px = clientX - rect.left;
-      const userX = (px / rect.width) * W;
-      let lo = 0;
-      let hi = xs.length - 1;
-      while (hi - lo > 1) {
-        const mid = (lo + hi) >> 1;
-        if (xs[mid]! < userX) lo = mid;
-        else hi = mid;
-      }
-      const idx = userX - xs[lo]! < xs[hi]! - userX ? lo : hi;
-      setHoverIdx(idx);
-    },
-    [xs, W],
-  );
+  // rAF-coalesced pointer tracking: one state update per frame at the latest
+  // position, so the crosshair tracks the cursor without trailing it.
+  const { schedule: scheduleMove, cancel: cancelMove } = useRafCallback((clientX: number) => {
+    if (!containerRef.current || xs.length === 0) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const userX = ((clientX - rect.left) / rect.width) * W;
+    let lo = 0;
+    let hi = xs.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (xs[mid]! < userX) lo = mid;
+      else hi = mid;
+    }
+    setHoverIdx(userX - xs[lo]! < xs[hi]! - userX ? lo : hi);
+  });
 
   const tooltip =
     hoverIdx !== null
@@ -183,17 +182,21 @@ export function MirrorEquityChart({
       ref={containerRef}
       className="relative select-none"
       style={{ height, touchAction: 'none' }}
-      onMouseMove={(e) => onMove(e.clientX)}
-      onMouseLeave={() => setHoverIdx(null)}
-      onTouchStart={(e) => {
-        const t = e.touches[0];
-        if (t) onMove(t.clientX);
+      onPointerMove={(e) => scheduleMove(e.clientX)}
+      onPointerLeave={() => {
+        cancelMove();
+        setHoverIdx(null);
       }}
-      onTouchMove={(e) => {
-        const t = e.touches[0];
-        if (t) onMove(t.clientX);
+      onPointerCancel={() => {
+        cancelMove();
+        setHoverIdx(null);
       }}
-      onTouchEnd={() => setHoverIdx(null)}
+      onPointerUp={(e) => {
+        if (e.pointerType === 'touch') {
+          cancelMove();
+          setHoverIdx(null);
+        }
+      }}
     >
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -290,7 +293,7 @@ export function MirrorEquityChart({
         {/* Hover overlay, crosshair + markers glide between snaps */}
         {hoverIdx !== null && xs[hoverIdx] !== undefined && (
           <>
-            <g style={{ transform: `translateX(${xs[hoverIdx]!}px)`, transition: 'transform 90ms linear' }}>
+            <g style={{ transform: `translateX(${xs[hoverIdx]!}px)` }}>
               <line
                 x1={0}
                 x2={0}
@@ -312,14 +315,14 @@ export function MirrorEquityChart({
                 </text>
               </g>
             </g>
-            <g style={{ transform: `translate(${xs[hoverIdx]!}px, ${traderYs[hoverIdx]!}px)`, transition: 'transform 90ms linear' }}>
+            <g style={{ transform: `translate(${xs[hoverIdx]!}px, ${traderYs[hoverIdx]!}px)` }}>
               <circle r={4} style={{ fill: 'rgb(var(--brand))' }} className="stroke-canvas" strokeWidth={2} vectorEffect="non-scaling-stroke" />
             </g>
-            <g style={{ transform: `translate(${xs[hoverIdx]!}px, ${investorYs[hoverIdx]!}px)`, transition: 'transform 90ms linear' }}>
+            <g style={{ transform: `translate(${xs[hoverIdx]!}px, ${investorYs[hoverIdx]!}px)` }}>
               <circle r={4} style={{ fill: 'rgb(var(--success))' }} className="stroke-canvas" strokeWidth={2} vectorEffect="non-scaling-stroke" />
             </g>
             {hasNet && netYs[hoverIdx] !== undefined && (
-              <g style={{ transform: `translate(${xs[hoverIdx]!}px, ${netYs[hoverIdx]!}px)`, transition: 'transform 90ms linear' }}>
+              <g style={{ transform: `translate(${xs[hoverIdx]!}px, ${netYs[hoverIdx]!}px)` }}>
                 <circle r={3} style={{ fill: 'rgb(var(--success))' }} fillOpacity={0.5} className="stroke-canvas" strokeWidth={2} vectorEffect="non-scaling-stroke" />
               </g>
             )}

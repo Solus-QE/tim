@@ -18,6 +18,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { monotonePath } from '@/lib/chart-path';
+import { useRafCallback } from '@/lib/use-raf-callback';
+
 type Event = {
   day: number;
   kind: string;
@@ -143,10 +146,8 @@ export function StressChart({
       PAD.top + H_EQUITY - ((v - eqLo) / eqRange) * H_EQUITY;
     const yDd = (v: number) => PAD.top + H_EQUITY + H_GAP + (v / ddMax) * H_DD;
 
-    const buildPath = (vals: number[]) =>
-      vals
-        .map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${yEq(v).toFixed(1)}`)
-        .join(' ');
+    const xsAll = simulated.map((_, i) => x(i));
+    const buildPath = (vals: number[]) => monotonePath(xsAll, vals.map(yEq));
 
     const simPath = buildPath(simulated);
     const actualPath = actualResampled ? buildPath(actualResampled) : null;
@@ -174,7 +175,7 @@ export function StressChart({
     }
 
     // Precompute x positions for binary search on hover.
-    const xs = simulated.map((_, i) => x(i));
+    const xs = xsAll;
 
     return {
       actualResampled,
@@ -193,27 +194,23 @@ export function StressChart({
     };
   }, [actual, drawdown, events, n, simulated, startingEquity, innerW]);
 
-  // Pointer → nearest day-index. Binary search; cheap.
-  const onMove = useCallback(
-    (clientX: number) => {
-      if (!containerRef.current || !layout) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const px = clientX - rect.left;
-      const userX = (px / rect.width) * W;
-      const xs = layout.xs;
-      if (xs.length === 0) return;
-      let lo = 0;
-      let hi = xs.length - 1;
-      while (hi - lo > 1) {
-        const mid = (lo + hi) >> 1;
-        if (xs[mid]! < userX) lo = mid;
-        else hi = mid;
-      }
-      const idx = userX - xs[lo]! < xs[hi]! - userX ? lo : hi;
-      setHoverDay(idx);
-    },
-    [layout, W],
-  );
+  // Pointer → nearest day-index. Binary search; cheap. rAF-coalesced so a fast
+  // mouse does one update per frame, always at the latest position.
+  const { schedule: scheduleMove, cancel: cancelMove } = useRafCallback((clientX: number) => {
+    if (!containerRef.current || !layout) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const userX = ((clientX - rect.left) / rect.width) * W;
+    const xs = layout.xs;
+    if (xs.length === 0) return;
+    let lo = 0;
+    let hi = xs.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (xs[mid]! < userX) lo = mid;
+      else hi = mid;
+    }
+    setHoverDay(userX - xs[lo]! < xs[hi]! - userX ? lo : hi);
+  });
 
   // Keyboard control: when the container has focus, arrow keys step through
   // days (Shift = 10-day jumps), Home / End jump to ends, Escape clears the
@@ -294,13 +291,21 @@ export function StressChart({
       tabIndex={0}
       role="application"
       aria-label="Stress simulation chart. Use arrow keys to step through days, Shift plus arrow for 10-day jumps, Home and End for endpoints, Escape to clear selection."
-      onMouseMove={(e) => onMove(e.clientX)}
-      onMouseLeave={() => setHoverDay(null)}
-      onTouchMove={(e) => {
-        const t = e.touches[0];
-        if (t) onMove(t.clientX);
+      onPointerMove={(e) => scheduleMove(e.clientX)}
+      onPointerLeave={() => {
+        cancelMove();
+        setHoverDay(null);
       }}
-      onTouchEnd={() => setHoverDay(null)}
+      onPointerCancel={() => {
+        cancelMove();
+        setHoverDay(null);
+      }}
+      onPointerUp={(e) => {
+        if (e.pointerType === 'touch') {
+          cancelMove();
+          setHoverDay(null);
+        }
+      }}
       onKeyDown={onKeyDown}
     >
       <div
@@ -604,7 +609,7 @@ function StressTooltip({
 
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-xl border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
+      className="pointer-events-none absolute top-3 z-10 rounded-sm border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
       style={{ left, width: TOOLTIP_W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">

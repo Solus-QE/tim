@@ -29,6 +29,7 @@ from engine.alpaca import (
     AlpacaOrderError,
     MockAlpacaClient,
     get_alpaca_client,
+    get_broker_client,
 )
 from engine.alpaca.client import (
     _FILL_PAGE_SIZE,
@@ -195,13 +196,30 @@ def test_factory_override_wins(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_factory_rejects_unknown_backend(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The factory's own unknown-backend guard, defense in depth. An invalid
+    backend coming from the *environment* is now caught earlier — at config boot
+    (see test_config_guards.test_invalid_alpaca_backend_raises_at_boot) —
+    because get_alpaca_client() calls get_settings() first. So the factory guard
+    is reached only via an explicit override; exercise it that way."""
     get_settings.cache_clear()
-    monkeypatch.setenv("ALPACA_BACKEND", "bogus")
+    monkeypatch.setenv("ALPACA_BACKEND", "mock")  # valid env so get_settings() passes
     try:
         with pytest.raises(AlpacaBackendUnavailable, match="Unknown ALPACA_BACKEND"):
-            get_alpaca_client()
+            get_alpaca_client(backend_override="bogus")
     finally:
         get_settings.cache_clear()
+
+
+def test_broker_client_seam_is_not_built_prelicense() -> None:
+    """Transition B guardrail: the licensed managed-SMA money path (Alpaca
+    Broker API) is the ONLY route to real per-investor execution, and it must
+    not exist pre-license. `get_broker_client()` is the explicit, greppable seam
+    — calling it has to hard-fail with NotImplementedError, never silently
+    return a half-built client. If someone wires the Broker path, this test is
+    the deliberate place that breaks, forcing a conscious removal alongside the
+    real implementation (and its compliance gate)."""
+    with pytest.raises(NotImplementedError, match="not built pre-license"):
+        get_broker_client()
 
 
 # -----------------------------------------------------------------------------
