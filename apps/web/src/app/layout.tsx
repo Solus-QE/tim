@@ -39,8 +39,21 @@ export const metadata: Metadata = {
       'Cryptographically verified track records. Performance fees only. Built for accredited US investors.',
     type: 'website',
   },
-  robots: { index: true, follow: true },
+  // Noindex while the pre-launch gate is on; index normally once it's lifted.
+  robots: process.env.SITE_PASSWORD
+    ? { index: false, follow: false }
+    : { index: true, follow: true },
 };
+
+// Render every route dynamically (server-rendered per request) rather than
+// prerendering at build. This app is fundamentally request-scoped — the header
+// reads the session cookie, and most pages read live data — so static
+// generation was both incorrect (stale) and a deploy hazard: it forced the
+// BUILD to reach the database to prerender public pages. Dynamic rendering
+// makes the production build database-free (so it can build anywhere), and
+// Cloudflare in front caches the HTML at the edge for anonymous traffic, which
+// is what carries scale. Applies to all nested routes.
+export const dynamic = 'force-dynamic';
 
 // Runs before first paint to set the theme class, avoiding a flash of the
 // wrong theme. Stored preference wins; otherwise follow the OS setting.

@@ -1,0 +1,86 @@
+# Full production-shaped stack, runnable locally to validate the images before
+# pushing to a host. Mirrors the target topology:
+#   - web   : the ONLY publicly published service (port 3000)
+#   - engine: PRIVATE — no published port; reachable only on the compose network
+#             at http://engine:8000, exactly like a Render "private service" /
+#             Fly 6PN internal address. Mutations also gated by ENGINE_SHARED_SECRET.
+#   - postgres: managed DB stand-in (use Neon/Render/Fly Postgres in real deploys).
+#
+# Usage:
+#   docker compose -f infra/docker-compose.prod.yml up --build -d
+#   # one-time schema push (host has the prisma CLI; container image does not):
+#   #   $env:DATABASE_URL="postgresql://tim:tim@localhost:5432/tim"; pnpm db:push
+#   curl http://localhost:3000/api/healthz   # 200 = web <-> db <-> engine all wired
+#
+# The secrets below are TEST-ONLY throwaways so the production guards (which
+# refuse the dev-default secret) are satisfied. Never reuse them anywhere real.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tim
+      POSTGRES_PASSWORD: tim
+      POSTGRES_DB: tim
+    ports:
+      - "5432:5432" # published only so the host can run `pnpm db:push` in testing
+    volumes:
+      - tim-prod-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tim -d tim"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  engine:
+    build:
+      context: ..
+      dockerfile: apps/engine/Dockerfile
+    restart: unless-stopped
+    # NO `ports:` — private by design. Comment in a published port only for
+    # direct debugging; production never exposes the engine.
+    environment:
+      DATABASE_URL: postgresql://tim:tim@postgres:5432/tim
+      ENGINE_HOST: 0.0.0.0
+      ENGINE_PORT: "8000"
+      ENGINE_SHARED_SECRET: test_engine_secret_not_for_real_use_0123456789
+      # Comma-separated web origins allowed by the engine's CORS policy. In
+      # production this must be your real web origin(s), e.g. https://yourdomain.
+      ENGINE_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001
+      ALPACA_BACKEND: mock
+      PYTHON_ENV: production # exercise the engine's production boot guards
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: http://localhost:3000
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://tim:tim@postgres:5432/tim
+      ENGINE_URL: http://engine:8000
+      ENGINE_SHARED_SECRET: test_engine_secret_not_for_real_use_0123456789
+      AUTH_SECRET: test_auth_secret_not_for_real_use_0123456789abcdef
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      engine:
+        condition: service_started
+
+volumes:
+  tim-prod-pgdata:

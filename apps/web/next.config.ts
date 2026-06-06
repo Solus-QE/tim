@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import type { NextConfig } from 'next';
 
 // Security headers applied to every response. The CSP is the most load-bearing
@@ -88,6 +90,12 @@ const SECURITY_HEADERS: { key: string; value: string }[] = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // Self-contained build for Docker/containerized hosting: emits
+  // `.next/standalone` with only the traced runtime deps, so the production
+  // image doesn't need the full node_modules or a pnpm install. The trace root
+  // is the monorepo root so workspace deps (@tim/db) are followed correctly.
+  output: 'standalone',
+  outputFileTracingRoot: path.join(__dirname, '../../'),
   // Hide the Next.js framework version in response headers.
   poweredByHeader: false,
   // The Prisma client used inside `@tim/db` must be transpiled by Next.

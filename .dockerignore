@@ -1,0 +1,31 @@
+# Keep build contexts small and reproducible. Anything generated, secret, or
+# host-specific stays out of the image.
+
+# Dependencies / build output (re-created inside the image)
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+apps/engine/.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+**/.pytest_cache
+
+# Secrets / local env — injected by the platform at runtime, never baked in
+.env
+.env.*
+!.env.example
+
+# VCS / editor / OS noise
+.git
+.gitignore
+**/.DS_Store
+.vscode
+.idea
+
+# Docs and CI that don't belong in a runtime image
+*.md
+!apps/web/README.md
+.github
+infra
