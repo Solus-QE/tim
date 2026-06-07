@@ -90,8 +90,8 @@ export default async function PressPage() {
             <Row label="Comparable companies">
               <ul className="space-y-2">
                 <li>
-                  <strong className="text-ink">Darwinex</strong> (UK/EU): closest in
-                  product shape; $432M+ allocated. Can&apos;t legally serve US investors.
+                  <strong className="text-ink">Copy-trading platforms</strong> (UK/EU):
+                  closest in product shape, but they can&apos;t legally serve US investors.
                 </li>
                 <li>
                   <strong className="text-ink">Interactive Advisors</strong> (US): closest

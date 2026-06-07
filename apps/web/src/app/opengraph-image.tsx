@@ -17,8 +17,8 @@ export default function OG() {
           display: 'flex',
           flexDirection: 'column',
           padding: '72px',
-          background: '#FAFAF9',
-          color: '#0B1220',
+          background: '#080809',
+          color: '#EDEDEA',
           fontFamily: 'system-ui, sans-serif',
         }}
       >
@@ -28,8 +28,8 @@ export default function OG() {
               width: 56,
               height: 56,
               borderRadius: 10,
-              background: '#0E3B6B',
-              color: '#FAFAF9',
+              background: '#EDEDEA',
+              color: '#080809',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -55,18 +55,18 @@ export default function OG() {
           }}
         >
           <div>A US marketplace connecting</div>
-          <div style={{ color: '#0E3B6B' }}>profitable algorithmic traders</div>
+          <div style={{ color: '#9CA5B8' }}>profitable algorithmic traders</div>
           <div>with accredited investors.</div>
         </div>
         <div
           style={{
             marginTop: 'auto',
             paddingTop: 32,
-            borderTop: '1px solid rgba(11, 18, 32, 0.1)',
+            borderTop: '1px solid rgba(255, 255, 255, 0.12)',
             display: 'flex',
             gap: 32,
             fontSize: 20,
-            color: '#3A4255',
+            color: '#969691',
           }}
         >
           <span>Cryptographically verified track records</span>

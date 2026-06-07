@@ -198,7 +198,7 @@ export default async function AdminTraderDetailPage({
               <h2 className="text-sm uppercase tracking-wider text-ink-subtle mb-3">
                 Snapshot history (newest first, up to 30)
               </h2>
-              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
+              <div className="overflow-hidden rounded-xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
@@ -291,7 +291,7 @@ export default async function AdminTraderDetailPage({
                 No investor has expressed interest yet.
               </p>
             ) : (
-              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
+              <div className="overflow-hidden rounded-xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>

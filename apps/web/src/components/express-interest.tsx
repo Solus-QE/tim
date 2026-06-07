@@ -84,7 +84,7 @@ export function ExpressInterest({
 
   if (!isSignedIn) {
     return (
-      <div className="rounded-2xl border border-line bg-canvas-card p-5 text-sm shadow-soft">
+      <div className="rounded-xl border border-line bg-canvas-card p-5 text-sm shadow-soft">
         <p className="font-medium text-ink">Interested in this trader?</p>
         <p className="text-ink-muted mt-1">
           Sign in to express non-binding interest. We&apos;ll notify you when allocations are
@@ -101,7 +101,7 @@ export function ExpressInterest({
 
   if (!canExpress) {
     return (
-      <div className="rounded-2xl border border-line bg-canvas-card p-5 text-sm shadow-soft">
+      <div className="rounded-xl border border-line bg-canvas-card p-5 text-sm shadow-soft">
         <p className="font-medium text-ink">Almost there</p>
         <p className="text-ink-muted mt-1">
           To express interest in a trader, complete your investor profile and confirm your
@@ -255,7 +255,7 @@ export function ExpressInterest({
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-canvas-card p-5 shadow-soft">
+    <div className="rounded-xl border border-line bg-canvas-card p-5 shadow-soft">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
           <p className="font-medium text-ink">{headlineLabel}</p>

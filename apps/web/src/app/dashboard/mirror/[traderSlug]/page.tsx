@@ -231,7 +231,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
                   Every executed trade in the trader&apos;s chain, scaled to your allocation.
                   Quantities are fractional (we&apos;ll route via the Alpaca Broker API at launch).
                 </p>
-                <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
+                <div className="overflow-hidden rounded-xl border border-line shadow-soft">
                   <table className="w-full text-sm">
                     <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                       <tr>
@@ -326,7 +326,7 @@ function Stat({
   const valueCls =
     positive === undefined ? 'text-ink' : positive ? 'text-success' : 'text-danger';
   return (
-    <div className="rounded-2xl border border-line bg-canvas-card p-4 shadow-soft">
+    <div className="rounded-xl border border-line bg-canvas-card p-4 shadow-soft">
       <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
       <p className={`mt-1 ${large ? 'text-2xl' : 'text-lg'} font-semibold nums ${valueCls}`}>
         {value}
@@ -348,7 +348,7 @@ function FeeStat({
 }) {
   const cls = tone === 'pos' ? 'text-success' : tone === 'neg' ? 'text-danger' : 'text-ink';
   return (
-    <div className="rounded-2xl border border-line bg-canvas-card p-4 shadow-soft">
+    <div className="rounded-xl border border-line bg-canvas-card p-4 shadow-soft">
       <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
       <p className={`mt-1 text-2xl font-semibold nums ${cls}`}>{primary}</p>
       <p className="mt-0.5 text-xs text-ink-subtle nums">{secondary}</p>

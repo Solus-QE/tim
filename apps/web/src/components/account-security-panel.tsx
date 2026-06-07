@@ -157,7 +157,7 @@ export function AccountSecurityPanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <section className="rounded-2xl border border-line bg-canvas-card p-5 shadow-soft">
+      <section className="rounded-xl border border-line bg-canvas-card p-5 shadow-soft">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-bold tracking-tight text-ink">Password</h2>
@@ -192,7 +192,7 @@ export function AccountSecurityPanel({
         </form>
       </section>
 
-      <section className="rounded-2xl border border-line bg-canvas-card p-5 shadow-soft">
+      <section className="rounded-xl border border-line bg-canvas-card p-5 shadow-soft">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-bold tracking-tight text-ink">Two-factor authentication</h2>

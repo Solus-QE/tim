@@ -178,7 +178,7 @@ export default async function LandingPage() {
             <h2 className="display max-w-2xl text-[clamp(1.6rem,3vw,2.4rem)] leading-tight text-ink">
               The old way, and the Sisul way.
             </h2>
-            <div className="mt-10 overflow-hidden rounded-2xl border border-line bg-canvas-card shadow-soft">
+            <div className="mt-10 overflow-hidden rounded-xl border border-line bg-canvas-card shadow-soft">
               <div className="hidden grid-cols-[1.6fr_1fr_1fr_1fr] gap-4 border-b border-line px-6 py-3.5 md:grid">
                 <span className="label">Capability</span>
                 <span className="label">Before</span>
@@ -372,7 +372,7 @@ function WorkflowCard({
   mockup: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col rounded-2xl border border-line bg-canvas-card p-4">
+    <div className="flex flex-col rounded-xl border border-line bg-canvas-card p-4">
       <ProductWindow label={windowLabel}>
         <div className="flex min-h-[80px] items-center">{mockup}</div>
       </ProductWindow>
@@ -438,7 +438,7 @@ function StatQuoteCard({
   who: string;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-canvas-card p-8 shadow-soft md:p-10">
+    <div className="rounded-xl border border-line bg-canvas-card p-8 shadow-soft md:p-10">
       <p className="label">{kpiLabel}</p>
       <p className="nums mt-2 text-[clamp(3rem,6vw,4.5rem)] font-semibold leading-none text-ink">{kpiValue}</p>
       <blockquote className="display mt-8 text-xl leading-snug text-ink">{quote}</blockquote>

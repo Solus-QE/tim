@@ -48,7 +48,7 @@ export default function AboutPage() {
               <p>
                 Each of those removed a different blocker. With all of them gone, the
                 platform that joins them should exist. In the US it still doesn&apos;t.
-                Darwinex built it for Europe; nobody built it here.
+                Versions exist abroad; nobody has built the US one.
               </p>
             </div>
           </section>

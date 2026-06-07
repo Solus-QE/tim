@@ -205,7 +205,7 @@ export default async function DashboardPage() {
                   to add one.
                 </p>
               ) : (
-                <div className="mt-4 overflow-hidden rounded-2xl border border-line shadow-soft">
+                <div className="mt-4 overflow-hidden rounded-xl border border-line shadow-soft">
                   <table className="w-full text-sm">
                     <thead className="bg-canvas-alt text-xs uppercase text-ink-subtle">
                       <tr>
@@ -273,7 +273,7 @@ export default async function DashboardPage() {
                     <Link
                       key={w.id}
                       href={`/t/${w.trader.publicSlug}`}
-                      className="block rounded-2xl border border-line bg-canvas-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-soft-lg"
+                      className="block rounded-xl border border-line bg-canvas-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-soft-lg"
                     >
                       <div className="flex items-baseline justify-between gap-3">
                         <p className="font-medium truncate">{w.trader.displayName}</p>
@@ -311,7 +311,7 @@ export default async function DashboardPage() {
                 {investorLois.map((ai) => (
                   <div
                     key={ai.id}
-                    className="rounded-2xl border border-line bg-canvas-card p-4 shadow-soft flex items-start justify-between gap-3"
+                    className="rounded-xl border border-line bg-canvas-card p-4 shadow-soft flex items-start justify-between gap-3"
                   >
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate">{ai.trader.displayName}</p>
@@ -378,7 +378,7 @@ export default async function DashboardPage() {
                       strong
                     />
                   </div>
-                  <div className="mt-6 overflow-hidden rounded-2xl border border-line shadow-soft">
+                  <div className="mt-6 overflow-hidden rounded-xl border border-line shadow-soft">
                     <table className="w-full text-sm">
                       <thead className="bg-canvas-alt text-xs uppercase text-ink-subtle">
                         <tr>
@@ -434,7 +434,7 @@ export default async function DashboardPage() {
 
 function Stat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="rounded-2xl border border-line bg-canvas-card p-4 shadow-soft">
+    <div className="rounded-xl border border-line bg-canvas-card p-4 shadow-soft">
       <p className="text-xs uppercase tracking-wider text-ink-subtle">{label}</p>
       <p className={`mt-1 ${strong ? 'text-2xl' : 'text-xl'} font-semibold nums`}>{value}</p>
     </div>

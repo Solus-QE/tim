@@ -192,7 +192,7 @@ export default async function StressPage({
       <main className="flex-1">
         {trader.isDemoSeed && <DemoSeedBanner />}
         <header className="relative overflow-hidden border-b border-line">
-          <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-hero-wash" aria-hidden />
+          <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72" aria-hidden />
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <Link
               href={`/t/${slug}`}
@@ -384,7 +384,7 @@ export default async function StressPage({
                   </div>
 
                   {/* Metrics grid */}
-                  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft content-start">
+                  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-soft content-start">
                     <Metric
                       label="Policy return"
                       value={fmtPct(runResult.results.total_return)}
@@ -593,7 +593,7 @@ export default async function StressPage({
                       <p className="text-ink leading-relaxed text-[15px]">
                         {runResult.personas.consensus}
                       </p>
-                      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft">
+                      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-soft">
                         {runResult.personas.verdicts.map((v) => (
                           <PersonaCard key={v.persona_id} verdict={v} />
                         ))}
@@ -627,7 +627,7 @@ export default async function StressPage({
                       chain. The simulator runs these decisions day-by-day.
                     </p>
                   </div>
-                  <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft">
+                  <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-soft">
                     <PolicyMetric
                       label="Base notional"
                       value={`${(runResult.results.policy_summary.base_notional_pct! * 100).toFixed(0)}%`}
@@ -833,7 +833,7 @@ function ResiliencePanel({ data }: { data: StressResilienceResponse }) {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-soft">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-soft">
         <Metric
           label="Baseline return"
           value={fmtPct(data.baseline_return)}

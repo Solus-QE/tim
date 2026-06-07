@@ -130,7 +130,7 @@ export default async function AdminInvestorDetailPage({
                 No allocation intents on file.
               </p>
             ) : (
-              <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
+              <div className="overflow-hidden rounded-xl border border-line shadow-soft">
                 <table className="w-full text-sm">
                   <thead className="bg-canvas-alt text-xs uppercase tracking-wider text-ink-subtle">
                     <tr>
