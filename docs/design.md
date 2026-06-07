@@ -1,40 +1,47 @@
 # Design system
 
-The web app's visual language, rebuilt 2026-06 as **editorial finance** — the
-register of a serious financial publication (Economist / FT / Bloomberg), not a
-SaaS landing page. Warm paper, near-black ink, ONE sober navy accent, hairline
-rules instead of cards-and-shadows, sharp corners, and a serif display face.
-**No gradients, no pill buttons, no rounded-2xl card grids, no glow shadows.**
-Color is reserved for meaning (gains / losses), not decoration. Light + dark,
-switchable. The mechanics live in `apps/web/tailwind.config.ts` and
+The web app's visual language, rebuilt 2026-06 as **modern enterprise**
+(V7-inspired) — the register of a serious, well-funded AI/finance product.
+**Dark-first:** a near-black neutral charcoal canvas, clean **sans** display
+type (Inter, tight tracking, heavy weight), **rounded cards** that hold small
+product mockups, **white/monochrome pill** CTAs, a single restrained accent, and
+**light off-white interlude bands** in the middle of long pages. A subtle
+atmospheric glow sits behind the hero and closing CTA. Color is still reserved
+for meaning (gains / losses), not decoration. Light + dark, switchable, dark by
+default. The mechanics live in `apps/web/tailwind.config.ts` and
 `apps/web/src/app/globals.css`.
 
-**Why this exists:** an earlier "Stripe-style" pass leaned on a multi-stop
-gradient, pill buttons, tilted product mocks with fake browser chrome, and
-shadowed rounded cards — which read as a generic AI-generated template. The
-editorial system is the deliberate correction. If you find yourself reaching
-for a gradient, a pill, a soft drop-shadow, or a `rotate-[…]` mock, stop — that
-is the look we left behind.
+**Why this exists:** the previous "editorial finance" pass (warm paper,
+Newsreader serif, hairline rules, sharp corners, no gradients/pills) read as
+generic and was rejected. Before that, an even earlier neon "Stripe-style"
+gradient pass was also rejected. The current system targets a specific,
+distinctive reference (the V7 site) — dark, calm, product-forward — rather than
+a generic style. The thing to avoid is genericness, not any one technique.
 
-**Anti-goal (the AI-template tells, banned):** gradients of any kind as
-decoration; pill / fully-rounded buttons; `rounded-xl`+ cards in evenly-spaced
-shadowed grids; fake browser chrome (traffic-light dots); tilted/rotated
-"floating" UI; gradient-filled headline words or numbers; glow/brand-colored
-shadows; centered hero with a stat card. Favor: left-aligned editorial layout,
-hairline rules and real borders, sharp corners, big serif headlines, data set
-as **tables / tear-sheets / league tables**, generous whitespace, and the one
-accent used sparingly.
+**Still banned (the real anti-goals):** neon / multi-stop / rainbow gradients as
+decoration; fabricated social proof (client logos, testimonials, made-up stat
+cards) — we are pre-launch and show only honest numbers; gradient-filled
+headline words or numbers; presenting synthetic/demo performance as real. The
+hero/CTA `hero-aura` is a *single, very-low-opacity* radial vignette, not a
+decorative wash — keep it restrained.
 
-## Theming (light + dark)
+## Theming (light + dark, dark-default)
 
-Tokens are **CSS variables** in `globals.css` under `:root` (light) and `.dark`
-(dark). The Tailwind config maps each token to `rgb(var(--token) /
-<alpha-value>)` so `/opacity` modifiers work AND values flip per theme.
-Translucent tokens (`line`, `line-strong`) are stored as whole color strings.
+Tokens are **CSS variables** in `globals.css`. **Dark is the default** (set on
+`<html class="dark">` server-side and by the no-flash script). The light tokens
+live under `:root, .light`; the dark tokens under `.dark`. Both `.light` and
+`.dark` re-scope the variables, so a section opts into the opposite mode by
+carrying the class — this is how the long **light interlude region** sits inside
+the dark page (`<div className="light bg-canvas text-ink">…`), and how the
+always-dark footer carries `.dark`.
 
-- Applied by a **no-flash inline script** in `layout.tsx` that reads
-  `localStorage.theme` (falling back to `prefers-color-scheme`) and sets `.dark`
-  on `<html>` before first paint. `<html>` has `suppressHydrationWarning`.
+The Tailwind config maps each token to `rgb(var(--token) / <alpha-value>)` so
+`/opacity` modifiers work AND values flip per theme. Translucent tokens (`line`,
+`line-strong`) are stored as whole color strings.
+
+- Applied by a **no-flash inline script** in `layout.tsx`: stored
+  `localStorage.theme` wins; otherwise **dark** (not OS-following). `<html>` has
+  `suppressHydrationWarning` and a default `dark` class to avoid a light flash.
 - `ThemeToggle` (`components/theme-toggle.tsx`) flips the class via `lib/theme.ts`.
 
 **Never hardcode hex in components.** Use the token classes. Raw color lives
@@ -45,94 +52,118 @@ palettes (categorical regime lines).
 
 Names (same in both themes; values differ):
 
-- Text: `ink` (warm near-black) / `ink-muted` / `ink-subtle`
-- Surfaces: `canvas` (warm paper) / `canvas-alt` (deeper paper band) /
-  `canvas-card` (near-white raised). In dark mode these are warm near-blacks.
-- Borders: `line` (hairline) / `line-strong`. These do the structural work
-  that shadows used to.
-- Brand: `brand` — the single accent, a deep sober editorial blue
-  (`#1D3E63`, lifted to `#7CA7D9` in dark for legibility). Used for eyebrows
-  (`.kicker`), links, and small marks. `accent` and `spring` are **aliases of
-  `brand`** so legacy call sites resolve to the one accent.
-- Semantic (P&L, desaturated/print-like — never neon): `success` (forest) /
-  `danger` (brick) / `warn` (ochre). `term-green` / `term-amber` alias these
-  for small status dots.
+- Text: `ink` (near-white on dark / near-black on light) / `ink-muted` /
+  `ink-subtle`.
+- Surfaces: `canvas` (the base — true near-black `#080809` dark / warm paper
+  cream `#F0EEE7` light) / `canvas-alt` (a deeper band) / `canvas-card` (the
+  *raised* card — lighter than canvas on dark, near-white on light). Cards sit on
+  `canvas-card`; product-window mockups sit on `canvas` so they read as an inset
+  screen.
+- Borders: `line` (hairline) / `line-strong`. They define cards and dividers.
+- Brand: `brand` — the single accent, a restrained slate (`#404756` on light,
+  `#9CA5B8` on dark), almost monochrome. Used for eyebrows (`.kicker`), links,
+  and small marks **only** — CTAs are monochrome (see Buttons). `accent` and
+  `spring` are **aliases of `brand`** so legacy call sites resolve to the one
+  accent.
+- Semantic (P&L — clean, never neon): `success` / `danger` / `warn`.
+  `term-green` / `term-amber` alias these for small status dots.
 
-There is **no gradient token**. The retired `bg-brand-gradient` /
-`bg-hero-wash` keys are kept in the Tailwind config as *flat* fills so any
-not-yet-reworked call site renders a solid editorial color instead of breaking.
-Do not use them in new code.
+There is **no decorative gradient token**. The retired `bg-brand-gradient` /
+`bg-hero-wash` keys are kept as *flat* fills so any not-yet-reworked call site
+renders a solid color. The only intentional gradients are the `.hero-aura`
+radial vignette and chart area fills.
 
-Elevation: essentially flat. `--shadow-card` is a near-invisible hairline;
-`shadow-soft-lg` is reserved for the rare floating element. Default to a
-**border**, not a shadow.
+Elevation: rounded cards carry `shadow-soft` (visible on light, near-flat on
+dark — dark leans on the `line` border). `shadow-soft-lg` is for the rare
+floating element (e.g. the hero product card).
 
 ## Typography
 
-- **Display** (`--font-display`, **Newsreader**, a serif): all headlines and
-  large editorial text. The `.display` class sets family/weight/tracking;
-  per-use `text-*` sizes (often `clamp()`) layer on top. Redefining `.display`
-  re-skins every heading. Italic is available for editorial emphasis (e.g. the
-  hero's "*proven on-chain.*").
-- **Lede** (`.lede`, also Newsreader at weight 400): serif lead/intro
-  paragraphs — the broadsheet voice under a headline.
-- **Sans** (`--font-sans`, Inter): body, UI, buttons, labels.
+- **Display** (`.display`, **Hanken Grotesk**, sans): all headlines. Heavy weight
+  (600+), tight tracking (`-0.025em`), tight line-height. Per-use `text-*` sizes
+  (often `clamp()`) layer on top. Redefining `.display` re-skins every heading.
+  There is **no serif face** (deliberately not Inter, which reads as the AI
+  default).
+- **Lede** (`.lede`, Hanken Grotesk weight 400): calm sub-headline / intro paragraphs.
+- **Sans** (`--font-sans`, Hanken Grotesk): body, UI, buttons, labels — and
+  headlines. `--font-display` aliases it for any stray `font-display` utility.
 - **Mono** (`--font-mono`, JetBrains Mono): numeric/tabular data only — via
   `.nums` (tabular-nums, tight tracking). Also fine on tickers, hashes, paths.
   **Not** on headings.
 
 Eyebrows use `.kicker` (brand, uppercase, tracked). Quiet labels and table
 headers use `.label` (ink-subtle, uppercase, tracked). The wordmark uses
-`.brand-text` (serif).
+`.brand-text`.
 
 ## Shape, spacing, motion
 
-- **Sharp corners.** The Tailwind radius scale is overridden to ~2px (`sm`/
-  `DEFAULT`/`md`/`lg`), 3–4px for the larger keys; `rounded-full` survives for
-  dots and avatars only. There are no pills.
-- **Cards → bordered blocks.** Use `border border-line bg-canvas-card` (the
-  `.panel` class) — flat, hairline, sharp. No hover-lift, no shadow.
-- **Hairlines as structure:** `border`/`divide` with `line`, the `.hairline`
-  rule, `.term-rule` (center-fading). Sections are separated by `border-b
-  border-line`, not whitespace alone.
-- **Data as tables:** tear-sheets (label/value rows), league tables (column
-  header in `.label`, rows in `divide-y divide-line`, numbers in `.nums`). See
-  the home hero tear-sheet and the featured league table.
-- **Inverted band** (editorial rhythm): wrap a section in `dark` + `bg-canvas
-  text-ink` for a flat near-black "black page" with cream text. Straight edges,
-  no gradient, no blobs. See the home closing band.
-- Buttons (`components/ui/button.tsx`, unchanged `cva` API): `primary` (solid
-  ink — near-black on paper, cream on dark), `accent` (navy fill), `secondary`
-  / `outline` (bordered), `ghost`, `link` (real underline). The `gradient`
-  variant now collapses to solid ink.
+- **Restrained rounding.** The Tailwind radius scale is `sm 6 / DEFAULT 8 / md 10
+  / lg 12 / xl 16 / 2xl 20 / 3xl 24`, `full` for dots/avatars. Cards are
+  `rounded-xl`, buttons `rounded-lg`, inputs `rounded-lg`. Deliberately **not**
+  full pills or bubble-rounded cards — over-rounding reads as a template.
+- **Cards.** `rounded-xl border border-line bg-canvas-card` (the `Card` primitive
+  / `.panel` class), near-flat on dark. Small mockups go inside a `ProductWindow`
+  (a framed inset panel); the prominent landing cards use **real screenshots**
+  (see Charts & mockups).
+- **Buttons** (`components/ui/button.tsx`, unchanged `cva` API): `primary` is the
+  **monochrome workhorse** — `bg-ink text-canvas`, so it auto-renders as a light
+  button on dark and a dark button on light. `secondary` / `outline` are bordered
+  transparent; `ghost`, `link` retained. The `gradient` variant collapses to
+  `primary`.
+- **Section rhythm.** Long pages alternate: a **dark top** (hero → stats), a
+  **light interlude** (product, league, security, get-started, FAQ — wrapped in
+  `.light`), then a **dark closing CTA** + the always-dark footer. Sections are
+  separated by `border-b border-line`.
+- **Atmospheric glow:** `.hero-aura` (a `::before` radial vignette) + optional
+  `.dot-grid` texture on dark hero/CTA bands only. Restrained.
+- **Data as tables** still holds for dense data: league tables (column header in
+  `.label`, rows `divide-y divide-line`, numbers `.nums`), tear-sheets. The home
+  league table is wrapped in a rounded card.
 - Respect `prefers-reduced-motion` (handled globally in `globals.css`).
 
-## Charts
+## Charts, mockups & real screenshots
 
-Hand-rolled SVG (no charting lib). Colors from CSS variables via inline `style`
-or `currentColor` / `stroke-*` / `fill-*` — never raw hex. Keep them flat and
-monotone: a single ink or semantic stroke, **no gradient area fills**. Equity
-curves use `success`/`danger` by direction; marker halos use `stroke-canvas`.
+Hand-rolled SVG (no charting lib). Colors from CSS variables via `currentColor`
+/ `stroke-*` / `fill-*` — never raw hex. Equity curves use `success`/`danger` by
+direction; keep them near-monochrome (avoid colourful abstract charts — they read
+as a stock template). Small glyphs live in `components/landing/mockups.tsx`
+(`MiniEquityChart`, `MiniMirror`, `MiniChain`, `MiniFeeBar`, `MiniVerify`,
+`MiniTearSheet`) — pure, static, token-coloured.
+
+**The prominent landing cards use REAL screenshots of the app**, not mock
+graphics — this is what most separates it from a generic template, so keep it.
+They live in `apps/web/public/shots/` (`profile`, `marketplace`, `leaderboard`,
+`stress`, `verify`) and are wired via `BrowserShot` / `ShotCard` in
+`app/(marketing)/page.tsx`. To regenerate after a UI change: seed demo data
+(`pnpm --filter @tim/engine run seed:trader -- --rebuild`), run the app, capture
+each page with headless Chrome at `--force-device-scale-factor=2`, and crop the
+top marketing chrome (~264px at 2×) before saving. The shots include the DEMO
+banner on purpose (honest).
+
+## Honesty guardrails (override "match the reference")
+
+We are pre-launch and pre-license. **Do not** add client logo walls, customer
+testimonials, or invented stat cards to mimic a reference site — replace those
+slots with honest content (real platform counts, the verifiable tech stack, real
+product screenshots). Placeholder quotes must be labelled "Illustrative." Keep
+the **DEMO** marker on any seeded-data surface and the pre-license status
+visible. No em dashes in user-facing copy. Trust is the product.
 
 ## Adding a surface
 
-Reach for the existing primitives (`Button`, `Card`, `Input`, `.display`,
-`.lede`, `.nums`, `.kicker`, `.label`, `.container-wide`/`-narrow`) and token
-classes. A new page should need no new colors and no gradient. Prefer a table
-or a bordered block to a card grid. Keep the DEMO marker visible on any
-seeded-data surface, and keep mono confined to data.
+Reach for the existing primitives (`Button`, `Card`, `Input`, `ProductWindow`,
+`.display`, `.lede`, `.nums`, `.kicker`, `.label`, `.container-wide`/`-narrow`)
+and token classes. A new page should need no new colors. Dark is the default;
+use a `.light` wrapper for a light band. Keep mono confined to data.
 
 ## Rollout status
 
-The whole app is on the editorial system. The foundation (tokens, type,
-primitives) applies everywhere; the **public surface** — landing, marketplace,
-leaderboard, trader profile, how-it-works, sign-in, about, press, plus the
-header/footer — is fully reworked into editorial layouts (league tables, the
-hero tear-sheet, hairline KPI strips, underline segmented controls, serif
-numerals). Gradients, pill buttons, and brand-glow shadows have been removed
-**app-wide** (verified by grep). The signed-in surfaces (dashboard, mirror,
-paper, admin, security) inherit the new tokens/primitives — sharp corners, flat
-borders, serif display, no pills/gradients — and read editorial; their finer
-page-level layouts get tightened as they're touched. Charts keep semantic
-P&L colors; converting any remaining gradient area-fills to flat is the one
-open follow-up. When you touch any page, hold to the patterns above.
+**Foundation + landing** are on the V7 system: tokens (dark-first charcoal +
+light interlude), Inter sans display, rounded cards, pill buttons, the
+`hero-aura`, and the rebuilt landing (`app/(marketing)/page.tsx` + the
+`components/landing/` mockups), header, and footer. Every other surface
+(marketplace, trader profile, stress lab, dashboard, paper, admin, auth)
+**inherits** the new tokens and primitives — they pick up dark-default, rounded
+cards, and pill buttons automatically — but their page-level layouts are not yet
+hand-rebuilt to full V7 fidelity; tighten them surface-by-surface as you touch
+them. When you do, hold to the patterns above.

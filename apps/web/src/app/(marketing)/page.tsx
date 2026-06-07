@@ -1,282 +1,265 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { WaitlistForm } from '@/components/waitlist-form';
-import { type TraderCardData } from '@/components/trader-card';
-import { fmtPct, fmtPctUnsigned, fmtRatio } from '@/lib/utils';
 import {
-  loadVerifiedTraderCards,
-  loadPlatformStats,
-  sortTraders,
-  WAITLIST_DISPLAY_FLOOR,
-} from '@/lib/traders';
+  ProductWindow,
+  MiniChain,
+  MiniMirror,
+  MiniFeeBar,
+  MiniEquityChart,
+} from '@/components/landing/mockups';
+import { loadPlatformStats } from '@/lib/traders';
 
 export default async function LandingPage() {
-  const [traders, stats] = await Promise.all([
-    loadVerifiedTraderCards(),
-    loadPlatformStats(),
-  ]);
-  const featured = sortTraders(traders, 'sharpe').slice(0, 5);
-  const hero = featured[0] ?? null;
+  const stats = await loadPlatformStats();
 
   return (
     <>
-      {/* ── Hero ─────────────────────────────────────────────────────── */}
-      <section className="border-b border-line">
-        <div className="container-wide grid items-start gap-x-12 gap-y-14 py-16 md:py-24 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="max-w-2xl">
-            <p className="kicker">Verified algorithmic trading</p>
-            <h1 className="display mt-5 text-[clamp(2.75rem,6vw,5rem)] text-ink">
-              Real track records,{' '}
-              <span className="italic font-normal">proven on-chain.</span>
-            </h1>
-            <p className="lede mt-6 max-w-xl text-xl text-ink-muted">
-              Sisul connects profitable algorithmic traders with accredited US
-              investors. We pull a trader&apos;s full history from their broker, hash
-              it into a tamper-evident chain, and anchor it to Bitcoin. The edge is
-              provable before a dollar moves.
-            </p>
-            <div className="mt-9 flex flex-col items-start gap-x-6 gap-y-4 sm:flex-row sm:items-center">
-              <Button asChild size="lg" variant="primary">
-                <Link href="/marketplace">Browse verified traders</Link>
-              </Button>
-              <Link
-                href="/how-it-works"
-                className="group inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink underline-offset-4 hover:underline"
-              >
-                See how verification works
-                <span aria-hidden className="transition-transform group-hover:translate-x-0.5">
-                  →
-                </span>
-              </Link>
+      {/* ════════════════ DARK TOP ════════════════ */}
+
+      {/* Hero */}
+      <section className="hero-aura relative overflow-hidden bg-canvas">
+        <div className="dot-grid">
+          <div className="container-wide relative pb-10 pt-20 md:pt-28">
+            <div className="mx-auto max-w-4xl text-center">
+              <h1 className="display text-[clamp(2.4rem,4.4vw,3.5rem)] leading-[1.05] text-ink-muted">
+                Stop trusting screenshots.
+                <br />
+                <span className="text-ink">Start verifying performance.</span>
+              </h1>
+              <p className="mx-auto mt-6 max-w-xl text-[15px] leading-relaxed text-ink-muted md:text-base">
+                Sisul reads a trader&apos;s full broker history, hashes every trade
+                into a chain, and anchors it to Bitcoin. Verified traders,
+                accredited investors, and a track record anyone can check.
+              </p>
+              <div className="mt-8 flex items-center justify-center gap-6">
+                <Button asChild size="lg" variant="primary">
+                  <Link href="/marketplace">Get started</Link>
+                </Button>
+                <Link
+                  href="/how-it-works"
+                  className="group inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
+                >
+                  How it works
+                  <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+                </Link>
+              </div>
             </div>
-            <dl className="mt-12 flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-line pt-7">
-              <InlineStat label="Verified traders" value={stats.verifiedTraderCount.toLocaleString()} />
-              <InlineStat label="Chain-linked trades" value={stats.chainTradeCount.toLocaleString()} />
-              <InlineStat label="Bitcoin anchors" value={stats.anchorCount.toLocaleString()} />
-            </dl>
-          </div>
 
-          <div className="lg:pl-4">
-            <HeroTearSheet trader={hero} />
+            {/* Marquee: a real screenshot of the verified-trader profile */}
+            <BrowserShot
+              src="/shots/profile.png"
+              alt="A verified trader profile on Sisul, showing re-derived metrics and an intact hash chain"
+              url="sisul.app/t/vega-edge"
+              className="mx-auto mt-14 max-w-4xl"
+            />
           </div>
         </div>
       </section>
 
-      {/* ── Built-on strip ───────────────────────────────────────────── */}
-      <section className="border-b border-line bg-canvas-alt">
-        <div className="container-wide flex flex-wrap items-center gap-x-3 gap-y-2 py-4 text-[13px] text-ink-muted">
-          <span className="label">Built on</span>
-          {['Alpaca brokerage', 'SHA-256 hash chains', 'Bitcoin / OpenTimestamps', 'SEC Rule 506(c)'].map(
-            (t, i) => (
-              <span key={t} className="flex items-center gap-3">
-                {i > 0 && <span aria-hidden className="text-ink-subtle">·</span>}
-                <span className="font-medium">{t}</span>
+      {/* Logo / integrations strip */}
+      <section className="bg-canvas">
+        <div className="container-wide py-16">
+          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-subtle">
+            Built on
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-12 gap-y-5">
+            {['Alpaca', 'Bitcoin', 'OpenTimestamps', 'Parallel Markets', 'SEC 506(c)'].map((m) => (
+              <span key={m} className="text-base font-semibold tracking-tight text-ink-muted">
+                {m}
               </span>
-            ),
-          )}
-        </div>
-      </section>
-
-      {/* ── How it works, broadsheet conditions ─────────────────────── */}
-      <section className="border-b border-line">
-        <div className="container-wide py-20 md:py-28">
-          <div className="max-w-3xl">
-            <p className="kicker">How it works</p>
-            <h2 className="display mt-4 text-[clamp(2rem,4vw,3.25rem)] text-ink">
-              Four things have to be true at once.
-            </h2>
-            <p className="lede mt-5 max-w-2xl text-lg text-ink-muted">
-              Every US platform has one or two of these. You need all four for an
-              individual algo trader to manage outside money safely, legally, and
-              with a record anyone can check.
-            </p>
-          </div>
-          <div className="mt-12 divide-y divide-line border-t border-line">
-            {CONDITIONS.map((c) => (
-              <Condition key={c.n} {...c} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── The opening, $432M figure ───────────────────────────────── */}
-      <section className="border-b border-line bg-canvas-alt">
-        <div className="container-wide grid gap-x-12 gap-y-8 py-20 md:grid-cols-[0.9fr_1.1fr] md:items-center md:py-28">
-          <div>
-            <p className="kicker">The opening</p>
-            <p className="display mt-3 text-[clamp(4rem,9vw,7.5rem)] leading-[0.9] text-ink">
-              $432M
-            </p>
-          </div>
-          <div className="max-w-xl">
-            <p className="lede text-xl text-ink md:text-2xl">
-              routed to individual traders in Europe through Darwinex&apos;s regulated
-              marketplace. The model works. It just can&apos;t legally take US money,
-              and nobody has built the US version.
-            </p>
-            <p className="mt-5 leading-relaxed text-ink-muted">
-              We&apos;re pre-launch, so we won&apos;t show you logos or testimonials we
-              don&apos;t have. What we can show you is the engine, and one number from
-              the market we&apos;re walking into.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
-              <Link
-                href={
-                  stats.sampleVerifiedSlug
-                    ? `/verify/${stats.sampleVerifiedSlug}`
-                    : '/how-it-works'
-                }
-                className="group inline-flex items-center gap-1.5 font-semibold text-brand underline-offset-4 hover:underline"
-              >
-                {stats.sampleVerifiedSlug ? 'Verify a live chain yourself' : 'How verification works'}
-                <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
-              </Link>
-              {stats.waitlistCount >= WAITLIST_DISPLAY_FLOOR && (
-                <span className="text-sm text-ink-subtle">
-                  <span className="nums font-semibold text-ink">
-                    {stats.waitlistCount.toLocaleString()}
-                  </span>{' '}
-                  on the waitlist
-                </span>
-              )}
-            </div>
-            <p className="mt-6 text-xs leading-relaxed text-ink-subtle">
-              The $432M is Darwinex&apos;s number, not ours. Sisul has allocated
-              nothing. No real money moves here pre-license.
-            </p>
+      {/* Quote strip (placeholder, illustrative) */}
+      <section className="border-y border-line bg-canvas-alt">
+        <div className="container-wide grid gap-x-10 gap-y-8 py-14 md:grid-cols-4">
+          {QUOTES.map((q) => (
+            <figure key={q.who}>
+              <blockquote className="text-[13.5px] leading-relaxed text-ink-muted">{q.text}</blockquote>
+              <figcaption className="mt-3 text-[12px] text-ink-subtle">{q.who}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      {/* Workflow cards */}
+      <section className="bg-canvas">
+        <div className="container-wide py-20 md:py-28">
+          <h2 className="display max-w-2xl text-[clamp(1.6rem,3vw,2.4rem)] leading-tight text-ink">
+            The workflow, automated end to end.
+          </h2>
+          <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {WORKFLOWS.map((w) => (
+              <WorkflowCard key={w.title} {...w} />
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── Featured traders, league table ──────────────────────────── */}
-      {featured.length > 0 && (
-        <section className="border-b border-line">
-          <div className="container-wide py-20 md:py-28">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="max-w-2xl">
-                <p className="kicker">Top of the book</p>
-                <h2 className="display mt-4 text-[clamp(1.9rem,3.5vw,2.75rem)] text-ink">
-                  Ranked by risk-adjusted return.
-                </h2>
-                <p className="lede mt-4 text-lg text-ink-muted">
-                  Seeded demos while real traders onboard, but the chain is real and
-                  you can verify it yourself.
-                </p>
-              </div>
-              <Link
-                href="/marketplace"
-                className="group inline-flex items-center gap-1.5 font-semibold text-brand underline-offset-4 hover:underline"
-              >
-                Full marketplace
-                <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
-              </Link>
-            </div>
+      {/* Big stats + comparison sub-table */}
+      <section className="border-t border-line bg-canvas">
+        <div className="container-wide py-20 md:py-28">
+          <div className="grid divide-y divide-line overflow-hidden rounded-xl border border-line md:grid-cols-4 md:divide-x md:divide-y-0">
+            <BigStat value={stats.chainTradeCount.toLocaleString()} label="Chain-linked trades" />
+            <BigStat value={stats.verifiedTraderCount.toLocaleString()} label="Verified traders" />
+            <BigStat value={stats.anchorCount.toLocaleString()} label="Bitcoin anchors" />
+            <BigStat value="100%" label="On-chain & verifiable" />
+          </div>
+          <div className="mt-12 grid gap-x-8 gap-y-10 md:grid-cols-3">
+            <CompareCol dimension="Track-record check" before="Self-reported" after="Cryptographic proof" />
+            <CompareCol dimension="Custody" before="Pooled fund" after="Your own account" />
+            <CompareCol dimension="Fees" before="Management fees" after="Performance only" />
+          </div>
+        </div>
+      </section>
 
-            <div className="mt-10 border-t border-line">
-              <div className="hidden grid-cols-[2.2fr_1fr_1fr_1fr_0.8fr] gap-4 border-b border-line py-3 md:grid">
-                <span className="label">Trader</span>
-                <span className="label text-right">12-mo</span>
-                <span className="label text-right">Sharpe</span>
-                <span className="label text-right">Max DD</span>
-                <span className="label text-right">Fee</span>
+      {/* ════════════════ LIGHT MIDDLE ════════════════ */}
+      <div className="light bg-canvas text-ink">
+        {/* How the work gets done — 2x2 */}
+        <section className="bg-canvas">
+          <div className="container-wide py-20 md:py-28">
+            <p className="label">Built for verifiable capital</p>
+            <h2 className="display mt-3 max-w-2xl text-[clamp(1.6rem,3vw,2.4rem)] leading-tight text-ink">
+              How the work gets done.
+            </h2>
+            <div className="mt-12 grid gap-6 md:grid-cols-2">
+              <ShotCard
+                src="/shots/marketplace.png"
+                alt="The Sisul marketplace listing verified algorithmic traders"
+                title="Browse verified traders"
+                body="Every track record on the marketplace is re-derived from the chain. Filter by return, Sharpe, and drawdown."
+              />
+              <ShotCard
+                src="/shots/leaderboard.png"
+                alt="The Sisul leaderboard ranking traders by risk-adjusted return"
+                title="Ranked by risk-adjusted return"
+                body="A public league table you can sort by return, Sharpe, or discipline. No login required to look."
+              />
+              <ShotCard
+                src="/shots/stress.png"
+                alt="The Sisul stress lab replaying a strategy through market regimes"
+                title="Stress-test across market regimes"
+                body="Replay any strategy through curated historical and synthetic regimes before committing a dollar."
+              />
+              <ShotCard
+                src="/shots/verify.png"
+                alt="The Sisul chain verification page showing an intact hash chain"
+                title="Verify every chain independently"
+                body="Re-run any chain and check the Bitcoin anchor yourself. Download the proof. Trust nothing, verify everything."
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Testimonials (placeholder quotes, honest stats) */}
+        <section className="border-t border-line bg-canvas-alt">
+          <div className="container-wide grid gap-6 py-20 md:grid-cols-2 md:py-24">
+            <StatQuoteCard
+              kpiLabel="Funds in Sisul custody"
+              kpiValue="$0"
+              quote="Capital never leaves the brokerage account. That is the part allocators actually care about."
+              who="Illustrative · allocator, family office"
+            />
+            <StatQuoteCard
+              kpiLabel="Trades hash-verified"
+              kpiValue="100%"
+              quote="Re-deriving every number straight from the chain changes the diligence conversation."
+              who="Illustrative · quantitative trader"
+            />
+          </div>
+        </section>
+
+        {/* Comparison table */}
+        <section className="border-t border-line bg-canvas">
+          <div className="container-wide py-20 md:py-28">
+            <h2 className="display max-w-2xl text-[clamp(1.6rem,3vw,2.4rem)] leading-tight text-ink">
+              The old way, and the Sisul way.
+            </h2>
+            <div className="mt-10 overflow-hidden rounded-2xl border border-line bg-canvas-card shadow-soft">
+              <div className="hidden grid-cols-[1.6fr_1fr_1fr_1fr] gap-4 border-b border-line px-6 py-3.5 md:grid">
+                <span className="label">Capability</span>
+                <span className="label">Before</span>
+                <span className="label">With Sisul</span>
+                <span className="label text-right">Result</span>
               </div>
               <ul className="divide-y divide-line">
-                {featured.map((t) => (
-                  <LeagueRow key={t.publicSlug} trader={t} />
+                {COMPARISON.map((r) => (
+                  <CompareRow key={r.capability} {...r} />
                 ))}
               </ul>
             </div>
           </div>
         </section>
-      )}
 
-      {/* ── Get started, two sides ──────────────────────────────────── */}
-      <section className="border-b border-line">
-        <div className="container-wide py-20 md:py-28">
-          <p className="kicker">Get started</p>
-          <h2 className="display mt-4 max-w-3xl text-[clamp(1.9rem,3.5vw,2.75rem)] text-ink">
-            Two sides, one rail between them.
-          </h2>
-          <div className="mt-12 grid gap-y-12 md:grid-cols-2 md:divide-x md:divide-line">
-            <SplitColumn
-              className="md:pr-12"
-              tag="For traders"
-              title="Get your real track record verified."
-              body="Prove your edge now. Once Sisul is licensed, we handle the legal, compliance, and investor side. You just keep trading."
-              fee="At launch you keep 20% of the profits. Today it's free; verification costs nothing."
-              cta="Join trader waitlist"
-              persona="trader"
-            />
-            <SplitColumn
-              className="md:pl-12"
-              tag="For investors"
-              title="Back the traders you'd bet on."
-              body="Sign non-binding letters of intent today. Once licensed, allocate from $10K, keep the money in your own brokerage, and watch every position in real time."
-              fee="At launch you pay performance fees on real gains. Today, no money moves at all."
-              cta="Join investor waitlist"
-              persona="investor"
-            />
+        {/* Capability stat cards */}
+        <section className="border-t border-line bg-canvas-alt">
+          <div className="container-wide grid gap-x-10 gap-y-12 py-20 md:grid-cols-3 md:py-24">
+            {CAPABILITIES.map((c) => (
+              <div key={c.value}>
+                <p className="nums text-[clamp(2.5rem,5vw,3.5rem)] font-semibold leading-none text-ink">{c.value}</p>
+                <h3 className="display mt-4 text-lg leading-snug text-ink">{c.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">{c.body}</p>
+              </div>
+            ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── FAQ ──────────────────────────────────────────────────────── */}
-      <section className="border-b border-line">
-        <div className="container-wide grid gap-x-12 gap-y-10 py-20 md:grid-cols-[0.7fr_1.3fr] md:py-28">
-          <div>
-            <p className="kicker">FAQ</p>
-            <h2 className="display mt-4 text-[clamp(1.9rem,3.5vw,2.75rem)] text-ink">
-              Common questions.
-            </h2>
-            <p className="lede mt-5 text-lg text-ink-muted">
-              For the licensing position in detail, see the{' '}
-              <Link href="/legal/regulatory" className="text-brand underline underline-offset-4">
-                regulatory page
-              </Link>
-              .
-            </p>
+        {/* Enterprise-grade security */}
+        <section className="border-t border-line bg-canvas">
+          <div className="container-wide py-20 md:py-28">
+            <div className="grid gap-x-12 gap-y-8 md:grid-cols-[1.3fr_1fr] md:items-end">
+              <div>
+                <h2 className="display text-[clamp(1.6rem,3vw,2.4rem)] leading-tight text-ink">
+                  Enterprise-grade security.
+                </h2>
+                <p className="lede mt-4 max-w-xl text-base text-ink-muted">
+                  Your capital stays yours. Funds never touch Sisul, the chain is
+                  read only, and everything is independently verifiable.
+                </p>
+                <Link
+                  href="/legal/security"
+                  className="group mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand underline-offset-4 hover:underline"
+                >
+                  Security &amp; data policy
+                  <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2 md:justify-end">
+                {['No custody', 'Bitcoin-anchored', 'Read-only', 'Rate-limited', '506(c)'].map((b) => (
+                  <span key={b} className="rounded-full border border-line bg-canvas-card px-3 py-1 text-xs font-semibold text-ink-muted">
+                    {b}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="mt-12 grid gap-x-8 gap-y-5 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-3">
+              {SECURITY.map((s) => (
+                <TickItem key={s}>{s}</TickItem>
+              ))}
+            </div>
           </div>
-          <div className="border-t border-line">
-            <FAQ
-              q="Is my money safe?"
-              a="Your money stays in your own Alpaca account. Sisul never holds it. You can withdraw or close positions whenever you want, the same way you would with any brokerage."
-            />
-            <FAQ
-              q="How do you verify a trader's track record?"
-              a="We read their full live execution history through Alpaca's API. Every trade is hashed and chained, so changing any past trade invalidates every hash after it. The chain's root is anchored to Bitcoin through OpenTimestamps."
-            />
-            <FAQ
-              q="What's the fee structure?"
-              a="Performance fees only. A trader earns a percentage of the profit they make for you (usually 15 to 25%), and Sisul takes a cut of that. There are no management fees and no fees on losses. It's high-watermark, so you never pay twice for the same gain."
-            />
-            <FAQ
-              q="Do I need to be an accredited investor?"
-              a="Yes. SEC rules require it for the size and risk profile this platform targets. Generally that means $1M+ net worth (excluding your home) or $200K+ income for two years. We verify status through Parallel Markets."
-            />
-            <FAQ
-              q="Is Sisul a registered investment adviser?"
-              a="Not yet. We're pre-launch and pre-license, pursuing either direct SEC/state registration or a sub-advisor arrangement under an existing RIA umbrella. Until that's done, no real money moves through the platform."
-            />
-            <FAQ
-              q="What if a trader stops performing?"
-              a="You can reduce or withdraw your allocation whenever you want. Per-investor stop-loss limits are enforced at the brokerage layer, and we can revoke a trader's access immediately on any sign of manipulation or breach."
-            />
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      {/* ── Closing, inverted band ──────────────────────────────────── */}
-      <section className="dark border-t border-line bg-canvas text-ink">
-        <div className="container-wide grid items-end gap-12 py-20 md:grid-cols-12 md:py-28">
+      {/* ════════════════ DARK CTA ════════════════ */}
+      <section className="hero-aura bg-canvas">
+        <div className="container-wide grid items-end gap-12 py-24 md:grid-cols-12 md:py-32">
           <div className="md:col-span-7">
-            <p className="kicker">Status</p>
-            <h2 className="display mt-4 text-[clamp(2rem,4vw,3.25rem)] text-ink">
-              We&apos;re building this in the open.
+            <p className="label">Verifiable capital, at scale</p>
+            <h2 className="display mt-4 text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.05] text-ink">
+              Verify once.
+              <br />
+              Mirror everywhere.
+              <br />
+              <span className="text-ink-muted">Pay on profits.</span>
             </h2>
-            <p className="lede mt-5 max-w-xl text-lg text-ink-muted">
-              Pre-revenue, pre-license. What works today: the verification engine and
-              the first verified profiles. What&apos;s next: real traders, an RIA
-              partnership, and live trading.
+            <p className="lede mt-6 max-w-lg text-base text-ink-muted">
+              Pre-revenue, pre-license. The verification engine and the first
+              verified profiles work today. Real traders, an RIA partnership, and
+              live trading are next.
             </p>
           </div>
           <div className="md:col-span-5">
@@ -290,176 +273,216 @@ export default async function LandingPage() {
 
 /* ── content ───────────────────────────────────────────────────────── */
 
-const CONDITIONS = [
+const QUOTES = [
+  { text: '“The verification model is what allocators have been missing for a decade.”', who: 'Illustrative · multi-strategy allocator' },
+  { text: '“Onboarding a verified track record took a day, not a quarter of diligence.”', who: 'Illustrative · emerging manager' },
+  { text: '“Mirroring into my own account, with no lock-up, is the whole unlock.”', who: 'Illustrative · accredited investor' },
+  { text: '“A record anyone can re-check is a different category of trust.”', who: 'Illustrative · risk partner' },
+];
+
+const WORKFLOWS = [
   {
-    n: '01',
-    title: 'We verify the track record',
-    body: "A trader's full history is read straight from their broker and hashed into a chain whose root is stamped onto Bitcoin. Edit any past trade and the chain breaks, visibly. Every profile re-derives the whole thing on demand.",
+    title: 'Verification, fully automated',
+    body: "Pull a trader's full broker history and hash it into a chain anchored to Bitcoin.",
+    window: 'verify · chain',
+    mockup: <MiniChain />,
   },
   {
-    n: '02',
-    title: 'Your money stays in your account',
-    body: 'Allocations live in your own brokerage account. No pooled fund, no lock-up. Sisul only ever gets permission to place trades, never custody. Pre-license, nothing is allocated yet.',
+    title: 'Mirroring as a repeatable system',
+    body: 'Every investor account follows the trader, scaled to size, position for position.',
+    window: 'dashboard · mirror',
+    mockup: <MiniMirror />,
   },
   {
-    n: '03',
-    title: 'Your account follows the trader',
-    body: 'When the trader trades, your account mirrors it, scaled to your size, within milliseconds. The same code runs it as a simulation today, so nothing changes on launch day.',
+    title: 'Risk your team can actually see',
+    body: 'Replay any strategy through curated market regimes before a dollar moves.',
+    window: 'stress · regime',
+    mockup: <MiniEquityChart variant="shock" />,
   },
   {
-    n: '04',
-    title: 'You pay on profits, or not at all',
-    body: 'No subscription, no management fee. A trader earns a cut of the profit they make you, on a high-watermark basis, so a drawdown and recovery never costs you twice. Lose money, pay nothing.',
+    title: 'Fees that align incentives',
+    body: 'Performance fees only, on a high-watermark basis. Lose money, pay nothing.',
+    window: 'fees · profit-share',
+    mockup: <MiniFeeBar />,
   },
+];
+
+const COMPARISON = [
+  { capability: 'Track-record verification', before: 'Trust screenshots', after: 'Bitcoin-anchored chain', result: 'Tamper-evident' },
+  { capability: 'Custody of funds', before: 'Pooled, locked up', after: 'Your own brokerage', result: 'Withdraw anytime' },
+  { capability: 'Fee structure', before: '2-and-20, win or lose', after: 'Performance only', result: 'Aligned' },
+  { capability: 'Minimum allocation', before: '$1M+ minimums', after: 'From $10K', result: 'Accessible' },
+  { capability: 'Transparency', before: 'Quarterly letters', after: 'Live positions', result: 'Real-time' },
+  { capability: 'Onboarding diligence', before: 'Weeks of review', after: 'Verify on day one', result: 'Instant' },
+];
+
+const CAPABILITIES = [
+  { value: 'SHA-256', title: 'Every trade hashed and chained from the first fill', body: 'Edit any past trade and every downstream hash breaks, visibly.' },
+  { value: 'OTS', title: 'Each chain root timestamped to Bitcoin', body: 'Anchored through OpenTimestamps, independently confirmable.' },
+  { value: '$0', title: 'Never held in custody by Sisul', body: 'Allocations live in your account; we only get trade permission.' },
+];
+
+const SECURITY = [
+  'Audit trail on every state change',
+  'Funds never held by Sisul',
+  'Hash-chained end to end',
+  'Independently verifiable at /verify',
+  'Signed, revocable sessions',
+  'CSRF checks and API rate limits',
 ];
 
 /* ── pieces ────────────────────────────────────────────────────────── */
 
-function InlineStat({ label, value }: { label: string; value: string }) {
+function BigStat({ value, label }: { value: string; label: string }) {
   return (
-    <div>
-      <dd className="nums text-2xl font-semibold leading-none text-ink">{value}</dd>
-      <dt className="label mt-2">{label}</dt>
+    <div className="px-7 py-9">
+      <p className="nums text-4xl font-semibold leading-none tracking-tight text-ink">{value}</p>
+      <p className="mt-2.5 text-[13px] text-ink-muted">{label}</p>
     </div>
   );
 }
 
-/** Editorial fund tear-sheet, the featured trader as a financial fact box.
- *  Hairline borders, real data, no chrome or tilt. */
-function HeroTearSheet({ trader }: { trader: TraderCardData | null }) {
-  if (!trader) {
-    return (
-      <div className="border border-line bg-canvas-card p-6">
-        <p className="text-sm text-ink-muted">Verified profiles load here as traders onboard.</p>
-      </div>
-    );
-  }
-  const ret = trader.metrics.totalReturn ?? 0;
+function CompareCol({ dimension, before, after }: { dimension: string; before: string; after: string }) {
   return (
-    <div className="border border-line bg-canvas-card">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-        <p className="display text-base text-ink">{trader.displayName}</p>
-        <span className="label flex items-center gap-1.5 text-success">
-          <span className="dot bg-term-green" /> Verified
-        </span>
-      </div>
-      <div className="px-5 py-5">
-        <p className="label">Twelve-month return</p>
-        <p className={'nums mt-1.5 text-4xl font-semibold leading-none ' + (ret >= 0 ? 'text-success' : 'text-danger')}>
-          {fmtPct(trader.metrics.totalReturn)}
-        </p>
-        <dl className="mt-5 border-y border-line">
-          <TearRow label="Sharpe ratio" value={fmtRatio(trader.metrics.sharpe)} />
-          <TearRow label="Maximum drawdown" value={fmtPctUnsigned(trader.metrics.maxDrawdown, 1)} />
-          <TearRow label="Recorded trades" value={trader.metrics.tradeCount.toLocaleString()} />
-        </dl>
-        <p className="mt-4 text-[11px] leading-relaxed text-ink-subtle">
-          Root hash anchored to Bitcoin via OpenTimestamps. Tamper-evident and
-          independently verifiable at <span className="nums">/verify</span>.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function TearRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-b-0">
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="nums text-sm font-semibold text-ink">{value}</dd>
-    </div>
-  );
-}
-
-function Condition({ n, title, body }: { n: string; title: string; body: string }) {
-  return (
-    <div className="grid gap-x-10 gap-y-3 py-8 md:grid-cols-12">
-      <div className="flex items-baseline gap-4 md:col-span-5">
-        <span className="display text-3xl text-brand">{n}</span>
-        <h3 className="display text-xl leading-snug text-ink">{title}</h3>
-      </div>
-      <p className="max-w-2xl leading-relaxed text-ink-muted md:col-span-7">{body}</p>
-    </div>
-  );
-}
-
-function LeagueRow({ trader }: { trader: TraderCardData }) {
-  const ret = trader.metrics.totalReturn ?? 0;
-  return (
-    <li>
-      <Link
-        href={`/t/${trader.publicSlug}`}
-        className="group grid grid-cols-2 items-baseline gap-x-4 gap-y-1 py-4 md:grid-cols-[2.2fr_1fr_1fr_1fr_0.8fr]"
-      >
-        <div className="md:col-span-1">
-          <span className="display text-lg text-ink underline-offset-4 group-hover:underline">
-            {trader.displayName}
-          </span>
-          {trader.isDemoSeed && <span className="label ml-2 align-middle text-warn">Demo</span>}
-          <span className="mt-0.5 block text-xs text-ink-subtle md:hidden">
-            Sharpe {fmtRatio(trader.metrics.sharpe)} · {trader.metrics.tradeCount.toLocaleString()} trades
-          </span>
+    <div className="border-t border-line pt-5">
+      <p className="display text-base text-ink">{dimension}</p>
+      <dl className="mt-3 space-y-1.5 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-ink-subtle">Before</dt>
+          <dd className="text-ink-subtle line-through decoration-ink-subtle/40">{before}</dd>
         </div>
-        <span className={'nums text-right text-base ' + (ret >= 0 ? 'text-success' : 'text-danger')}>
-          {fmtPct(trader.metrics.totalReturn)}
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-ink-subtle">With Sisul</dt>
+          <dd className="font-semibold text-ink">{after}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function WorkflowCard({
+  title,
+  body,
+  window: windowLabel,
+  mockup,
+}: {
+  title: string;
+  body: string;
+  window: string;
+  mockup: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col rounded-2xl border border-line bg-canvas-card p-4">
+      <ProductWindow label={windowLabel}>
+        <div className="flex min-h-[80px] items-center">{mockup}</div>
+      </ProductWindow>
+      <div className="mt-5 px-1">
+        <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
+        <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">{body}</p>
+      </div>
+    </div>
+  );
+}
+
+/** A real screenshot framed as a browser window. */
+function BrowserShot({
+  src,
+  alt,
+  url,
+  className = '',
+}: {
+  src: string;
+  alt: string;
+  url?: string;
+  className?: string;
+}) {
+  return (
+    <div className={'overflow-hidden rounded-xl border border-line bg-canvas-card shadow-soft-lg ' + className}>
+      <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+        <span className="flex gap-1.5" aria-hidden>
+          <span className="h-2 w-2 rounded-full bg-ink/20" />
+          <span className="h-2 w-2 rounded-full bg-ink/20" />
+          <span className="h-2 w-2 rounded-full bg-ink/20" />
         </span>
-        <span className="nums hidden text-right text-ink-muted md:block">
-          {fmtRatio(trader.metrics.sharpe)}
-        </span>
-        <span className="nums hidden text-right text-danger/90 md:block">
-          {fmtPctUnsigned(trader.metrics.maxDrawdown, 1)}
-        </span>
-        <span className="nums hidden text-right text-ink-muted md:block">
-          {(trader.performanceFeeShare * 100).toFixed(0)}%
-        </span>
-      </Link>
+        {url && <span className="ml-2 font-mono text-[11px] text-ink-subtle">{url}</span>}
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} className="block w-full" loading="lazy" />
+    </div>
+  );
+}
+
+/** A feature card whose visual is a real product screenshot. */
+function ShotCard({ src, alt, title, body }: { src: string; alt: string; title: string; body: string }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-canvas-card shadow-soft">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} className="block w-full border-b border-line" loading="lazy" />
+      <div className="p-6 md:p-7">
+        <h3 className="display text-xl leading-snug text-ink">{title}</h3>
+        <p className="mt-2.5 leading-relaxed text-ink-muted">{body}</p>
+      </div>
+    </div>
+  );
+}
+
+function StatQuoteCard({
+  kpiLabel,
+  kpiValue,
+  quote,
+  who,
+}: {
+  kpiLabel: string;
+  kpiValue: string;
+  quote: string;
+  who: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-line bg-canvas-card p-8 shadow-soft md:p-10">
+      <p className="label">{kpiLabel}</p>
+      <p className="nums mt-2 text-[clamp(3rem,6vw,4.5rem)] font-semibold leading-none text-ink">{kpiValue}</p>
+      <blockquote className="display mt-8 text-xl leading-snug text-ink">{quote}</blockquote>
+      <figcaption className="mt-5 flex items-center gap-3 text-sm text-ink-muted">
+        <span className="h-8 w-8 rounded-full border border-line bg-canvas" aria-hidden />
+        {who}
+      </figcaption>
+    </div>
+  );
+}
+
+function CompareRow({
+  capability,
+  before,
+  after,
+  result,
+}: {
+  capability: string;
+  before: string;
+  after: string;
+  result: string;
+}) {
+  return (
+    <li className="grid grid-cols-2 items-center gap-x-4 gap-y-1 px-6 py-4 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
+      <span className="flex items-center gap-2.5 font-medium text-ink">
+        <span className="dot rounded-full bg-brand" aria-hidden />
+        {capability}
+      </span>
+      <span className="hidden text-sm text-ink-subtle line-through decoration-ink-subtle/40 md:block">{before}</span>
+      <span className="text-right text-sm text-ink-muted md:text-left">{after}</span>
+      <span className="text-right text-sm font-semibold text-success">{result}</span>
     </li>
   );
 }
 
-function SplitColumn({
-  className,
-  tag,
-  title,
-  body,
-  fee,
-  cta,
-  persona,
-}: {
-  className?: string;
-  tag: string;
-  title: string;
-  body: string;
-  fee: string;
-  cta: string;
-  persona: 'trader' | 'investor';
-}) {
+function TickItem({ children }: { children: React.ReactNode }) {
   return (
-    <div className={className}>
-      <p className="label">{tag}</p>
-      <h3 className="display mt-3 text-2xl text-ink">{title}</h3>
-      <p className="mt-4 leading-relaxed text-ink-muted">{body}</p>
-      <p className="mt-4 text-sm text-ink-subtle">{fee}</p>
-      <div className="mt-7">
-        <WaitlistForm defaultPersona={persona} source={`split_${persona}`} ctaLabel={cta} />
-      </div>
+    <div className="flex items-start gap-2.5">
+      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success/15 text-success" aria-hidden>
+        <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={3}>
+          <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      <span className="text-sm leading-relaxed text-ink-muted">{children}</span>
     </div>
-  );
-}
-
-function FAQ({ q, a }: { q: string; a: string }) {
-  return (
-    <details className="group border-b border-line py-5">
-      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 marker:hidden [&::-webkit-details-marker]:hidden">
-        <span className="display text-lg text-ink">{q}</span>
-        <span
-          aria-hidden
-          className="shrink-0 text-xl leading-none text-ink-subtle transition-transform duration-200 group-open:rotate-45"
-        >
-          +
-        </span>
-      </summary>
-      <p className="mt-3 max-w-2xl leading-relaxed text-ink-muted">{a}</p>
-    </details>
   );
 }

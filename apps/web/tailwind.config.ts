@@ -29,8 +29,8 @@ const config: Config = {
           DEFAULT: 'var(--line)',
           strong: 'var(--line-strong)',
         },
-        // Primary brand: Stripe indigo. `accent` aliases brand so legacy
-        // call sites pick up the new color with no edits.
+        // Single restrained accent (deep indigo on light, periwinkle on dark).
+        // `accent` aliases brand so legacy call sites resolve with no edits.
         brand: {
           DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
           fg: 'rgb(var(--brand-fg) / <alpha-value>)',
@@ -74,14 +74,18 @@ const config: Config = {
           'Consolas',
           'monospace',
         ],
-        // Editorial serif display (Newsreader), serif fallback stack.
+        // Display = the same clean sans (Inter) as body; headlines lean on
+        // weight + tight tracking, not a separate face.
         display: [
-          'var(--font-display)',
-          'ui-serif',
-          'Georgia',
-          'Cambria',
-          'Times New Roman',
-          'serif',
+          'var(--font-sans)',
+          'ui-sans-serif',
+          'system-ui',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'Segoe UI',
+          'Helvetica Neue',
+          'Arial',
+          'sans-serif',
         ],
       },
       backgroundImage: {
@@ -99,18 +103,17 @@ const config: Config = {
         'soft-lg': 'var(--shadow-card-lg)',
         brand: 'var(--shadow-brand)',
       },
-      // Sharp by intent. A hair of radius (2px) keeps inputs from looking
-      // broken; `full` stays for dots and avatars only. No more pill/rounded-2xl.
+      // Rounded scale (V7 register): soft cards, pill buttons via `full`.
       borderRadius: {
         none: '0',
-        sm: '2px',
-        DEFAULT: '2px',
-        md: '2px',
-        lg: '2px',
-        xl: '3px',
-        '2xl': '3px',
-        '3xl': '4px',
-        '4xl': '4px',
+        sm: '6px',
+        DEFAULT: '8px',
+        md: '10px',
+        lg: '12px',
+        xl: '16px',
+        '2xl': '20px',
+        '3xl': '24px',
+        '4xl': '32px',
         full: '9999px',
       },
       fontVariantNumeric: {

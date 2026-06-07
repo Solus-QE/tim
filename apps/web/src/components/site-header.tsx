@@ -16,23 +16,37 @@ export async function SiteHeader() {
   const isAdmin = session?.user.role === 'admin';
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-canvas/90 backdrop-blur-md">
+    <header className="dark sticky top-0 z-50 bg-canvas/80 backdrop-blur-xl">
+      {/* Slim announcement bar (V7's top strip). */}
+      <div className="border-b border-line/60">
+        <Link
+          href="/how-it-works"
+          className="container-wide flex h-9 items-center justify-center gap-2 text-[12px] text-ink-muted transition-colors hover:text-ink"
+        >
+          <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
+            New
+          </span>
+          <span className="truncate">Paper-trading mirror is live. See how verification works</span>
+          <span aria-hidden>→</span>
+        </Link>
+      </div>
+
       <div className="container-wide flex h-16 items-center justify-between gap-4">
         <Link href="/" className="shrink-0">
           <span className="brand-text text-xl text-ink">Sisul</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center gap-8 md:flex">
           <NavLink href="/marketplace">Marketplace</NavLink>
           <NavLink href="/leaderboard">Leaderboard</NavLink>
           <NavLink href="/how-it-works">How it works</NavLink>
+          <NavLink href="/about">Company</NavLink>
           {session && <NavLink href="/dashboard">Dashboard</NavLink>}
-          {session && <NavLink href="/dashboard/paper">Paper</NavLink>}
           {isAdmin && <NavLink href="/admin/traders">Admin</NavLink>}
         </nav>
 
-        <div className="flex items-center gap-4">
-          <ThemeToggle />
+        <div className="flex items-center gap-3">
+          <ThemeToggle className="border-line" />
           {session ? (
             <>
               <Link
@@ -47,23 +61,23 @@ export async function SiteHeader() {
             <>
               <Link
                 href="/sign-in"
-                className="hidden text-sm font-semibold text-ink-muted transition-colors hover:text-ink sm:inline-block"
+                className="hidden text-sm font-medium text-ink-muted transition-colors hover:text-ink sm:inline-block"
               >
-                Sign in
+                Log in
               </Link>
               <Button asChild size="sm" variant="primary" className="hidden sm:inline-flex">
-                <Link href="/marketplace">Browse traders</Link>
+                <Link href="/marketplace">Get started</Link>
               </Button>
             </>
           )}
         </div>
       </div>
 
-      {/* Newspaper-style status rule, regulatory note left, live counts right. */}
-      <div className="border-t border-line bg-canvas-alt">
+      {/* Hairline carries the live counts, quietly. */}
+      <div className="border-t border-line/60">
         <div className="container-wide flex h-8 items-center gap-x-3 overflow-hidden whitespace-nowrap text-[11px] text-ink-subtle">
           <span className="flex items-center gap-1.5 font-medium uppercase tracking-[0.1em] text-ink-muted">
-            <span className="dot bg-term-amber" />
+            <span className="dot rounded-full bg-term-amber" />
             Pre-license
           </span>
           <span className="hidden text-ink-subtle sm:inline">· no capital deployed</span>
@@ -82,7 +96,7 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
-      className="border-b-2 border-transparent py-0.5 text-sm font-medium text-ink-muted transition-colors hover:border-ink/30 hover:text-ink"
+      className="text-sm font-medium text-ink-muted transition-colors hover:text-ink"
     >
       {children}
     </Link>

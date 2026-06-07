@@ -3,91 +3,97 @@
 @tailwind utilities;
 
 /*
- * Editorial-finance design system (rebuilt 2026-06). The voice is a serious
- * financial publication: warm paper, near-black ink, ONE sober navy accent,
- * hairline rules instead of cards-and-shadows, sharp corners, a serif display
- * face. No gradients, no pill buttons, no glow. Color is reserved for meaning
- * (gains / losses), not decoration.
+ * Modern enterprise design system (rebuilt 2026-06, V7-inspired). Dark-first:
+ * a near-black neutral charcoal canvas, clean sans display type, rounded cards
+ * holding real product mockups, white/monochrome pill CTAs, a single restrained
+ * accent, and light off-white interlude bands. A subtle atmospheric glow on the
+ * hero, never the neon multi-stop gradients we explicitly rejected. Color is
+ * still reserved for P&L meaning (gains / losses), not decoration.
  *
  * Tokens are CSS variables so the same Tailwind names (bg-canvas, text-ink,
- * border-line) resolve per theme. Channel triplets ("26 26 24") are consumed
- * as `rgb(var(--token) / <alpha-value>)`; translucent tokens (lines) whole.
- * A section can opt into dark by carrying the `dark` class — it re-scopes the
- * variables, so an inverted "black page" band works on a paper page.
+ * border-line) resolve per theme. Channel triplets ("9 9 11") are consumed as
+ * `rgb(var(--token) / <alpha-value>)`; translucent tokens (lines) whole. Dark
+ * is the default (set on <html> by the no-flash script). A section opts into the
+ * opposite mode by carrying `.light` or `.dark` — both re-scope the variables,
+ * so a light interlude band sits cleanly inside a dark page and vice-versa.
  */
 @layer base {
-  :root {
+  /* ── Light interlude tokens (also the toggle's light theme) ───────────── */
+  :root,
+  .light {
     color-scheme: light;
 
-    /* warm near-black ink on paper */
-    --ink: 26 26 24;          /* #1A1A18 */
-    --ink-muted: 86 82 73;    /* #565249 */
-    --ink-subtle: 140 134 121;/* #8C8679 */
+    /* warm near-black ink on a warm paper cream */
+    --ink: 24 22 19;          /* #181613 */
+    --ink-muted: 92 87 79;    /* #5C574F */
+    --ink-subtle: 138 131 120;/* #8A8378 */
 
-    /* paper surfaces — warm off-white, a deeper band, near-white raised */
-    --canvas: 250 248 243;    /* #FAF8F3 */
-    --canvas-alt: 243 240 232;/* #F3F0E8 */
-    --canvas-card: 255 254 250;/* #FFFEFA */
+    /* warm paper surfaces */
+    --canvas: 240 238 231;    /* #F0EEE7 */
+    --canvas-alt: 232 229 220;/* #E8E5DC */
+    --canvas-card: 248 247 242;/* #F8F7F2 */
 
     /* hairlines — warm ink at low alpha */
-    --line: rgba(26, 26, 24, 0.14);
-    --line-strong: rgba(26, 26, 24, 0.28);
+    --line: rgba(24, 22, 19, 0.12);
+    --line-strong: rgba(24, 22, 19, 0.20);
 
-    /* the single accent: a deep, sober editorial blue (links, eyebrows, marks) */
-    --brand: 29 62 99;        /* #1D3E63 */
-    --brand-fg: 250 248 243;
-    --spring: 29 62 99;       /* alias kept so legacy call sites resolve */
-    --spring-fg: 250 248 243;
+    /* restrained slate accent, almost monochrome, links & eyebrows only */
+    --brand: 64 71 86;        /* #404756 */
+    --brand-fg: 240 238 231;
+    --spring: 64 71 86;
+    --spring-fg: 240 238 231;
 
     --accent: var(--brand);
     --accent-fg: var(--brand-fg);
 
-    /* P&L semantics — desaturated, print-like, never neon */
-    --success: 30 110 72;     /* #1E6E48 forest */
-    --danger: 178 58 46;      /* #B23A2E brick */
-    --warn: 150 104 18;       /* #966812 ochre */
+    /* P&L semantics — desaturated, print-like */
+    --success: 39 96 64;      /* #276040 */
+    --danger: 168 60 48;      /* #A83C30 */
+    --warn: 146 96 28;        /* #92601C */
 
-    --term-green: 30 110 72;
-    --term-amber: 150 104 18;
+    --term-green: 39 96 64;
+    --term-amber: 146 96 28;
 
-    /* near-flat: editorial leans on borders, not elevation */
-    --shadow-card: 0 1px 1px rgb(26 26 24 / 0.04);
-    --shadow-card-lg: 0 1px 2px rgb(26 26 24 / 0.06), 0 8px 24px -16px rgb(26 26 24 / 0.2);
+    /* near-flat; light leans on a faint border, not big shadows */
+    --shadow-card: 0 1px 1px rgb(24 22 19 / 0.04);
+    --shadow-card-lg: 0 1px 1px rgb(24 22 19 / 0.05), 0 10px 30px -20px rgb(24 22 19 / 0.18);
     --shadow-brand: none;
   }
 
+  /* ── Dark tokens (the default mode) ───────────────────────────────────── */
   .dark {
     color-scheme: dark;
 
-    /* warm off-white ink on near-black paper */
-    --ink: 233 228 218;       /* #E9E4DA */
-    --ink-muted: 167 160 147; /* #A7A093 */
-    --ink-subtle: 121 114 101;/* #7972 65 */
+    /* off-white ink on true near-black */
+    --ink: 237 237 234;       /* #EDEDEA */
+    --ink-muted: 150 150 145; /* #969691 */
+    --ink-subtle: 105 105 101;/* #696965 */
 
-    --canvas: 20 19 17;       /* #141311 */
-    --canvas-alt: 28 26 23;   /* #1C1A17 */
-    --canvas-card: 32 30 26;  /* #201E1A */
+    --canvas: 8 8 9;          /* #080809 */
+    --canvas-alt: 14 14 16;   /* #0E0E10 */
+    --canvas-card: 20 20 22;  /* #141416 */
 
-    --line: rgba(233, 228, 218, 0.14);
-    --line-strong: rgba(233, 228, 218, 0.28);
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.15);
 
-    --brand: 124 167 217;     /* #7CA7D9 — lifted so links read on dark paper */
-    --brand-fg: 20 19 17;
-    --spring: 124 167 217;
-    --spring-fg: 20 19 17;
+    /* restrained cool-slate accent, almost monochrome */
+    --brand: 156 165 184;     /* #9CA5B8 */
+    --brand-fg: 8 8 9;
+    --spring: 156 165 184;
+    --spring-fg: 8 8 9;
 
     --accent: var(--brand);
     --accent-fg: var(--brand-fg);
 
-    --success: 79 176 126;    /* #4FB07E */
-    --danger: 224 106 92;     /* #E06A5C */
-    --warn: 214 162 78;       /* #D6A24E */
+    --success: 86 178 132;    /* #56B284 */
+    --danger: 216 110 98;     /* #D86E62 */
+    --warn: 214 175 96;       /* #D6AF60 */
 
-    --term-green: 79 176 126;
-    --term-amber: 214 162 78;
+    --term-green: 86 178 132;
+    --term-amber: 214 175 96;
 
     --shadow-card: none;
-    --shadow-card-lg: 0 1px 0 0 rgb(255 255 255 / 0.05), 0 16px 40px -24px rgb(0 0 0 / 0.7);
+    --shadow-card-lg: 0 1px 0 0 rgb(255 255 255 / 0.03), 0 24px 60px -32px rgb(0 0 0 / 0.85);
     --shadow-brand: none;
   }
 
@@ -105,26 +111,26 @@
     font-family: theme('fontFamily.mono');
     letter-spacing: -0.01em;
   }
-  /* Editorial serif headline. Redefining this one class re-skins every
+  /* Clean sans headline (V7 register). Redefining this one class re-skins every
    * heading at once. Per-use text-* sizes layer on top. */
   .display {
-    font-family: theme('fontFamily.display');
+    font-family: theme('fontFamily.sans');
     font-weight: 600;
-    letter-spacing: -0.018em;
-    line-height: 1.05;
+    letter-spacing: -0.025em;
+    line-height: 1.04;
   }
-  /* Serif lead paragraph — the broadsheet intro voice. */
+  /* Lead paragraph — the calm sub-headline voice. */
   .lede {
-    font-family: theme('fontFamily.display');
+    font-family: theme('fontFamily.sans');
     font-weight: 400;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.011em;
     line-height: 1.5;
   }
   /* Wordmark. */
   .brand-text {
-    font-family: theme('fontFamily.display');
+    font-family: theme('fontFamily.sans');
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.03em;
   }
   ::-webkit-scrollbar {
     width: 12px;
@@ -196,13 +202,35 @@
       transparent
     );
   }
-  /* Bordered block — sharp, flat, hairline. The editorial replacement for the
-   * shadowed rounded card. */
+  /* Rounded surface block. */
   .panel {
-    @apply border border-line bg-canvas-card;
+    @apply rounded-xl border border-line bg-canvas-card;
   }
   .dot {
     @apply inline-block h-[7px] w-[7px] align-middle;
+  }
+  /* Atmospheric glow for dark hero / CTA bands — a single soft radial from the
+   * top, very low opacity. Restrained: this is V7's vignette, not a neon wash.
+   * Applied via ::before so content layers cleanly above it. */
+  .hero-aura {
+    position: relative;
+    isolation: isolate;
+  }
+  .hero-aura::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(60% 80% at 50% -20%, rgb(var(--ink) / 0.06), transparent 65%);
+  }
+  /* Very faint hairline grid for dark bands. Sits under content. */
+  .dot-grid {
+    background-image:
+      linear-gradient(to right, rgb(var(--ink) / 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--ink) / 0.025) 1px, transparent 1px);
+    background-size: 72px 72px;
+    background-position: center;
   }
   /* Chart re-fit fade, replayed when the time-range (zoom) changes. */
   .chart-in {
