@@ -99,15 +99,15 @@ export default function AboutPage() {
                 The roadmap that drives the work lives in{' '}
                 <code className="font-mono text-ink/80">docs/roadmap.md</code>. The
                 regulatory position is at{' '}
-                <Link href="/legal/regulatory" className="text-accent hover:underline">
+                <Link href="/legal/regulatory" className="text-accent-muted hover:underline">
                   /legal/regulatory
                 </Link>
                 , security at{' '}
-                <Link href="/legal/security" className="text-accent hover:underline">
+                <Link href="/legal/security" className="text-accent-muted hover:underline">
                   /legal/security
                 </Link>
                 , and the verification details at{' '}
-                <Link href="/how-it-works" className="text-accent hover:underline">
+                <Link href="/how-it-works" className="text-accent-muted hover:underline">
                   /how-it-works
                 </Link>
                 .
@@ -121,16 +121,16 @@ export default function AboutPage() {
             </h2>
             <p className="mt-4 text-ink-muted leading-relaxed">
               For business, partnership, or press, reach us through the{' '}
-              <Link href="/" className="text-accent hover:underline">
+              <Link href="/" className="text-accent-muted hover:underline">
                 waitlist form
               </Link>{' '}
               with a note in the source field and we&apos;ll route it. For security
               issues, see{' '}
-              <Link href="/legal/security" className="text-accent hover:underline">
+              <Link href="/legal/security" className="text-accent-muted hover:underline">
                 /legal/security
               </Link>
               . Press materials are at{' '}
-              <Link href="/press" className="text-accent hover:underline">
+              <Link href="/press" className="text-accent-muted hover:underline">
                 /press
               </Link>
               .

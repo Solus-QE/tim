@@ -111,7 +111,7 @@ export default async function MarketplacePage({
                 defaultValue={query}
                 maxLength={80}
                 placeholder="name or bio"
-                className="h-10 w-full rounded-lg border border-line-strong bg-transparent px-3 text-sm text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/15"
+                className="h-10 w-full rounded-lg border border-line-strong bg-transparent px-3 text-sm text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25"
               />
             </ToolbarField>
             <ToolbarField label="Min return %" className="w-28">
@@ -121,7 +121,7 @@ export default async function MarketplacePage({
                 defaultValue={params.minReturn ?? ''}
                 step="1"
                 placeholder="10"
-                className="nums h-10 w-full rounded-lg border border-line-strong bg-transparent px-3 text-sm text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/15"
+                className="nums h-10 w-full rounded-lg border border-line-strong bg-transparent px-3 text-sm text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25"
               />
             </ToolbarField>
             <ToolbarField label="Min Sharpe" className="w-28">
@@ -131,7 +131,7 @@ export default async function MarketplacePage({
                 defaultValue={params.minSharpe ?? ''}
                 step="0.1"
                 placeholder="1.5"
-                className="nums h-10 w-full rounded-lg border border-line-strong bg-transparent px-3 text-sm text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/15"
+                className="nums h-10 w-full rounded-lg border border-line-strong bg-transparent px-3 text-sm text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25"
               />
             </ToolbarField>
             <ToolbarField label="Max DD %" className="w-28">
@@ -141,7 +141,7 @@ export default async function MarketplacePage({
                 defaultValue={params.maxDD ?? ''}
                 step="1"
                 placeholder="15"
-                className="nums h-10 w-full rounded-lg border border-line-strong bg-transparent px-3 text-sm text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/15"
+                className="nums h-10 w-full rounded-lg border border-line-strong bg-transparent px-3 text-sm text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25"
               />
             </ToolbarField>
             <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs text-ink-muted">
@@ -156,7 +156,7 @@ export default async function MarketplacePage({
             </label>
             <button
               type="submit"
-              className="h-10 rounded-lg bg-ink px-5 text-sm font-semibold text-canvas transition-colors hover:bg-ink/85"
+              className="h-10 rounded-full bg-accent px-5 text-sm font-semibold text-brand-fg transition-colors hover:bg-accent-hover"
             >
               Apply
             </button>
@@ -182,7 +182,7 @@ export default async function MarketplacePage({
               {anyFiltered && (
                 <Link
                   href="/marketplace"
-                  className="mt-3 inline-block text-sm font-semibold text-brand hover:underline"
+                  className="mt-3 inline-block text-sm font-semibold text-accent-muted hover:underline"
                 >
                   Clear filters
                 </Link>

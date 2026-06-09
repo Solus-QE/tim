@@ -241,11 +241,6 @@
   .dot {
     @apply inline-block h-[7px] w-[7px] align-middle;
   }
-  /* Retired V7 vignette. Kept as a harmless no-op until every consumer is
-   * reworked (Phase 6 sweep deletes it). */
-  .hero-aura {
-    position: relative;
-  }
   /* Dot-grid decor: a faint grid of round dots, faded out toward the edges
    * so it reads as texture behind heroes and panels, never a hard pattern. */
   .dot-grid {

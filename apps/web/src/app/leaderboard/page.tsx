@@ -48,16 +48,16 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
         </header>
         <section>
           <div className="container-wide py-10">
-            <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-3">
+            <div className="mb-8 flex flex-wrap items-center gap-2">
               {TABS.map((t) => (
                 <Link
                   key={t.key}
                   href={`/leaderboard?rank=${t.key}` as const}
                   className={
-                    'border-b-2 pb-2 -mb-3 text-sm font-medium transition-colors ' +
+                    'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ' +
                     (t.key === rank
-                      ? 'border-ink text-ink'
-                      : 'border-transparent text-ink-muted hover:text-ink')
+                      ? 'border-ink bg-ink text-canvas'
+                      : 'border-line-strong text-ink-muted hover:bg-ink/[0.06] hover:text-ink')
                   }
                   prefetch={false}
                 >
@@ -65,7 +65,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 </Link>
               ))}
             </div>
-            <div className="overflow-hidden rounded-sm border border-line bg-canvas-card">
+            <div className="overflow-hidden rounded-xl border border-line bg-canvas-card shadow-soft">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="label border-b border-line bg-canvas-alt text-ink-subtle">

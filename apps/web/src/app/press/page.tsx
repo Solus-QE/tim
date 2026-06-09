@@ -114,7 +114,7 @@ export default async function PressPage() {
             <Row label="Founder &amp; contact">
               <p>
                 For founder background and direct contact, reach us through the{' '}
-                <Link href="/" className="text-accent hover:underline">
+                <Link href="/" className="text-accent-muted hover:underline">
                   waitlist form
                 </Link>{' '}
                 with &quot;press&quot; in the source field. We respond same-week.
@@ -123,10 +123,11 @@ export default async function PressPage() {
 
             <Row label="Visual assets">
               <p>
-                There&apos;s no polished brand kit yet. The look is editorial-finance:
-                body and UI in Inter, headlines in Newsreader (a serif), numeric data in
-                JetBrains Mono. Hairline rules and sharp corners, no gradients. The
-                wordmark is set in the headline serif; there&apos;s no logo mark on
+                There&apos;s no polished brand kit yet. The look is clean enterprise:
+                headlines in Schibsted Grotesk, body and UI in Instrument Sans, numeric
+                data in DM Mono. Warm white surfaces, hairline borders, one vivid orange
+                accent on pill buttons and links, and warm near-black panels. The
+                wordmark is set in the display face; there&apos;s no logo mark on
                 purpose. The chain and hash motifs across the product do that work.
               </p>
             </Row>
