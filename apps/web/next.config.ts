@@ -90,6 +90,9 @@ const SECURITY_HEADERS: { key: string; value: string }[] = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // Keep the dev-tools indicator out of dev screenshots; the marketing shots
+  // in public/shots/ are captured from the dev server (docs/design.md).
+  devIndicators: false,
   // Self-contained build for Docker/containerized hosting: emits
   // `.next/standalone` with only the traced runtime deps, so the production
   // image doesn't need the full node_modules or a pnpm install. The trace root
