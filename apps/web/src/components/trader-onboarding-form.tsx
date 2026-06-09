@@ -343,7 +343,7 @@ function AlpacaSourcePanel({
               {preview.trades.length === 1 ? '' : 's'} from account{' '}
               <span className="font-mono text-xs">{preview.accountId}</span>
               {preview.backend === 'mock' && (
-                <span className="ml-2 inline-block rounded-sm border border-warn/30 bg-warn/10 text-warn text-[10px] uppercase tracking-wider px-1.5 py-0.5 font-semibold">
+                <span className="ml-2 inline-block rounded-full border border-warn/30 bg-warn/10 text-warn text-[10px] uppercase tracking-wider px-2 py-0.5 font-semibold">
                   mock
                 </span>
               )}

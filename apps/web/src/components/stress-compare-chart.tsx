@@ -44,7 +44,7 @@ const PALETTE = [
   '#dc2626', // red
   '#16a34a', // green
   '#9333ea', // purple
-  '#ea580c', // orange
+  '#0d9488', // teal (was orange #ea580c; that hue now belongs to the brand accent)
   '#0891b2', // cyan
   '#ca8a04', // amber
   '#db2777', // pink
@@ -405,7 +405,7 @@ function CompareTooltip({
 
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-sm border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
+      className="pointer-events-none absolute top-3 z-10 rounded-lg border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
       style={{ left, width: TOOLTIP_W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">

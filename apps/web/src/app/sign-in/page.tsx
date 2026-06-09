@@ -60,7 +60,7 @@ export default async function SignInPage({
             <ul className="mt-12 space-y-6">
               {TRUST.map(({ title, body }, i) => (
                 <li key={title} className="flex gap-4">
-                  <span className="display shrink-0 text-2xl leading-none text-brand">
+                  <span className="display shrink-0 text-2xl leading-none text-accent-muted">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <div>
@@ -99,7 +99,7 @@ export default async function SignInPage({
                 </div>
               )}
 
-              <div className="mt-6 rounded-sm border border-line bg-canvas-card p-6 md:p-7 lg:mt-0">
+              <div className="mt-6 rounded-xl border border-line bg-canvas-card p-6 shadow-soft md:p-7 lg:mt-0">
                 <SignInForm />
               </div>
 

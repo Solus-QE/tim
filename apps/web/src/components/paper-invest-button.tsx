@@ -60,11 +60,11 @@ export function PaperInvestButton({ traderSlug, traderName, isSignedIn, alreadyI
   }
 
   return (
-    <div className="rounded-sm border border-line bg-canvas-card p-5">
+    <div className="rounded-xl border border-line bg-canvas-card p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center border border-warn/40 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-warn">
+            <span className="inline-flex items-center rounded-full border border-warn/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-warn">
               Paper
             </span>
             <p className="font-medium text-ink">Mirror {traderName} in a paper account</p>

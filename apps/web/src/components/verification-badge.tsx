@@ -42,7 +42,7 @@ export function VerificationBadge({ isValid, chainLength, rootHash, verifyHref }
           <span>root {shortHash(rootHash)}</span>
           <Link
             href={verifyHref}
-            className="font-medium text-brand underline-offset-4 hover:underline"
+            className="font-medium text-accent-muted underline-offset-4 hover:underline"
           >
             Verify independently →
           </Link>

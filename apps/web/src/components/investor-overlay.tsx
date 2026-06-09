@@ -81,7 +81,7 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
               type="button"
               onClick={() => setAllocation(amt)}
               className={
-                'nums rounded-sm border px-4 py-1.5 text-sm transition-colors ' +
+                'nums rounded-full border px-4 py-1.5 text-sm transition-colors ' +
                 (active
                   ? 'border-ink bg-ink text-canvas font-semibold'
                   : 'border-line-strong bg-canvas-card text-ink-muted hover:border-ink/40 hover:text-ink')
@@ -106,13 +106,13 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
               if (!Number.isFinite(next)) return;
               setAllocation(Math.min(MAX_ALLOC, Math.max(MIN_ALLOC, Math.round(next))));
             }}
-            className="w-32 rounded-sm border border-line bg-canvas-card px-2.5 py-1.5 text-sm text-ink nums tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+            className="w-32 rounded-lg border border-line bg-canvas-card px-2.5 py-1.5 text-sm text-ink nums tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           />
         </label>
       </div>
 
       {/* Scaled metrics: gross → fee → net, plus path risk. */}
-      <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line bg-line sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
         <OverlayMetric label="Allocation" value={fmtUsd(allocation)} />
         <OverlayMetric
           label="Ending (before fee)"
@@ -150,7 +150,7 @@ export function InvestorOverlay({ equityCurve, startingEquity, feeShare, regimeN
       </div>
 
       {/* Scaled sparkline: gross path + dimmed after-fee path. */}
-      <div className="mt-4 rounded-sm border border-line bg-canvas-card p-3">
+      <div className="mt-4 rounded-xl border border-line bg-canvas-card p-3">
         <Sparkline curve={scaled.curve} netCurve={scaled.fee.netCurve} allocation={allocation} />
       </div>
 

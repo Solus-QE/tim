@@ -167,13 +167,13 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 />
                 <Link
                   href={`/t/${slug}/stress` as `/t/${string}/stress`}
-                  className="font-medium text-brand underline-offset-4 hover:underline"
+                  className="font-medium text-accent-muted underline-offset-4 hover:underline"
                 >
                   Stress test →
                 </Link>
                 <Link
                   href={`/verify/${slug}`}
-                  className="font-medium text-brand underline-offset-4 hover:underline"
+                  className="font-medium text-accent-muted underline-offset-4 hover:underline"
                 >
                   Verify chain independently
                 </Link>
@@ -188,7 +188,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
             </div>
 
             {/* KPI strip */}
-            <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line bg-line md:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 lg:grid-cols-6">
               <Kpi
                 label="12-mo return"
                 value={fmtPct(snapshot ? Number(snapshot.totalReturn ?? 0) : 0)}
@@ -232,7 +232,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                   verifyHref={`/verify/${slug}`}
                 />
               ) : (
-                <div className="rounded-sm border border-line bg-canvas-card p-4">
+                <div className="rounded-xl border border-line bg-canvas-card p-4">
                   <p className="font-semibold text-ink">Engine unavailable</p>
                   <p className="mt-1 text-sm text-ink-muted">
                     Could not reach the verification engine. {engineError}
@@ -256,7 +256,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 alreadyInvested={hasPaperMirror}
               />
             </div>
-            <div className="rounded-sm border border-line bg-canvas-card p-5">
+            <div className="rounded-xl border border-line bg-canvas-card p-5">
               <p className="label">Interest to date</p>
               <p className="nums mt-3 text-3xl font-bold leading-none tracking-tight text-ink">
                 {interestCount}
@@ -290,7 +290,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
         <section className="border-b border-line">
           <div className="container-wide py-12 grid gap-10 lg:grid-cols-3">
             <div className="lg:col-span-2">
-              <div className="rounded-sm border border-line bg-canvas-card p-5">
+              <div className="rounded-xl border border-line bg-canvas-card p-5">
                 <div className="px-1 pb-4">
                   <h2 className="display text-xl text-ink">Equity curve</h2>
                   <p className="text-sm text-ink-subtle mt-1">
@@ -313,7 +313,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
               </div>
             </div>
 
-            <div className="grid grid-cols-2 content-start gap-px overflow-hidden rounded-sm border border-line bg-line">
+            <div className="grid grid-cols-2 content-start gap-px overflow-hidden rounded-xl border border-line bg-line">
               <DetailMetric
                 label="Total return"
                 value={fmtPct(snapshot ? Number(snapshot.totalReturn ?? 0) : 0)}

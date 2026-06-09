@@ -143,7 +143,7 @@ function Section({
     <section className="grid gap-x-10 gap-y-4 py-10 md:grid-cols-12 md:py-12">
       <div className="md:col-span-4">
         <div className="flex items-baseline gap-4">
-          <span className="display text-3xl text-brand">{n}</span>
+          <span className="display text-3xl text-accent-muted">{n}</span>
           <h2 className="display text-xl leading-snug text-ink">{title}</h2>
         </div>
       </div>

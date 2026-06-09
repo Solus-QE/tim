@@ -250,9 +250,9 @@ export default async function StressPage({
                       href={`/t/${slug}/stress?regime=${r.id}` as `/t/${string}/stress`}
                       prefetch={false}
                       className={
-                        'group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-sm transition-all ' +
+                        'group inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm transition-all ' +
                         (active
-                          ? 'border-brand bg-brand/10 text-brand font-semibold shadow-soft'
+                          ? 'border-brand bg-brand/10 text-accent-muted font-semibold shadow-soft'
                           : 'border-line bg-canvas-card text-ink-muted hover:border-ink/20 hover:text-ink hover:bg-canvas-alt')
                       }
                     >
