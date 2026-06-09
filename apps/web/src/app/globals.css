@@ -261,6 +261,14 @@
   .panel-inset {
     @apply mx-2 rounded-2xl md:mx-3 md:rounded-3xl overflow-hidden;
   }
+  /* Hide the native scrollbar on scroll-snap carousels (controls provided). */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
   /* Hero load-in: a single orchestrated rise, staggered per element via
    * inline animation-delay. Respects prefers-reduced-motion through the
    * global duration override (forwards fill leaves elements visible). */
