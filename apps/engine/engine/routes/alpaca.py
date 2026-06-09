@@ -14,6 +14,7 @@ sees it.
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -27,6 +28,8 @@ from engine.alpaca import (
     get_alpaca_client,
 )
 from engine.routes._auth import require_engine_secret
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/alpaca", tags=["alpaca"])
 
@@ -79,7 +82,13 @@ def import_executions(
         raise HTTPException(status_code=503, detail=str(e)) from e
     except AlpacaConnectError as e:
         # Alpaca REST API unreachable / returned an error. 502 — upstream failure.
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        # Log the detail (which includes the upstream host + transport internals)
+        # server-side only; return a generic message so we don't disclose the
+        # broker host or proxy internals to the caller.
+        logger.warning("Alpaca import failed: %s", e)
+        raise HTTPException(
+            status_code=502, detail="upstream broker unavailable"
+        ) from e
 
     return ImportResponse(
         backend=result.backend,

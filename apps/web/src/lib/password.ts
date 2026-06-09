@@ -28,6 +28,30 @@ const HASH_VERSION = 'scrypt$v1';
 const PARAMS = `ln=${SCRYPT_LOG_N},r=${SCRYPT_OPTIONS.r},p=${SCRYPT_OPTIONS.p}`;
 const DUMMY_SALT = 'tim-missing-user-password-check';
 
+// A small denylist of common 12+ character passwords / patterns that clear the
+// length floor but are trivially guessable. This is a lightweight guard, not a
+// substitute for a full strength estimator — a future hardening should add a
+// breached-password (k-anonymity) lookup or a zxcvbn-style estimator. Compared
+// case-insensitively against the trimmed password.
+const COMMON_WEAK_PASSWORDS = new Set([
+  'password1234',
+  'password12345',
+  'passwordpassword',
+  'password123456',
+  '123456789012',
+  '1234567890123',
+  '1234567890123456',
+  'qwertyuiop12',
+  'qwertyuiop123',
+  'qwerty123456',
+  'iloveyou1234',
+  'letmein12345',
+  'welcome123456',
+  'changeme1234',
+  'administrator',
+  'admin1234567',
+]);
+
 export function passwordPolicyError(password: string): string | null {
   if (password.length < PASSWORD_MIN_LENGTH) {
     return `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
@@ -37,6 +61,15 @@ export function passwordPolicyError(password: string): string | null {
   }
   if (password.trim().length < PASSWORD_MIN_LENGTH) {
     return 'Password needs at least 12 non-space characters.';
+  }
+  // Reject extremely low-variety passwords (e.g. "aaaaaaaaaaaa", "ababab...").
+  // A handful of distinct characters across 12+ positions is a near-trivial
+  // brute-force target regardless of length.
+  if (new Set(password).size < 5) {
+    return 'Password is too repetitive. Use a wider mix of characters.';
+  }
+  if (COMMON_WEAK_PASSWORDS.has(password.trim().toLowerCase())) {
+    return 'That password is too common. Choose something harder to guess.';
   }
   return null;
 }

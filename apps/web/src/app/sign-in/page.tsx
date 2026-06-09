@@ -14,6 +14,8 @@ type SearchParams = Promise<{ error?: string }>;
 const ERROR_MESSAGES: Record<string, string> = {
   link_invalid:
     'That sign-in link is invalid or has expired. Request a new one below.',
+  mfa_use_password:
+    'This account uses an authenticator app. Sign in with your email, password, and six-digit code.',
   server: 'Something went wrong creating your session. Please try again.',
 };
 

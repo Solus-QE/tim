@@ -42,6 +42,21 @@ export async function GET(req: Request) {
     return redirectNoStore(new URL('/sign-in?error=link_invalid', url));
   }
 
+  // A magic link must NOT bypass the authenticator-app second factor. If this
+  // email already belongs to an account with TOTP enabled, refuse to complete
+  // sign-in here and send the user to the password + code path (which does
+  // enforce the second factor). We check this BEFORE consuming the single-use
+  // token so a refused link is not silently burned — it simply expires unused,
+  // and the user can still sign in normally. New accounts (no TOTP yet) and
+  // 2FA-disabled accounts are unaffected and continue through below.
+  const existing = await prisma.user.findUnique({
+    where: { email: verified.email },
+    select: { totpCredential: { select: { enabledAt: true } } },
+  });
+  if (existing?.totpCredential?.enabledAt) {
+    return redirectNoStore(new URL('/sign-in?error=mfa_use_password', url));
+  }
+
   try {
     const user = await prisma.$transaction(async (tx) => {
       await consumeMagicLinkToken(tx, verified);

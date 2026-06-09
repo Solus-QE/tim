@@ -6,9 +6,11 @@ service and the Next.js app share the same DATABASE_URL etc.
 
 from __future__ import annotations
 
+import logging
 import os
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 from pydantic import Field
@@ -108,19 +110,54 @@ class Settings(BaseSettings):
 
 _DEV_FALLBACK_SECRET = "dev_only_replace_me"
 _VALID_BACKENDS = frozenset({"mock", "paper", "live"})
+# Hosts the Alpaca HTTP client is allowed to talk to. We send the API
+# key/secret as request headers, so an operator-misconfigured (or tampered)
+# base URL pointed at an arbitrary host would silently exfiltrate live broker
+# credentials. Pin the host to Alpaca; allow loopback for local mock servers.
+_ALPACA_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _validate_alpaca_base_url(name: str, url: str) -> None:
+    """Reject an Alpaca base URL that isn't HTTPS to an alpaca.markets host.
+
+    Defense in depth: the URL is operator-config, not request-controlled, so
+    this is not remotely exploitable today — but it ensures a typo'd or
+    tampered env can never ship credentials to an attacker-chosen endpoint.
+    """
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    is_alpaca = host == "alpaca.markets" or host.endswith(".alpaca.markets")
+    is_local = host in _ALPACA_LOCAL_HOSTS
+    if not (is_alpaca or is_local):
+        raise RuntimeError(
+            f"{name}={url!r} is not allowed; the Alpaca base URL must point at an "
+            "alpaca.markets host (or localhost for a local mock server). Sending "
+            "API credentials to an arbitrary host is refused."
+        )
+    if is_alpaca and parsed.scheme != "https":
+        raise RuntimeError(
+            f"{name}={url!r} must use https:// — credentials are sent as request "
+            "headers and must never traverse plaintext."
+        )
 
 
 def _is_production() -> bool:
     """True when the engine is running in a production deployment.
 
-    We accept either PYTHON_ENV=production or APP_ENV=production so the
-    same setting works whether the operator templates it from FastAPI
-    convention or Next-style convention.
+    We accept PYTHON_ENV / APP_ENV / ENVIRONMENT == "production" so the same
+    setting works whether the operator templates it from FastAPI convention or
+    Next-style convention. As a belt-and-suspenders signal we also treat the
+    presence of `RENDER` as production: Render sets it automatically on every
+    service, so the boot guards (default-secret refusal, CORS allow-list,
+    Alpaca-creds requirement) still fire on our actual deploy target even if an
+    operator forgets to set one of the explicit markers. This is a fail-closed
+    addition only — it never *relaxes* the checks, and local dev / CI never set
+    RENDER, so the frictionless dev path is unchanged.
     """
     for var in ("PYTHON_ENV", "APP_ENV", "ENVIRONMENT"):
         if os.environ.get(var, "").lower() == "production":
             return True
-    return False
+    return bool(os.environ.get("RENDER", "").strip())
 
 
 @lru_cache(maxsize=1)
@@ -129,10 +166,21 @@ def get_settings() -> Settings:
     # Fail fast in production if the shared secret was never customised.
     # Without this guard, any caller who knew the public default value
     # could call /chain/build and /alpaca/import.
-    if s.engine_shared_secret == _DEV_FALLBACK_SECRET and _is_production():
-        raise RuntimeError(
-            "ENGINE_SHARED_SECRET must be set in production. "
-            'Generate one with: python -c "import secrets; print(secrets.token_hex(32))"'
+    if s.engine_shared_secret == _DEV_FALLBACK_SECRET:
+        if _is_production():
+            raise RuntimeError(
+                "ENGINE_SHARED_SECRET must be set in production. "
+                'Generate one with: python -c "import secrets; print(secrets.token_hex(32))"'
+            )
+        # Not detected as production, but a default secret is still a real
+        # weakness if this is in fact a deployed environment whose markers were
+        # not set. Warn loudly so it cannot pass silently. (Local dev / CI hit
+        # this every run, hence a warning rather than a hard error.)
+        logging.getLogger(__name__).warning(
+            "ENGINE_SHARED_SECRET is the public dev default. This is only safe "
+            "for local development. Set a real secret before deploying; the "
+            "mutating engine routes are otherwise callable by anyone who knows "
+            "the default."
         )
 
     # Validate the Alpaca backend at boot rather than lazily at first request,
@@ -143,6 +191,10 @@ def get_settings() -> Settings:
             f"ALPACA_BACKEND={s.alpaca_backend!r} is invalid; "
             f"expected one of: {', '.join(sorted(_VALID_BACKENDS))}."
         )
+    # Pin the broker hosts at boot (both paper and live, so an import-time
+    # `backend` override can't reach an unvalidated URL either).
+    _validate_alpaca_base_url("ALPACA_PAPER_BASE_URL", s.alpaca_paper_base_url)
+    _validate_alpaca_base_url("ALPACA_LIVE_BASE_URL", s.alpaca_live_base_url)
     # A non-mock backend with no credentials fails every import/order at request
     # time with a confusing 503. In production, fail at boot instead.
     if backend in ("paper", "live") and _is_production() and not (

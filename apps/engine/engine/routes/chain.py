@@ -8,6 +8,7 @@ and makes it cheap to scale horizontally later.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Annotated
@@ -26,6 +27,11 @@ from engine.verification import (
 from engine.verification.anchor import anchor_root
 
 router = APIRouter(prefix="/chain", tags=["chain"])
+
+# A SHA-256 root is exactly 64 hex chars. Use a strict, anchored pattern rather
+# than int(prev_root, 16), which also accepts a leading +/- sign and surrounding
+# whitespace ("int(' -ff', 16)" succeeds) — those are not valid roots.
+_PREV_ROOT_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 
 class TradeInput(BaseModel):
@@ -104,10 +110,8 @@ def build_chain_endpoint(
 
     # prev_root must be a hex SHA-256. The Pydantic length cap alone would let
     # `"g" * 64` through; the hex shape is what makes hash_trade() safe.
-    try:
-        int(body.prev_root, 16)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail="prev_root must be hex") from e
+    if not _PREV_ROOT_RE.match(body.prev_root):
+        raise HTTPException(status_code=400, detail="prev_root must be hex")
 
     # Trades must be sorted by (executed_at, alpaca_exec_id) — matches the
     # canonical ordering documented in hash_chain.py. Secondary key by exec_id

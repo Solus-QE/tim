@@ -19,11 +19,30 @@ sustained load.
 from __future__ import annotations
 
 import hashlib
+import os
 import threading
 import time
 from dataclasses import dataclass
 
 from fastapi import HTTPException, Request
+
+
+def _trust_proxy_hops() -> int:
+    """How many trusted reverse proxies sit in front of the engine.
+
+    0 (the default) means the engine is reached directly — we must NOT trust
+    any client-supplied forwarding header and key strictly on the socket peer.
+    Set ENGINE_TRUST_PROXY_HOPS=1 (or more) only when a trusted proxy that
+    overwrites/append X-Forwarded-For is actually deployed in front.
+    """
+    raw = os.environ.get("ENGINE_TRUST_PROXY_HOPS", "").strip()
+    if not raw:
+        return 0
+    try:
+        n = int(raw)
+    except ValueError:
+        return 0
+    return n if n >= 0 else 0
 
 
 @dataclass(slots=True)
@@ -57,18 +76,29 @@ def _sweep(now: float) -> None:
 def _client_id(request: Request) -> str:
     """Best-effort, hashed identifier for the caller.
 
-    Prefer X-Forwarded-For (the BFF / load balancer's view of the real
-    client); fall back to X-Real-IP, then the socket peer. The resolved IP
-    is hashed (truncated SHA-256) before it becomes part of the counter key,
-    so we never retain a raw IP in the in-memory store — matching the web
-    limiter's posture and keeping in-memory state defensible under audit.
+    SECURITY: the engine is a private service reached directly (no public proxy)
+    by default, so we key on the socket peer (`request.client.host`), which the
+    caller cannot forge. X-Forwarded-For / X-Real-IP are honored ONLY when
+    ENGINE_TRUST_PROXY_HOPS is set, i.e. a trusted proxy is actually in front —
+    otherwise an attacker could rotate a forged X-Forwarded-For per request and
+    get a fresh bucket every time, defeating the limiter. When trusted, we take
+    the hop the proxy added (counted from the right), not the attacker-controlled
+    left-most entry. The resolved IP is hashed (truncated SHA-256) before it
+    becomes part of the counter key so we never retain a raw IP in memory.
     """
-    xff = request.headers.get("x-forwarded-for", "")
-    real = request.headers.get("x-real-ip", "")
-    primary = (xff.split(",", 1)[0].strip() if xff else "") or real
-    if not primary and request.client is not None:
-        primary = request.client.host
-    ip = primary or "unknown"
+    hops = _trust_proxy_hops()
+    ip = ""
+    if hops > 0:
+        xff = request.headers.get("x-forwarded-for", "")
+        chain = [h.strip() for h in xff.split(",") if h.strip()] if xff else []
+        if chain:
+            idx = max(0, len(chain) - hops)
+            ip = chain[idx]
+        elif not ip:
+            ip = request.headers.get("x-real-ip", "").strip()
+    if not ip and request.client is not None:
+        ip = request.client.host
+    ip = ip or "unknown"
     return hashlib.sha256(ip.encode("utf-8")).hexdigest()[:16]
 
 

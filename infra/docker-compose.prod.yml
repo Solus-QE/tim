@@ -24,7 +24,9 @@ services:
       POSTGRES_PASSWORD: tim
       POSTGRES_DB: tim
     ports:
-      - "5432:5432" # published only so the host can run `pnpm db:push` in testing
+      # Loopback only: published so the host can run `pnpm db:push` in testing,
+      # never exposed to other hosts (the creds here are throwaway tim:tim).
+      - "127.0.0.1:5432:5432"
     volumes:
       - tim-prod-pgdata:/var/lib/postgresql/data
     healthcheck:

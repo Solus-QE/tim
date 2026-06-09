@@ -10,6 +10,7 @@ Alpaca backend; only `mock` (default) and real Alpaca `paper` ever fill.
 
 from __future__ import annotations
 
+import logging
 import re
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
@@ -37,6 +38,8 @@ from engine.paper import OversellError, PaperFillResult, compute_order, held_qty
 from engine.routes._auth import require_engine_secret
 from engine.routes._validate import validate_trader_slug
 from engine.verification import TradeSide
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/paper", tags=["paper"])
 
@@ -126,7 +129,12 @@ def _place_paper_backend_order(
     except AlpacaOrderError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except AlpacaConnectError as e:
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        # The detail embeds the upstream host + transport internals — log it
+        # server-side only and return a generic message to the caller.
+        logger.warning("Alpaca paper order failed: %s", e)
+        raise HTTPException(
+            status_code=502, detail="upstream broker unavailable"
+        ) from e
     return alpaca_fill.filled_avg_price, alpaca_fill.filled_qty
 
 

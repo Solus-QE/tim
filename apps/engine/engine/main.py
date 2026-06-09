@@ -29,11 +29,11 @@ _MAX_BODY_BYTES = 8 * 1024 * 1024
 
 
 def _is_production() -> bool:
-    """Same convention as engine.config._is_production."""
+    """Same convention as engine.config._is_production (incl. the Render signal)."""
     for var in ("PYTHON_ENV", "APP_ENV", "ENVIRONMENT"):
         if os.environ.get(var, "").lower() == "production":
             return True
-    return False
+    return bool(os.environ.get("RENDER", "").strip())
 
 
 def _allowed_origins() -> list[str]:
