@@ -4,25 +4,23 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-sans text-sm font-semibold tracking-tight transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-sans text-sm font-semibold tracking-tight transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        // Monochrome workhorse pill: white-on-dark by default, dark-on-light
-        // when a light band/theme is active (it follows the ink/canvas tokens),
-        // matching V7's white "Book a demo" CTA.
-        primary: 'bg-ink text-canvas hover:bg-ink/90',
-        // Legacy gradient key collapses to the workhorse pill.
-        gradient: 'bg-ink text-canvas hover:bg-ink/90',
-        // The single accent, as a fill.
-        accent: 'bg-brand text-brand-fg hover:bg-brand/90',
-        // Subtle bordered pill on the surrounding surface.
+        // The orange workhorse pill. White-on-orange is held to button-size
+        // semibold text only; orange TEXT elsewhere uses accent-muted.
+        primary: 'bg-accent text-brand-fg hover:bg-accent-hover',
+        // Legacy keys collapse to the workhorse pill.
+        gradient: 'bg-accent text-brand-fg hover:bg-accent-hover',
+        accent: 'bg-accent text-brand-fg hover:bg-accent-hover',
+        // Neutral bordered pill on the surrounding surface.
         secondary:
           'border border-line-strong bg-transparent text-ink hover:bg-ink/[0.06]',
         outline:
           'border border-ink/30 bg-transparent text-ink hover:bg-ink/[0.06] hover:border-ink/50',
         ghost: 'text-ink-muted hover:text-ink hover:bg-ink/[0.06]',
-        link: 'rounded-none text-brand underline underline-offset-[3px] decoration-1 decoration-brand/50 hover:decoration-brand',
+        link: 'rounded-none text-accent-muted underline underline-offset-[3px] decoration-1 decoration-accent/50 hover:decoration-accent-muted',
       },
       size: {
         default: 'h-11 px-6',

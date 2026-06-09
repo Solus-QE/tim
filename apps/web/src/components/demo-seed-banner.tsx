@@ -11,7 +11,7 @@ export function DemoSeedBanner() {
     <div className="border-b border-warn/20 bg-warn/[0.07]">
       <div className="container-wide flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs text-ink-muted">
         <span className="flex items-center gap-2">
-          <span className="border border-warn/40 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warn">
+          <span className="rounded-full border border-warn/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warn">
             Demo
           </span>
           Seeded demo profile. Trades are synthetic; the hash chain, and your
