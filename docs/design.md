@@ -156,14 +156,46 @@ Reach for the existing primitives (`Button`, `Card`, `Input`, `ProductWindow`,
 and token classes. A new page should need no new colors. Dark is the default;
 use a `.light` wrapper for a light band. Keep mono confined to data.
 
+## Composition (anti-template rules, added 2026-06)
+
+The 2026-06-09 craft pass exists because the V7 *tokens* alone still read as
+"AI generated": the tell was the **skeleton** (centered hero, logo strip,
+quote cards, uniform 4-card grids, every section `container-wide py-20` with
+the same rhythm). Durable composition rules that replaced it:
+
+- **Left-aligned, editorial layouts.** No centered hero stacks. Use 12-col
+  asymmetry: margin annotations beside screenshots, split heading rows (h2
+  left, explainer right), alternating numbered rows instead of card grids.
+- **Numbered sections.** Kickers carry a mono index ("01 · The mechanism" …
+  "06 · Next"). Lists use mono indexes + hairline dividers, not icon ticks.
+- **The chain is the visual identity.** The landing centerpiece is
+  `components/landing/chain-tamper-demo.tsx`: four demo trades hashed into a
+  real SHA-256 chain by the visitor's browser (Web Crypto, nothing
+  precomputed); a toggle edits one digit of one price and every downstream
+  block visibly fails against the recorded root. Honest by construction.
+  Lean on chain artifacts (mono hashes, block indexes, ledger rows) wherever
+  a surface needs character.
+- **No quote cards, even labeled "Illustrative."** They read as filler. The
+  landing carries zero quotes; honest numbers and real screenshots only.
+- **Stats as a ledger strip** (oversized `.nums` + hairline left borders +
+  a mono "rails:" line), never boxed stat-card grids.
+- **Dense data as tear-sheet ledgers.** The marketplace is hairline-divided
+  rows whose column headers are the sort links; one quiet toolbar band, not
+  a boxed filter card.
+- One orchestrated load-in (`.rise` + staggered inline `animation-delay`)
+  on the hero only; micro-motion elsewhere stays subtle.
+
 ## Rollout status
 
-**Foundation + landing** are on the V7 system: tokens (dark-first charcoal +
-light interlude), Inter sans display, rounded cards, pill buttons, the
-`hero-aura`, and the rebuilt landing (`app/(marketing)/page.tsx` + the
-`components/landing/` mockups), header, and footer. Every other surface
-(marketplace, trader profile, stress lab, dashboard, paper, admin, auth)
-**inherits** the new tokens and primitives — they pick up dark-default, rounded
-cards, and pill buttons automatically — but their page-level layouts are not yet
-hand-rebuilt to full V7 fidelity; tighten them surface-by-surface as you touch
-them. When you do, hold to the patterns above.
+**Foundation + landing + marketplace** are on the V7 system: tokens
+(dark-first charcoal + light interlude), Hanken Grotesk sans display, rounded
+cards, the `hero-aura`, the rebuilt landing (`app/(marketing)/page.tsx` +
+`components/landing/`, including the chain-tamper demo), header, footer, and
+the ledger-style marketplace (`app/marketplace/page.tsx`). Every other surface
+(trader profile, stress lab, dashboard, paper, admin, auth) **inherits** the
+new tokens and primitives — they pick up dark-default, rounded cards, and
+monochrome buttons automatically — but their page-level layouts are not yet
+hand-rebuilt to full fidelity; tighten them surface-by-surface as you touch
+them, holding to the composition rules above. `shots/marketplace.png` was
+regenerated 2026-06-09 for the new ledger layout (use a `?q=demo` filter when
+capturing so seeded demo traders, not ad-hoc test accounts, fill the frame).
