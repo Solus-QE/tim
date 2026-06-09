@@ -28,9 +28,11 @@ const config: Config = {
         line: {
           DEFAULT: 'var(--line)',
           strong: 'var(--line-strong)',
+          warm: 'var(--line-warm)',
         },
-        // Single restrained accent (deep indigo on light, periwinkle on dark).
-        // `accent` aliases brand so legacy call sites resolve with no edits.
+        // The one brand accent: vivid orange. `accent` aliases brand so legacy
+        // call sites resolve with no edits. `accent-muted` is the AA-safe
+        // orange for TEXT on light canvas; `accent-hover` the pill hover fill.
         brand: {
           DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
           fg: 'rgb(var(--brand-fg) / <alpha-value>)',
@@ -44,7 +46,11 @@ const config: Config = {
           DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
           fg: 'rgb(var(--accent-fg) / <alpha-value>)',
           soft: 'rgb(var(--accent) / 0.12)',
+          hover: 'rgb(var(--accent-hover) / <alpha-value>)',
+          muted: 'rgb(var(--accent-muted) / <alpha-value>)',
         },
+        // Warm cream emphasis text for dark panels / footer (ink in light).
+        cream: 'rgb(var(--cream) / <alpha-value>)',
         success: 'rgb(var(--success) / <alpha-value>)',
         danger: 'rgb(var(--danger) / <alpha-value>)',
         warn: 'rgb(var(--warn) / <alpha-value>)',
@@ -52,6 +58,11 @@ const config: Config = {
         term: {
           green: 'rgb(var(--term-green) / <alpha-value>)',
           amber: 'rgb(var(--term-amber) / <alpha-value>)',
+        },
+        // Product-area category hues, used sparingly (audience split cards).
+        cat: {
+          blue: 'rgb(var(--cat-blue) / <alpha-value>)',
+          green: 'rgb(var(--cat-green) / <alpha-value>)',
         },
       },
       fontFamily: {
@@ -74,10 +85,10 @@ const config: Config = {
           'Consolas',
           'monospace',
         ],
-        // Display = the same clean sans (Inter) as body; headlines lean on
-        // weight + tight tracking, not a separate face.
+        // Display = a real second face (Schibsted Grotesk) for headlines,
+        // mirroring the reference's display/body split.
         display: [
-          'var(--font-sans)',
+          'var(--font-display)',
           'ui-sans-serif',
           'system-ui',
           '-apple-system',
@@ -103,15 +114,16 @@ const config: Config = {
         'soft-lg': 'var(--shadow-card-lg)',
         brand: 'var(--shadow-brand)',
       },
-      // Rounded scale (V7 register): soft cards, pill buttons via `full`.
+      // Tighter reference scale: hairline cards at xl (12px), inputs lg (8px),
+      // large inset panels 2xl/3xl, pills via `full`.
       borderRadius: {
         none: '0',
-        sm: '6px',
-        DEFAULT: '8px',
-        md: '10px',
-        lg: '12px',
-        xl: '16px',
-        '2xl': '20px',
+        sm: '2px',
+        DEFAULT: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        '2xl': '16px',
         '3xl': '24px',
         '4xl': '32px',
         full: '9999px',

@@ -1,20 +1,27 @@
 import type { Metadata } from 'next';
-import { Hanken_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { DM_Mono, Instrument_Sans, Schibsted_Grotesk } from 'next/font/google';
 import './globals.css';
 
-// Hanken Grotesk carries body, UI, and headlines — a contemporary grotesk with
-// a touch more character than the default sans, deliberately not Inter. Mono is
-// reserved for numeric data.
-const sans = Hanken_Grotesk({
+// Two-face setup mirroring the reference: Schibsted Grotesk carries display
+// headlines (.display / font-display); Instrument Sans carries body and UI.
+// DM Mono is reserved for numeric data. Deliberately not Inter.
+const displayFace = Schibsted_Grotesk({
   subsets: ['latin'],
   display: 'swap',
-  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-display',
+});
+
+const sans = Instrument_Sans({
+  subsets: ['latin'],
+  display: 'swap',
   variable: '--font-sans',
 });
 
-const jetbrains = JetBrains_Mono({
+// DM Mono is a static font: next/font requires the explicit weight list.
+const mono = DM_Mono({
   subsets: ['latin'],
   display: 'swap',
+  weight: ['300', '400', '500'],
   variable: '--font-mono',
 });
 
@@ -49,18 +56,18 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 // Runs before first paint to set the theme class, avoiding a flash of the wrong
-// theme. Stored preference wins; otherwise the site is dark-first by default
-// (the V7 register), regardless of the OS setting.
-const themeScript = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':true;var e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+// theme. Stored preference wins; otherwise the site is light-first by default,
+// regardless of the OS setting.
+const themeScript = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':false;var e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      // Dark-first by default; the no-flash script flips to light only when a
+      // Light-first by default; the no-flash script flips to dark only when a
       // stored preference says so. `suppressHydrationWarning` covers that swap.
-      className={`dark ${sans.variable} ${jetbrains.variable}`}
+      className={`${displayFace.variable} ${sans.variable} ${mono.variable}`}
     >
       <body className="min-h-screen flex flex-col font-sans">
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
