@@ -123,12 +123,17 @@ export default async function DashboardPage() {
                 ) : (
                   <div className="space-y-3">
                     <p className="text-sm text-ink-muted">
-                      Sisul will hash and chain your trades; your profile becomes shareable as
-                      soon as you publish.
+                      Create a trader profile to open your simulated paper desk and start placing
+                      paper orders from Sisul.
                     </p>
-                    <Button asChild size="sm">
-                      <Link href="/dashboard/trader/onboarding">Create trader profile</Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button asChild size="sm">
+                        <Link href="/dashboard/trader/onboarding">Create trader profile</Link>
+                      </Button>
+                      <Button asChild variant="outline" size="sm">
+                        <Link href="/dashboard/paper">Open paper trading</Link>
+                      </Button>
+                    </div>
                   </div>
                 )}
               </CardContent>
@@ -466,9 +471,14 @@ function TraderSummary({
           <p className="font-medium">{name}</p>
           <p className="text-xs text-ink-subtle uppercase tracking-wider mt-0.5">{status}</p>
         </div>
-        <Button asChild variant="outline" size="sm">
-          <Link href={`/t/${slug}`}>View public profile</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/dashboard/paper">Paper trading</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/t/${slug}`}>View public profile</Link>
+          </Button>
+        </div>
       </div>
       {metrics && (
         <div className="grid grid-cols-3 gap-2 text-xs nums border-t border-ink/5 pt-3">
@@ -489,11 +499,8 @@ function TraderSummary({
         </div>
       )}
       <p className="text-xs text-ink-muted">
-        Run a{' '}
-        <Link href="/dashboard/paper" className="text-accent hover:underline">
-          paper desk
-        </Link>{' '}
-        to place simulated orders that mirror into investor paper accounts.
+        Use the paper trading dashboard to place simulated orders that mirror into investor
+        paper accounts.
       </p>
       <ResilienceOptOutToggle initialOptOut={optOut} />
     </div>

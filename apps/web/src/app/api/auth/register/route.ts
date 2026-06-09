@@ -74,7 +74,7 @@ export async function POST(req: Request) {
     if (!isUniqueRace(err)) {
       console.error('registration failed', err);
       return NextResponse.json(
-        { ok: false, error: 'Could not create account' },
+        { ok: false, error: registrationFailureMessage(err) },
         { status: 500, headers: { 'Cache-Control': 'no-store' } },
       );
     }
@@ -108,4 +108,28 @@ export async function POST(req: Request) {
 function isUniqueRace(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   return (err as { code?: unknown }).code === 'P2002';
+}
+
+function registrationFailureMessage(err: unknown): string {
+  const code = err && typeof err === 'object' ? (err as { code?: string }).code : undefined;
+  if (code === 'P1000' || code === 'P1001') {
+    return 'Database is unavailable. Check DATABASE_URL and make sure Postgres is running.';
+  }
+  if (code === 'P2021' || code === 'P2022') {
+    return 'Database schema is out of date. Run the setup/migration step and try again.';
+  }
+
+  const message = err instanceof Error ? err.message : '';
+  if (/unique constraint|already exists/i.test(message)) {
+    return 'An account with that email already exists. Sign in instead.';
+  }
+  if (/connect|econnrefused|fetch failed|timeout|authentication failed/i.test(message)) {
+    return 'Database is unavailable. Check DATABASE_URL and make sure Postgres is running.';
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    return `Could not create account: ${message || 'unknown server error'}`;
+  }
+
+  return 'Could not create account';
 }

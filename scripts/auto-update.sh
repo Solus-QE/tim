@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Auto-update watcher for a tmux-based dev host.
-# Usage: ./scripts/auto-update.sh [branch] [interval_seconds]
-# Defaults: branch=main interval=10
+# Local change watcher for a tmux-based dev host.
+# Usage: ./scripts/auto-update.sh [interval_seconds]
+# Defaults: interval=10
 
-BRANCH="${1:-main}"
-INTERVAL="${2:-10}"
-REMOTE="origin"
+INTERVAL="${1:-10}"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMUX_WINDOW_NAME="dev"
 
 cd "$REPO_ROOT"
-echo "auto-update: watching $REMOTE/$BRANCH every ${INTERVAL}s in $REPO_ROOT"
+echo "auto-update: watching local changes every ${INTERVAL}s in $REPO_ROOT"
 
 start_dev() {
   echo "starting dev window"
@@ -20,7 +18,7 @@ start_dev() {
     if tmux list-windows -F '#W' 2>/dev/null | grep -qx "$TMUX_WINDOW_NAME"; then
       tmux kill-window -t "$TMUX_WINDOW_NAME" || true
     fi
-    tmux new-window -d -n "$TMUX_WINDOW_NAME" "cd '$REPO_ROOT' && pnpm dev"
+    tmux new-window -n "$TMUX_WINDOW_NAME" "cd '$REPO_ROOT' && pnpm dev"
     echo "started pnpm dev in tmux window '$TMUX_WINDOW_NAME'"
   else
     nohup bash -lc "cd '$REPO_ROOT' && pnpm dev" >/tmp/tim-dev.log 2>&1 &
@@ -42,45 +40,77 @@ stop_dev() {
   fi
 }
 
-current_rev() {
-  git rev-parse --verify HEAD 2>/dev/null || echo ""
+cleanup() {
+  stop_dev
+  exit 130
 }
 
-remote_rev() {
-  git rev-parse --verify "$REMOTE/$BRANCH" 2>/dev/null || echo ""
+trap cleanup INT TERM
+
+repo_state() {
+  local git_state env_state
+  git_state="$(git status --porcelain=v1 --untracked-files=normal 2>/dev/null || echo "")"
+  if [ -f "$REPO_ROOT/.env" ]; then
+    env_state="$(cksum "$REPO_ROOT/.env" 2>/dev/null || echo "")"
+  else
+    env_state="missing"
+  fi
+  printf '%s\n%s\n' "$git_state" "$env_state"
 }
 
-# initial start if not running
+pull_remote() {
+  # return 0 if we pulled new commits, 1 otherwise
+  # if there's no upstream configured, skip
+  if ! git rev-parse --abbrev-ref --symbolic-full-name @{u} >/dev/null 2>&1; then
+    return 1
+  fi
+
+  # fetch remote refs first
+  git fetch --all --prune >/dev/null 2>&1 || true
+
+  local LOCAL REMOTE
+  LOCAL="$(git rev-parse @ 2>/dev/null || echo "")"
+  REMOTE="$(git rev-parse @{u} 2>/dev/null || echo "")"
+  if [ -z "$LOCAL" ] || [ -z "$REMOTE" ]; then
+    return 1
+  fi
+
+  if [ "$LOCAL" != "$REMOTE" ]; then
+    echo "remote has updates — pulling"
+    # try fast-forward first, fall back to normal pull if needed
+    git pull --ff-only || git pull || true
+    return 0
+  fi
+  return 1
+}
+
+# initial start from a clean slate
+stop_dev
 start_dev
+LAST_STATE="$(repo_state)"
 
 while true; do
-  # fetch latest remote branch
-  git fetch "$REMOTE" "$BRANCH" --quiet || true
-
-  LOCAL=$(current_rev)
-  REMOTE_REV=$(remote_rev)
-
-  if [ -z "$LOCAL" ] || [ -z "$REMOTE_REV" ]; then
-    echo "couldn't determine revisions; sleeping ${INTERVAL}s"
+  # check remote and pull if there are updates
+  if pull_remote; then
+    echo "pulled remote updates"
+    echo "restarting dev server"
+    stop_dev
+    start_dev
+    LAST_STATE="$(repo_state)"
+    echo "restart complete"
     sleep "$INTERVAL"
     continue
   fi
 
-  if [ "$LOCAL" != "$REMOTE_REV" ]; then
-    echo "detected remote update: $LOCAL -> $REMOTE_REV"
-    echo "pulling..."
-    git pull --rebase "$REMOTE" "$BRANCH" || git pull "$REMOTE" "$BRANCH" || true
+  CURRENT_STATE="$(repo_state)"
 
-    echo "installing deps (pnpm install)"
-    pnpm install --silent || true
-
-    echo "running setup (pnpm setup)"
-    pnpm setup || true
-
+  if [ "$CURRENT_STATE" != "$LAST_STATE" ]; then
+    echo "detected local repository change"
     echo "restarting dev server"
     stop_dev
     start_dev
-    echo "update complete"
+    LAST_STATE="$CURRENT_STATE"
+    echo "restart complete"
   fi
 
   sleep "$INTERVAL"

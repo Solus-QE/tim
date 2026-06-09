@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getSession } from '@/lib/auth';
 import { loadPlatformStats } from '@/lib/traders';
+import { prisma } from '@/lib/db';
 import { Button } from './ui/button';
 import { SignOutButton } from './sign-out-button';
 import { ThemeToggle } from './theme-toggle';
@@ -14,6 +15,10 @@ export async function SiteHeader() {
     stats = null;
   }
   const isAdmin = session?.user.role === 'admin';
+  const traderProfile = session?.user
+    ? await prisma.traderProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } })
+    : null;
+  const isTrader = !!traderProfile;
 
   return (
     <header className="dark sticky top-0 z-50 bg-canvas/80 backdrop-blur-xl">
@@ -42,6 +47,7 @@ export async function SiteHeader() {
           <NavLink href="/how-it-works">How it works</NavLink>
           <NavLink href="/about">Company</NavLink>
           {session && <NavLink href="/dashboard">Dashboard</NavLink>}
+          {isTrader && <NavLink href="/dashboard/paper">Paper</NavLink>}
           {isAdmin && <NavLink href="/admin/traders">Admin</NavLink>}
         </nav>
 
