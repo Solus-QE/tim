@@ -114,7 +114,7 @@ export default async function PressPage() {
             <Row label="Founder &amp; contact">
               <p>
                 For founder background and direct contact, reach us through the{' '}
-                <Link href="/" className="text-accent-muted hover:underline">
+                <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                   waitlist form
                 </Link>{' '}
                 with &quot;press&quot; in the source field. We respond same-week.

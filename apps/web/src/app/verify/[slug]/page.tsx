@@ -110,7 +110,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
                         <td
                           className={
                             'p-3 text-[10px] uppercase tracking-wider font-semibold ' +
-                            (t.side === 'buy' ? 'text-success/90' : 'text-danger/90')
+                            (t.side === 'buy' ? 'text-success' : 'text-danger')
                           }
                         >
                           {t.side}
@@ -140,7 +140,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
           <div className="mt-12 pt-6 border-t border-line flex flex-wrap justify-between items-center gap-3">
             <p className="text-sm text-ink-muted">
               Want to verify independently? See{' '}
-              <Link href="/how-it-works" className="text-accent-muted hover:underline">
+              <Link href="/how-it-works" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 how the chain is built
               </Link>
               , or download the chain as JSON to re-hash offline.

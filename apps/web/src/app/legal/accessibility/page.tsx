@@ -85,7 +85,7 @@ export default function AccessibilityPage() {
             <p>
               If you hit a barrier anywhere on this site, please tell us
               through the{' '}
-              <Link href="/" className="text-accent-muted hover:underline">
+              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 waitlist form
               </Link>{' '}
               with &quot;accessibility&quot; noted in your message. Reports go

@@ -269,7 +269,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 {signedLoiCount > 0 && (
                   <>
                     {' '}
-                    <span className="text-success/90">
+                    <span className="text-success">
                       <span className="nums">{signedLoiCount}</span> signed LOI
                       {signedLoiCount === 1 ? '' : 's'}.
                     </span>

@@ -44,13 +44,15 @@
     --dot: #ebebeb;
 
     /* the one brand accent: vivid orange. Pills and links carry it; orange
-     * TEXT on white uses --accent-muted (the bright orange fails AA small). */
+     * TEXT on white uses --accent-muted (the bright orange fails AA small).
+     * Pill text is near-black: the reference's own accent-foreground, and
+     * the only AA-passing choice on this orange. */
     --brand: 255 94 31;       /* #FF5E1F */
-    --brand-fg: 250 250 250;  /* #FAFAFA */
+    --brand-fg: 23 23 23;     /* #171717 */
     --accent-hover: 255 112 56;/* #FF7038 */
     --accent-muted: 191 76 20; /* #BF4C14 */
     --spring: 255 94 31;
-    --spring-fg: 250 250 250;
+    --spring-fg: 23 23 23;
 
     --accent: var(--brand);
     --accent-fg: var(--brand-fg);
@@ -97,13 +99,14 @@
 
     --dot: rgba(240, 227, 222, 0.125);
 
-    /* same vivid orange; bright orange text reads fine on dark */
+    /* same vivid orange; bright orange text reads fine on dark. Pill text
+     * stays near-black on the orange fill (AA on the fill, theme-stable). */
     --brand: 255 94 31;       /* #FF5E1F */
-    --brand-fg: 250 250 250;
+    --brand-fg: 23 23 23;
     --accent-hover: 255 112 56;
     --accent-muted: 255 112 56;
     --spring: 255 94 31;
-    --spring-fg: 250 250 250;
+    --spring-fg: 23 23 23;
 
     --accent: var(--brand);
     --accent-fg: var(--brand-fg);

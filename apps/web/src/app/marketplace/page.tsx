@@ -343,7 +343,7 @@ function TraderLedgerRow({ trader, index }: { trader: TraderCardData; index: num
         <p className="nums hidden text-right text-sm font-medium text-ink md:block">
           {fmtRatio(trader.metrics.sharpe)}
         </p>
-        <p className="nums hidden text-right text-sm font-medium text-danger/90 md:block">
+        <p className="nums hidden text-right text-sm font-medium text-danger md:block">
           {fmtPctUnsigned(trader.metrics.maxDrawdown, 1)}
         </p>
         <p className="nums hidden text-right text-sm text-ink-muted lg:block">

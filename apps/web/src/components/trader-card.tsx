@@ -73,7 +73,7 @@ function Metric({
   tone?: 'positive' | 'negative';
 }) {
   const cls =
-    tone === 'negative' ? 'text-danger/90' : tone === 'positive' ? 'text-success/90' : 'text-ink';
+    tone === 'negative' ? 'text-danger' : tone === 'positive' ? 'text-success' : 'text-ink';
   return (
     <div>
       <dt className="text-[10px] uppercase tracking-[0.12em] text-ink-subtle">{label}</dt>

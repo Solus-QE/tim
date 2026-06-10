@@ -39,7 +39,7 @@ export default function TermsPage() {
               non-binding expression of interest. Demo profiles are seeded
               with synthetic data and are labeled DEMO wherever they appear.
               The full regulatory position is described on the{' '}
-              <Link href="/legal/regulatory" className="text-accent-muted hover:underline">
+              <Link href="/legal/regulatory" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 regulatory status page
               </Link>
               .
@@ -175,7 +175,7 @@ export default function TermsPage() {
           <Section title="Contact">
             <p>
               Questions about these terms can be sent through the{' '}
-              <Link href="/" className="text-accent-muted hover:underline">
+              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 waitlist form
               </Link>{' '}
               with &quot;legal&quot; noted in your message.

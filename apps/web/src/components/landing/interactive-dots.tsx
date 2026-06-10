@@ -61,7 +61,10 @@ export function InteractiveDots({
       className={cn('pointer-events-none absolute inset-0', className)}
     >
       <div className="dot-grid absolute inset-0" />
-      <canvas ref={canvasRef} className="dot-grid-mask absolute inset-0" />
+      {/* h-full w-full is load-bearing: an absolutely positioned canvas is a
+          replaced element, so inset-0 alone does NOT stretch it; it would
+          keep its buffer attributes as CSS size and misalign the glow. */}
+      <canvas ref={canvasRef} className="dot-grid-mask absolute inset-0 h-full w-full" />
     </div>
   );
 }

@@ -126,7 +126,7 @@ export default function PrivacyPage() {
               How we protect the data we hold, including the hash chain, our
               session design, password hashing, and how to report a
               vulnerability, is described on the{' '}
-              <Link href="/legal/security" className="text-accent-muted hover:underline">
+              <Link href="/legal/security" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 security page
               </Link>
               .
@@ -185,7 +185,7 @@ export default function PrivacyPage() {
           <Section title="Contact">
             <p>
               For any privacy question or request, reach us through the{' '}
-              <Link href="/" className="text-accent-muted hover:underline">
+              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 waitlist form
               </Link>{' '}
               with &quot;privacy&quot; noted in your message and we will route

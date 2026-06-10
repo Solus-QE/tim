@@ -103,7 +103,7 @@ export default function SecurityPage() {
             <p>
               If you found a security issue, please don&apos;t open a public issue or
               PR. Send a description to the team via the{' '}
-              <Link href="/" className="text-accent-muted hover:underline">
+              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 waitlist form
               </Link>{' '}
               with &quot;security&quot; in the persona field and we&apos;ll route it

@@ -147,7 +147,7 @@ export default async function AdminInvestorsPage() {
             Pre-license, self-declared accredited is enough to flip the bit. Production
             replaces this queue with the Parallel Markets webhook flow per SEC Rule
             506(c).{' '}
-            <Link href="/legal/regulatory" className="text-accent-muted hover:underline">
+            <Link href="/legal/regulatory" className="text-accent-muted underline underline-offset-4 hover:text-ink">
               Read the regulatory status →
             </Link>
           </div>

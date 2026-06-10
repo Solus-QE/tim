@@ -82,7 +82,7 @@ export default function RegulatoryPage() {
             <p>
               If you are a regulator, an existing RIA, or a prospective user with a question
               about our structure, we want to talk. Reach out via the{' '}
-              <Link href="/" className="text-accent-muted hover:underline">
+              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 waitlist form
               </Link>{' '}
               with &quot;regulatory&quot; in the persona field and we&apos;ll respond personally.

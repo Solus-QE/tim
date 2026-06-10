@@ -427,7 +427,7 @@ function MirrorTooltip({
             <span
               className={
                 'nums text-right text-[12px] font-medium ' +
-                (net >= 0 ? 'text-success/90' : 'text-danger/90')
+                (net >= 0 ? 'text-success' : 'text-danger')
               }
             >
               {net >= 0 ? '+' : ''}

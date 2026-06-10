@@ -77,7 +77,7 @@ const FLAVOR_BADGES: Record<string, { label: string; cls: string }> = {
   },
   shock: {
     label: 'tail event',
-    cls: 'border-danger/30 bg-danger/10 text-danger/90',
+    cls: 'border-danger/30 bg-danger/10 text-danger',
   },
 };
 
@@ -785,7 +785,7 @@ function ResilienceSparkline({
         stroke="currentColor"
         strokeWidth="1.5"
         strokeDasharray="3 2"
-        className="text-danger/90"
+        className="text-danger"
       />
     </svg>
   );
@@ -955,7 +955,7 @@ const VERDICT_STYLES: Record<
   { label: string; cls: string }
 > = {
   invest: { label: 'Invest', cls: 'text-success border-success/30 bg-success/5' },
-  consider: { label: 'Consider', cls: 'text-success/90 border-success/20 bg-success/5' },
+  consider: { label: 'Consider', cls: 'text-success border-success/20 bg-success/5' },
   hold: { label: 'Hold', cls: 'text-ink-muted border-line bg-canvas-card' },
   caution: { label: 'Caution', cls: 'text-warn border-warn/30 bg-warn/5' },
   fade: { label: 'Fade', cls: 'text-danger border-danger/30 bg-danger/5' },
