@@ -1,17 +1,24 @@
-# Charter 06: Trader onboarding (Alpaca mock backend)
+# Charter 06: Trader onboarding (paper-first, draft status)
 
 Area id: `trader-onboarding`
-Depends on: preflight only. Charter 09 (admin) depends on the pending trader
-this charter creates — in a full sweep, run this before admin.
+Depends on: preflight only. Charter 09 (admin) inspects the trader this
+charter creates — in a full sweep, run this before admin.
 
 ## Purpose
 
-A trader connects a broker account and onboards. Trader onboarding is
-Alpaca-ONLY (no CSV paste, no self-reported trades) and the local
-`ALPACA_BACKEND=mock` backend serves deterministic data with any
-credentials, so the whole flow works offline. New traders must land in
-`pending_verification`: verifiable immediately, discoverable only after
-admin approval.
+A trader signs up and onboards. As of 2026-06 the flow is PAPER-FIRST: the
+onboarding form deliberately takes no Alpaca credentials ("No Alpaca setup
+is needed here"); submitting creates a draft profile plus a paper desk
+immediately. Broker import / verification comes later. The invariants that
+must hold regardless: no option anywhere to paste trades or upload a CSV
+(the verification thesis forbids user-supplied trade lists), the new
+trader is NOT discoverable on the marketplace, and /verify/<slug> works
+immediately.
+
+Status flow (fixed 2026-06-10): profiles land in `draft`; the trader
+dashboard offers a "Submit for verification" button (draft or rejected ->
+`pending_verification`), which puts the trader in the admin PENDING
+queue. This charter submits the trader so charter 09 can approve it.
 
 ## Prerequisites
 
@@ -23,34 +30,32 @@ admin approval.
 1. Register and sign in as `beta-trader-1@test.local` with role TRADER.
    Expect: signed in; dashboard points a profile-less trader to onboarding.
 2. Navigate to `/dashboard/trader/onboarding`; take_snapshot.
-   Expect: a form asking for display name, bio/strategy description, and
-   Alpaca API credentials (key id + secret). There must be NO option to
-   paste trades or upload a CSV — if one exists, file a MAJOR finding (the
-   verification thesis forbids user-supplied trade lists).
+   Expect: a form with display name, public slug (auto-generated from the
+   name), short bio, strategy description, and performance fee. NO Alpaca
+   credential fields (paper-first copy explains why). There must be NO
+   option to paste trades or upload a CSV — if one exists, file a MAJOR
+   finding.
 3. Fill: name "BETA TEST Trader One", a one-line strategy description
-   prefixed "BETA TEST", and placeholder Alpaca credentials (the mock
-   backend accepts any non-empty strings, e.g. key `BETATESTKEY1`, secret
-   `BETATESTSECRET1`).
-4. If the form offers a preview step (Alpaca import preview), trigger it.
-   Expect: a deterministic account preview (positions/trades pulled from
-   the mock backend) renders; same credentials re-previewed give the same
-   data.
-5. Submit the onboarding form.
-   Expect: success; the new trader profile exists with status
-   pending_verification, clearly communicated in the UI (e.g. "pending
-   review" state on the dashboard).
-6. Note the new trader's slug from the dashboard or profile link.
-   Record it in the findings detail — charter 09 approves this trader.
-7. Navigate to `/marketplace` (still signed in or anonymous).
+   prefixed "BETA TEST"; let the slug auto-generate.
+4. Submit the onboarding form.
+   Expect: success; redirected to the paper desk ("Your paper desk · BETA
+   TEST Trader One"); the profile exists in draft state.
+5. Note the new trader's slug from the dashboard or profile link.
+   Record it in handoff_notes — charter 09 inspects this trader.
+6. Navigate to `/marketplace` (still signed in or anonymous).
    Expect: the new BETA TEST trader does NOT appear — discoverability is
-   gated on admin approval. Appearing here pre-approval is a MAJOR finding.
-8. Navigate to `/verify/<new-slug>`.
-   Expect: the chain IS verifiable already (verification is never gated,
-   only discoverability). Record what renders; a not-found here is a
-   finding worth filing, with the nuance that the intended behavior is
-   "verifiable immediately".
-9. Re-open `/dashboard` as the trader.
-   Expect: pending state visible; no error boundaries.
+   gated on verification. Appearing here is a MAJOR finding.
+7. Navigate to `/verify/<new-slug>`.
+   Expect: the verification page renders (chain intact, length 0 for a
+   fresh trader). A not-found here is a finding.
+8. Re-open `/dashboard` as the trader.
+   Expect: DRAFT badge, copy explaining investors discover you only after
+   admin verification, and a "Submit for verification" button on the
+   trader profile card; no error boundaries.
+9. Click "Submit for verification".
+   Expect: the card flips to PENDING_VERIFICATION with copy saying an
+   admin will review; the submit button is gone. Record in handoff_notes
+   that the trader is now pending (charter 09 approves it).
 10. Sign out.
 
 ## Record

@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/site-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ResilienceOptOutToggle } from '@/components/resilience-opt-out-toggle';
+import { SubmitReviewButton } from '@/components/submit-review-button';
 import { fmtPct, fmtPctUnsigned, fmtRatio, fmtUsd } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -261,8 +262,10 @@ export default async function DashboardPage() {
           </section>
         )}
 
-        {/* Watchlist (investor-side) */}
-        {investorProfile && watchlist.length > 0 && (
+        {/* Watchlist (investor-side). Rendered even when empty so the
+            feature is discoverable from the dashboard, not only via the
+            star on trader profiles. */}
+        {investorProfile && (
           <section className="border-t border-line">
             <div className="container-wide py-8">
               <h2 className="display text-2xl font-bold tracking-tight text-ink">Watchlist</h2>
@@ -270,6 +273,15 @@ export default async function DashboardPage() {
                 Traders you&apos;ve starred. Lower-commitment than an allocation intent;
                 useful for tracking strategies before deciding on an amount.
               </p>
+              {watchlist.length === 0 && (
+                <p className="mt-4 text-sm text-ink-muted">
+                  Nothing starred yet. Hit the star on any{' '}
+                  <Link href="/marketplace" className="text-accent-muted hover:underline">
+                    trader profile
+                  </Link>{' '}
+                  to track it here.
+                </p>
+              )}
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {watchlist.map((w) => {
                   const snap = w.trader.performanceSnapshots[0];
@@ -502,6 +514,13 @@ function TraderSummary({
         Use the paper trading dashboard to place simulated orders that mirror into investor
         paper accounts.
       </p>
+      {(status === 'draft' || status === 'rejected') && <SubmitReviewButton status={status} />}
+      {status === 'pending_verification' && (
+        <p className="rounded-xl border border-line bg-canvas-alt p-3 text-xs text-ink-muted">
+          Submitted for verification. An admin will review your profile; you appear in the
+          marketplace once approved.
+        </p>
+      )}
       <ResilienceOptOutToggle initialOptOut={optOut} />
     </div>
   );

@@ -7,6 +7,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { AdminNav } from '@/components/admin-nav';
 import { AdminDeleteUserButton } from '@/components/admin-delete-user-button';
+import { AdminDecisionButtons } from '@/components/admin-decision-buttons';
 import { isLikelyCuid } from '@/lib/route-guards';
 import { fmtPct, fmtPctUnsigned, fmtRatio, fmtUsd, shortHash } from '@/lib/utils';
 
@@ -116,13 +117,16 @@ export default async function AdminTraderDetailPage({
                   <strong className="text-ink uppercase">{trader.status}</strong>
                 </p>
               </div>
-              {!isProtectedAccount && (
-                <AdminDeleteUserButton
-                  userId={trader.user.id}
-                  email={trader.user.email}
-                  reason="trader"
-                />
-              )}
+              <div className="flex items-center gap-4">
+                <AdminDecisionButtons traderId={trader.id} status={trader.status} />
+                {!isProtectedAccount && (
+                  <AdminDeleteUserButton
+                    userId={trader.user.id}
+                    email={trader.user.email}
+                    reason="trader"
+                  />
+                )}
+              </div>
             </div>
           </div>
         </header>

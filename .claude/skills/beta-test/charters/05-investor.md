@@ -41,8 +41,11 @@ sees it reflected, edits it, and withdraws it.
    Expect: updated amount persists after reload. If editing is not offered,
    record as detail, not a bug.
 8. Withdraw the interest.
-   Expect: a confirm step or immediate withdrawal; state returns to
-   no-active-interest; reload confirms.
+   Expect: a confirm step; after withdrawing, the panel reads as no
+   current interest ("You withdrew your earlier interest...") with an
+   "Express interest" primary button. Reload the trader profile and
+   confirm the withdrawn state persists — a reload showing "Your interest
+   is on file" with action buttons is a regression (fixed 2026-06-10).
 9. Express interest again with amount `15000` and NO notes (leave it for
    later charters' admin visibility checks; do not withdraw).
    Expect: success.

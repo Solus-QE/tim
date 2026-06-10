@@ -74,6 +74,12 @@ export function ExpressInterest({
   const isActive = localStatus === 'active';
   const loiSigned = localStatus === 'loi_signed';
   const loiPending = localStatus === 'loi_requested';
+  // A withdrawn (or closed) intent is dormant: the row still exists, and we
+  // keep the old amount as a form prefill, but the UI must read as "no
+  // current interest" - otherwise a reload after withdrawing shows the stale
+  // "Your interest is on file" panel with action buttons.
+  const dormant = localStatus === 'withdrawn' || localStatus === 'closed';
+  const onFile = savedAmount != null && !dormant;
 
   // Keep local state in sync with server-passed props when the trader changes.
   useEffect(() => {
@@ -140,7 +146,10 @@ export function ExpressInterest({
       setSavedAmount(Number(amount));
       // The API only sets status to 'interest' if it was lower; it never
       // downgrades 'loi_signed' or 'active'. Keep our local copy honest by
-      // refreshing from server.
+      // refreshing from server. From a dormant (withdrawn/closed) or empty
+      // state the new status is 'interest'; reflect that immediately so the
+      // panel flips without waiting for the refresh.
+      if (localStatus === null || dormant) setLocalStatus('interest');
       setOpen(false);
       setSubmitting(false);
       router.refresh();
@@ -249,9 +258,11 @@ export function ExpressInterest({
   } else if (loiPending) {
     headlineLabel = 'Letter of Intent ready to sign';
     headlineBody = `An LOI for ${fmtUsd(savedAmount ?? 0)} with ${traderName} is waiting for your signature. Non-binding.`;
-  } else if (savedAmount) {
+  } else if (onFile && savedAmount) {
     headlineLabel = 'Your interest is on file';
     headlineBody = `You've expressed interest of ${fmtUsd(savedAmount)} in ${traderName}. Non-binding. Request a Letter of Intent to formalize, or subscribe to mirror.`;
+  } else if (dormant) {
+    headlineBody = `You withdrew your earlier interest. Express a new amount any time; non-binding, no money moves now.`;
   }
 
   return (
@@ -273,11 +284,11 @@ export function ExpressInterest({
               <Button
                 size="sm"
                 onClick={() => setOpen((v) => !v)}
-                variant={savedAmount ? 'outline' : 'primary'}
+                variant={onFile ? 'outline' : 'primary'}
               >
-                {open ? 'Cancel' : savedAmount ? 'Update amount' : 'Express interest'}
+                {open ? 'Cancel' : onFile ? 'Update amount' : 'Express interest'}
               </Button>
-              {savedAmount && !open && (
+              {onFile && !open && (
                 <>
                   {loiSigned && loiId ? (
                     <Button asChild size="sm" variant="outline">

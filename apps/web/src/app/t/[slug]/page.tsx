@@ -110,7 +110,9 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
     }
   }
   const canExpress = !!myInvestor && myInvestor.accreditedStatus !== 'unverified';
-  const canWatch = !!myInvestor;
+  // Watching requires an investor profile. A signed-in user without one is
+  // routed to onboarding, never to /sign-in (which reads as a logout).
+  const watchGate = myInvestor ? 'ready' : session ? 'needs-onboarding' : 'signed-out';
   // Watcher count includes the requesting user; useful as a social-proof signal.
   const watcherCount = await prisma.watchlistItem.count({ where: { traderId: trader.id } });
 
@@ -163,7 +165,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 <WatchButton
                   traderSlug={slug}
                   initiallyWatching={isWatching}
-                  canWatch={canWatch}
+                  gate={watchGate}
                 />
                 <Link
                   href={`/t/${slug}/stress` as `/t/${string}/stress`}

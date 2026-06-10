@@ -42,21 +42,25 @@ watchlist that persists.
 6. Register `beta-marketplace-1@test.local` as investor (Create account ->
    click devLink, see charter 02 mechanics).
    Expect: signed in.
-7. Add that same demo trader to the watchlist. IMPORTANT: after signing in,
-   do a full reload of the trader profile before clicking watch (the page
-   may be cached in its anonymous state from step 5; known finding from the
-   2026-06-10 validation run).
-   Expect: immediate UI feedback (toggled state), a request to
-   /api/watchlist, and NO redirect to /sign-in.
-8. Navigate away (e.g. `/leaderboard`) and back to the same trader.
+7. WITHOUT completing investor onboarding, open the demo trader profile and
+   click watch.
+   Expect: routed to `/dashboard/investor/onboarding` (watching requires an
+   investor profile; the button's tooltip says so). Being routed to
+   `/sign-in` here is a regression (fixed 2026-06-10) and a MAJOR finding.
+8. Complete investor onboarding (display name "BETA TEST Marketplace One",
+   tick the accredited self-declaration); return to the trader profile and
+   click watch again.
+   Expect: immediate toggle to "Watching", a request to /api/watchlist, no
+   navigation away.
+9. Navigate away (e.g. `/leaderboard`) and back to the same trader.
    Expect: watchlist state persisted.
-9. Remove it from the watchlist.
-   Expect: toggles off and persists after a reload.
-10. Check `/dashboard` for a watchlist section reflecting the changes (if the
-    dashboard surfaces watchlist items).
-    Expect: consistent with the actions above; record what the dashboard
-    actually shows either way.
-11. Sign out.
+10. Remove it from the watchlist.
+    Expect: toggles off and persists after a reload.
+11. Check `/dashboard` for the Watchlist section.
+    Expect: the section always renders for investors — trader cards (name,
+    return, Sharpe, drawdown) while something is starred, or an empty-state
+    line pointing at the marketplace after step 10's removal.
+12. Sign out.
 
 ## Record
 

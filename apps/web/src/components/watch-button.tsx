@@ -3,28 +3,42 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+/**
+ * What clicking the star should do, decided server-side:
+ *   - 'ready': signed-in investor, toggle the watchlist entry.
+ *   - 'needs-onboarding': signed in but no investor profile yet; watching
+ *     requires one, so send them to investor onboarding (NOT /sign-in,
+ *     which reads as a silent logout to an already-signed-in user).
+ *   - 'signed-out': prompt sign-in.
+ */
+export type WatchGate = 'ready' | 'needs-onboarding' | 'signed-out';
+
 type Props = {
   traderSlug: string;
   /** Initial state from the server. */
   initiallyWatching: boolean;
-  /** When false, click prompts sign-in instead of toggling. */
-  canWatch: boolean;
+  /** What a click should do; see WatchGate. */
+  gate: WatchGate;
 };
 
 /**
- * Star/unstar toggle. Visual-only when the user isn't signed in (clicking
- * routes to sign-in). For signed-in investors, optimistically flips the
- * star and rolls back on error.
+ * Star/unstar toggle. Visual-only when the user can't watch yet (clicking
+ * routes to sign-in or investor onboarding per the gate). For signed-in
+ * investors, optimistically flips the star and rolls back on error.
  */
-export function WatchButton({ traderSlug, initiallyWatching, canWatch }: Props) {
+export function WatchButton({ traderSlug, initiallyWatching, gate }: Props) {
   const router = useRouter();
   const [watching, setWatching] = useState(initiallyWatching);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function toggle() {
-    if (!canWatch) {
+    if (gate === 'signed-out') {
       router.push('/sign-in');
+      return;
+    }
+    if (gate === 'needs-onboarding') {
+      router.push('/dashboard/investor/onboarding');
       return;
     }
     if (busy) return;
@@ -65,6 +79,11 @@ export function WatchButton({ traderSlug, initiallyWatching, canWatch }: Props) 
         disabled={busy}
         aria-pressed={watching}
         aria-label={watching ? 'Remove from watchlist' : 'Add to watchlist'}
+        title={
+          gate === 'needs-onboarding'
+            ? 'Finish investor onboarding to start a watchlist'
+            : undefined
+        }
         className={
           'inline-flex items-center gap-1.5 text-sm transition-colors disabled:opacity-50 ' +
           (watching

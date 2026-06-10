@@ -59,7 +59,11 @@ Then if you're touching code:
 There are also workflow skills in `.claude/skills/` (add-api-route,
 add-engine-route, change-db-schema, add-stress-regime, add-investor-persona,
 work-on-auth, seed-demo-data, verify-engine-page) that auto-surface for those
-tasks.
+tasks, plus **beta-test** (`/beta-test <area>` or `/beta-test all`): an
+agentic browser-testing harness with per-feature charters in
+`.claude/skills/beta-test/charters/` that drives the running app via
+chrome-devtools, never edits code, and writes reports to the gitignored
+`beta-reports/`.
 
 ## What's already built (do not rebuild)
 
@@ -69,22 +73,35 @@ tasks.
   SEO + OG images, hardened custom auth (email/password, authenticator-app 2FA,
   HMAC-signed cookies backed by revocable `user_sessions`, `AUTH_SECRET`,
   Postgres-backed single-use magic-link verification/recovery), dashboard, investor onboarding, trader onboarding
-  (Alpaca-only), express-interest with aggregate demand signal, watchlist,
-  sitemap, robots.
+  (paper-first), express-interest with aggregate demand signal, watchlist
+  (dashboard section + profile star), sitemap, robots.
+- Contact messaging (2026-06-10): the waitlist form takes an optional
+  topic + message (expandable on the landing form, always visible on
+  `/contact`; legal pages deep-link with `?topic=`). Messages append to
+  `contact_messages` (never a column on `email_subscriptions` — that
+  upserts). Admin reads them at `/admin/messages` (topic filter +
+  formula-defanged CSV export via shared `lib/csv.ts`).
 - Phase 1 — Alpaca integration: engine `apps/engine/engine/alpaca/` with a
   `MockAlpacaClient` (default, works with no credentials, deterministic
   per account) and an `AlpacaHTTPClient` (httpx → Alpaca Trading API over
   HTTPS, read-only, for the paper/live backends). Engine route
   `POST /alpaca/import`. Web BFF `/api/trader/alpaca-preview`. Trader
-  onboarding is **Alpaca-only** — the earlier CSV-paste path was removed
-  because user-pasted trade lists defeat the verification thesis (a chain
-  over data we didn't pull from a broker proves only that the trader
-  pasted what they pasted, not that the trades happened). The
-  deterministic `mock` backend handles the demo-without-credentials case.
-  Setup walkthrough lives in `docs/alpaca-setup.md`.
+  SIGNUP is **paper-first** (2026-06): `/dashboard/trader/onboarding`
+  takes no broker credentials and creates a `draft` profile plus a paper
+  desk immediately. Broker history attaches **only** via the Alpaca import
+  path — the earlier CSV-paste path was removed because user-pasted trade
+  lists defeat the verification thesis (a chain over data we didn't pull
+  from a broker proves only that the trader pasted what they pasted, not
+  that the trades happened). The deterministic `mock` backend handles the
+  demo-without-credentials case. Setup walkthrough lives in
+  `docs/alpaca-setup.md`.
 - Phase 3: trade mirroring simulation (engine `/mirror/{slug}` + web
   `/dashboard/mirror`), Subscribe action, admin role + queue at
-  `/admin/traders`, default new traders to `pending_verification`.
+  `/admin/traders`. New traders start as `draft` (paper-first signup); the
+  trader clicks "Submit for verification" on the dashboard
+  (`POST /api/trader/submit-review`, draft/rejected →
+  `pending_verification`) to enter the admin queue; approve/reject lives on
+  both the queue rows and the trader detail page.
 - Phase 5a (partial): Stress Lab — StrategyDNA + curated regimes +
   deterministic behavioral simulator + cached `stress_reports`. Plus
   **Investor Persona Lens**: four deterministic archetypes (Capital
@@ -164,8 +181,9 @@ extract a "StrategyDNA" — it never writes to it.
 `is_demo_seed=True` and the UI renders a "DEMO" banner. We never
 present synthetic performance as real.
 
-**Pre-license guardrails.** Trader onboarding defaults to
-`pending_verification`. Admin approves. No money-moving APIs exist; if
+**Pre-license guardrails.** New trader profiles start as `draft`; the
+trader submits for review (`pending_verification`) and an admin approves
+before marketplace discoverability. No money-moving APIs exist; if
 the user asks for one, push back and surface the regulatory constraint.
 
 **Two-service split.** Web owns DB writes. Engine is mostly stateless

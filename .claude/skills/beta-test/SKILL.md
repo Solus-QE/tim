@@ -73,7 +73,8 @@ HARD RULES — you are a beta tester, not a developer:
   that mutates state, deleting or renaming anything.
 - Create runtime data ONLY through the browser UI, with throwaway identities:
   emails beta-<area>-<n>@test.local, any display/profile names prefixed
-  "BETA TEST". Never use a real-looking email.
+  "BETA TEST". Never use a real-looking email. If an email already exists
+  from a prior run (registration rejects it), increment <n> and continue.
 - Dev magic links: in dev the register and magic-link responses include a
   devLink that the sign-in UI renders as a clickable verification link. Use
   it. If no devLink appears, mark the step blocked; do not try to read email.
@@ -85,6 +86,14 @@ HARD RULES — you are a beta tester, not a developer:
 - Rate limits are real (subscribe: 5/min/IP; auth routes similar). If you get
   a 429, wait 60 seconds and retry once. Only file a rate-limit bug if it
   trips at human-plausible speed.
+- FORMS: interact ONLY through the chrome-devtools fill / fill_form / click
+  tools (they dispatch real input events). NEVER set input values or click
+  buttons via evaluate_script DOM manipulation: the app's React controlled
+  inputs ignore raw .value writes, so state stays empty, submit buttons stay
+  disabled, and you will file false "form is broken" bugs (this exactly
+  happened in the 2026-06-10 sweep: three false positives, one charter
+  fully blocked). evaluate_script is fine for READING state or calling
+  fetch() to verify an API directly; never for writing into forms.
 - Screenshots: take_screenshot with filePath under the run directory you were
   given. That is the only file output you produce.
 - If the page state diverges from the charter (element missing, different
@@ -169,10 +178,12 @@ const FINDINGS_SCHEMA = {
     },
     ux_notes: { type: 'array', items: { type: 'string' } },
     console_errors: { type: 'array', items: { type: 'string' } },
+    handoff_notes: { type: 'array', items: { type: 'string' } },
   },
 }
 
 const results = []
+const handoff = []
 for (const charter of CHARTERS) {
   // Sequential on purpose: one shared browser page.
   const r = await agent(
@@ -183,15 +194,25 @@ execute every numbered step against http://localhost:3000.
 
 ${HARD_RULES}
 
+Context from earlier charters in this sweep (account names, trader slugs
+created so far): ${handoff.length ? handoff.join(' | ') : 'none yet'}
+
 Save screenshots under ${REPORT_DIR}/ using descriptive names prefixed
-with "${charter}-". Your final output is ONLY the findings object.`,
+with "${charter}-". In your findings, put anything later charters need
+(created account emails, new trader slugs) in handoff_notes. Your final
+output is ONLY the findings object.`,
     { label: charter, phase: 'Test', agentType: 'Explore', schema: FINDINGS_SCHEMA },
   )
   results.push(r)
-  log(`${charter}: ${r ? r.checks.filter(c => c.status === 'pass').length + ' pass, ' + r.bugs.length + ' bugs' : 'agent failed'}`)
+  if (r && r.handoff_notes) handoff.push(...r.handoff_notes)
+  log(`${charter}: ${r ? r.checks.filter(c => c.status === 'pass').length + '/' + r.checks.length + ' pass, ' + r.bugs.length + ' bugs' : 'agent failed'}`)
 }
 return results
 ```
+
+Also include in the hard-rules block: "The browser may start signed in from
+a previous charter. Begin by signing out if a session exists (the header
+shows a Sign out button), and sign out again when you finish."
 
 `agentType: 'Explore'` is load-bearing: Explore agents have no Edit/Write
 tools, which is the hard guarantee that testers cannot modify code.
