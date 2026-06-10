@@ -62,7 +62,7 @@ export function HeaderNav({
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 transition-colors duration-200',
+        'nav-fade-in sticky top-0 z-50 transition-colors duration-200',
         scrolled
           ? 'border-b border-line bg-canvas/90 backdrop-blur-xl'
           : 'border-b border-transparent bg-transparent',

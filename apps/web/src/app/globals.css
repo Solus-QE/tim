@@ -250,6 +250,12 @@
   .dot {
     @apply inline-block h-[7px] w-[7px] align-middle;
   }
+  /* Edge fade shared by the static dot grid and the interactive dot canvas,
+   * so lit dots vanish at exactly the same boundary as the base pattern. */
+  .dot-grid-mask {
+    -webkit-mask-image: radial-gradient(75% 85% at 50% 40%, black 40%, transparent 100%);
+    mask-image: radial-gradient(75% 85% at 50% 40%, black 40%, transparent 100%);
+  }
   /* Dot-grid decor: a faint grid of round dots, faded out toward the edges
    * so it reads as texture behind heroes and panels, never a hard pattern. */
   .dot-grid {
@@ -302,6 +308,90 @@
     to {
       opacity: 1;
     }
+  }
+  /* Scroll-triggered rise: applied by the Reveal component when a section
+   * enters the viewport. Short travel, long ease. */
+  .fade-in-up {
+    animation: fade-in-up 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Header load-in: the nav fades up once on page load. */
+  .nav-fade-in {
+    animation: fade-in-up 600ms ease 100ms both;
+  }
+  /* Single-hue shine: a narrow brand-orange highlight sweeps once across the
+   * text every few seconds, over a solid currentColor base. Never multi-color.
+   * Falls back to plain ink wherever background-clip:text or motion is off. */
+  .text-shine {
+    --shine-spread: 9%;
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent calc(50% - var(--shine-spread)),
+        rgb(var(--brand)),
+        transparent calc(50% + var(--shine-spread))
+      ),
+      linear-gradient(0deg, currentColor, currentColor);
+    background-size: 250% 100%, 100% 100%;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: text-shine 5.2s ease-in-out infinite;
+  }
+  @keyframes text-shine {
+    0% {
+      background-position: 125% 0, 0 0;
+    }
+    55%,
+    100% {
+      background-position: -75% 0, 0 0;
+    }
+  }
+  @supports not (background-clip: text) {
+    .text-shine {
+      background-image: none;
+      -webkit-text-fill-color: currentColor;
+      animation: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .text-shine {
+      background-image: none;
+      -webkit-text-fill-color: currentColor;
+      animation: none;
+    }
+  }
+  /* Gentle vertical float for the hero visual. */
+  .float-slow {
+    animation: float-slow 7s ease-in-out infinite alternate;
+  }
+  @keyframes float-slow {
+    from {
+      transform: translateY(-4px);
+    }
+    to {
+      transform: translateY(4px);
+    }
+  }
+  /* Knockout headline: letterforms in the canvas color, outlined in brand
+   * orange via four 1px text shadows. For large display lines on dark panels. */
+  .headline-outline {
+    color: rgb(var(--canvas));
+    text-shadow:
+      1px 1px 0 rgb(var(--brand)),
+      -1px -1px 0 rgb(var(--brand)),
+      1px -1px 0 rgb(var(--brand)),
+      -1px 1px 0 rgb(var(--brand));
   }
   /* Chart re-fit fade, replayed when the time-range (zoom) changes. */
   .chart-in {

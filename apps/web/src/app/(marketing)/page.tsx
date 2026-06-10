@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Reveal } from '@/components/reveal';
 import { WaitlistForm } from '@/components/waitlist-form';
 import { ChainTamperDemo } from '@/components/landing/chain-tamper-demo';
 import { ShotCarousel } from '@/components/landing/shot-carousel';
@@ -29,7 +30,8 @@ export default async function LandingPage() {
               className="display rise mt-5 text-balance text-[clamp(2.8rem,6vw,4.6rem)] text-ink"
               style={{ animationDelay: '120ms' }}
             >
-              Stop trusting screenshots. Start verifying performance.
+              Stop trusting screenshots. Start{' '}
+              <span className="text-shine">verifying</span> performance.
             </h1>
             <p
               className="lede rise mt-6 max-w-2xl text-base text-ink-muted md:text-lg"
@@ -60,18 +62,21 @@ export default async function LandingPage() {
           </div>
 
           {/* The marquee visual: a real screenshot of a live profile. */}
-          <BrowserShot
-            src="/shots/profile.png"
-            alt="A verified trader profile on Sisul, showing re-derived metrics and an intact hash chain"
-            url="sisul.app/t/vega-edge"
-            className="rise mx-auto mt-14 max-w-5xl md:mt-20"
-            style={{ animationDelay: '440ms' }}
-          />
+          <div className="float-slow">
+            <BrowserShot
+              src="/shots/profile.png"
+              alt="A verified trader profile on Sisul, showing re-derived metrics and an intact hash chain"
+              url="sisul.app/t/vega-edge"
+              className="rise mx-auto mt-14 max-w-5xl md:mt-20"
+              style={{ animationDelay: '440ms' }}
+            />
+          </div>
         </div>
       </section>
 
       {/* 2 · The mechanism: a dark inset panel holding the live tamper demo. */}
-      <section className="fade-in-section bg-canvas pb-2 md:pb-3">
+      <section className="bg-canvas pb-2 md:pb-3">
+        <Reveal>
         <div className="panel-inset dark bg-canvas">
           <div className="container-wide py-20 md:py-28">
             <div className="grid gap-x-12 gap-y-6 md:grid-cols-12 md:items-end">
@@ -95,33 +100,36 @@ export default async function LandingPage() {
             </div>
           </div>
         </div>
+        </Reveal>
       </section>
 
       {/* 3 · The product: a carousel of real captures (the honest stand-in
             for a customer-stories slider). */}
-      <section className="fade-in-section bg-canvas">
-        <div className="container-wide pt-20 md:pt-28">
-          <div className="grid gap-x-12 gap-y-4 md:grid-cols-12 md:items-end">
-            <div className="md:col-span-7">
-              <p className="kicker">The product</p>
-              <h2 className="display mt-4 text-[clamp(1.9rem,3.6vw,2.9rem)] text-ink">
-                As it runs today.
-              </h2>
+      <section className="bg-canvas">
+        <Reveal>
+          <div className="container-wide pt-20 md:pt-28">
+            <div className="grid gap-x-12 gap-y-4 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-7">
+                <p className="kicker">The product</p>
+                <h2 className="display mt-4 text-[clamp(1.9rem,3.6vw,2.9rem)] text-ink">
+                  As it runs today.
+                </h2>
+              </div>
+              <p className="text-sm leading-relaxed text-ink-muted md:col-span-5 md:max-w-sm md:justify-self-end">
+                No mock graphics. These are captures of the running app, seeded
+                with labeled demo data while real applicants onboard.
+              </p>
             </div>
-            <p className="text-sm leading-relaxed text-ink-muted md:col-span-5 md:max-w-sm md:justify-self-end">
-              No mock graphics. These are captures of the running app, seeded
-              with labeled demo data while real applicants onboard.
-            </p>
           </div>
-        </div>
-        <div className="mt-12">
-          <ShotCarousel />
-        </div>
+          <div className="mt-12">
+            <ShotCarousel />
+          </div>
+        </Reveal>
       </section>
 
       {/* 4 · Why verification: split title, the honest ledger, the workflow. */}
       <section className="bg-canvas">
-        <div className="container-wide py-20 md:py-28">
+        <Reveal className="container-wide py-20 md:py-28">
           <div className="grid gap-x-12 gap-y-6 md:grid-cols-12 md:items-end">
             <div className="md:col-span-7">
               <p className="kicker">Why verification</p>
@@ -154,12 +162,12 @@ export default async function LandingPage() {
               <WorkflowRow key={w.title} index={i} {...w} />
             ))}
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* 5 · Pricing promo: the real fee model on the warm tint band. */}
-      <section className="fade-in-section border-t border-line bg-canvas-alt">
-        <div className="container-wide grid items-center gap-x-16 gap-y-10 py-20 md:grid-cols-12 md:py-28">
+      <section className="border-t border-line bg-canvas-alt">
+        <Reveal className="container-wide grid items-center gap-x-16 gap-y-10 py-20 md:grid-cols-12 md:py-28">
           <div className="md:col-span-6">
             <p className="kicker">Pricing</p>
             <h2 className="display mt-4 text-[clamp(1.9rem,3.6vw,2.9rem)] text-ink">
@@ -181,12 +189,12 @@ export default async function LandingPage() {
               </div>
             </ProductWindow>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* 6 · Tailored: the two sides of the marketplace. */}
       <section className="border-t border-line bg-canvas">
-        <div className="container-wide py-20 md:py-28">
+        <Reveal className="container-wide py-20 md:py-28">
           <p className="kicker">Built for both sides</p>
           <h2 className="display mt-4 max-w-2xl text-[clamp(1.9rem,3.6vw,2.9rem)] text-ink">
             Tailored to how you invest, or trade.
@@ -217,11 +225,12 @@ export default async function LandingPage() {
               ctaLabel="Apply as a trader"
             />
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* 7 · Final CTA: dark inset panel + waitlist. */}
-      <section className="fade-in-section bg-canvas py-2 md:py-3">
+      <section className="bg-canvas py-2 md:py-3">
+        <Reveal>
         <div className="panel-inset dark relative bg-canvas">
           <div className="dot-grid pointer-events-none absolute inset-0" aria-hidden />
           <div className="container-wide relative grid items-end gap-12 py-24 md:grid-cols-12 md:py-32">
@@ -230,7 +239,7 @@ export default async function LandingPage() {
               <h2 className="display mt-4 text-[clamp(2rem,4.2vw,3.5rem)] text-cream">
                 Verify once.
                 <br />
-                Mirror everywhere.
+                <span className="headline-outline">Mirror everywhere.</span>
                 <br />
                 <span className="text-ink-muted">Pay on profits.</span>
               </h2>
@@ -245,6 +254,7 @@ export default async function LandingPage() {
             </div>
           </div>
         </div>
+        </Reveal>
       </section>
     </>
   );
