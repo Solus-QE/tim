@@ -75,7 +75,7 @@ export default async function DashboardPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <div className="flex items-start justify-between gap-4">

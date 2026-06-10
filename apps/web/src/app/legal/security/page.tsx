@@ -13,7 +13,7 @@ export default function SecurityPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <article className="container-narrow py-16 md:py-20">
           <p className="label">Security</p>
           <h1 className="display text-2xl md:text-[2.5rem] leading-[1.1] tracking-tight mt-4 text-ink max-w-2xl">

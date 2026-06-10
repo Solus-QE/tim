@@ -21,7 +21,7 @@ export default async function MirrorListPage() {
     return (
       <>
         <SiteHeader />
-        <main className="flex-1">
+        <main id="main" className="flex-1">
           <div className="container-narrow py-16">
             <h1 className="text-3xl font-semibold tracking-tight">Mirror dashboard</h1>
             <p className="mt-3 text-ink-muted">
@@ -54,7 +54,7 @@ export default async function MirrorListPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">

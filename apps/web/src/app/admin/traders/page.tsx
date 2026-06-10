@@ -34,7 +34,7 @@ export default async function AdminTradersPage() {
     <>
       <SiteHeader />
       <AdminNav active="traders" />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">

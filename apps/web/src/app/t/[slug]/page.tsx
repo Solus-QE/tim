@@ -143,7 +143,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         {trader.isDemoSeed && <DemoSeedBanner />}
 
         {/* Hero */}

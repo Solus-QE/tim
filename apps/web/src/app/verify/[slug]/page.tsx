@@ -34,7 +34,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="container-narrow py-12">
           <Link
             href={`/t/${slug}`}

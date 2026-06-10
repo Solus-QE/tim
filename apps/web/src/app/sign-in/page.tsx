@@ -45,7 +45,7 @@ export default async function SignInPage({
   return (
     <>
       <SiteHeader />
-      <main className="relative flex-1 border-b border-line">
+      <main id="main" className="relative flex-1 border-b border-line">
         <div className="container-wide grid items-center gap-x-16 gap-y-12 py-16 md:py-20 lg:min-h-[78vh] lg:grid-cols-2">
           {/* Brand + trust column. */}
           <div className="hidden max-w-lg lg:block">

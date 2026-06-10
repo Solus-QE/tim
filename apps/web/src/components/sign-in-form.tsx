@@ -205,7 +205,7 @@ export function SignInForm() {
       </Button>
 
       {status.kind === 'error' && (
-        <p className="mt-3 text-sm text-danger" aria-live="polite">
+        <p className="mt-3 text-sm text-danger" role="alert">
           {status.message}
         </p>
       )}
@@ -243,6 +243,7 @@ function ModeButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={
         'rounded-lg px-2 py-2 text-center font-semibold transition-colors ' +
         (active ? 'bg-canvas-card text-ink shadow-soft' : 'text-ink-subtle hover:text-ink')
@@ -266,6 +267,7 @@ function RolePill({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={
         'border-b-2 pb-1 font-medium transition-colors ' +
         (active

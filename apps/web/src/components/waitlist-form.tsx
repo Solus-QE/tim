@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useId, useState } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 
@@ -25,6 +26,7 @@ export function WaitlistForm({ defaultPersona = 'investor', source = 'hero', cta
   const [persona, setPersona] = useState<Persona>(defaultPersona);
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const emailId = useId();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,7 +61,11 @@ export function WaitlistForm({ defaultPersona = 'investor', source = 'hero', cta
 
   return (
     <form onSubmit={onSubmit} className="w-full" noValidate>
-      <div className="mb-3 flex items-center gap-5 text-xs">
+      <div
+        role="group"
+        aria-label="I am a"
+        className="mb-3 flex items-center gap-5 text-xs"
+      >
         <PersonaToggle active={persona === 'investor'} onClick={() => setPersona('investor')}>
           I&apos;m an investor
         </PersonaToggle>
@@ -71,9 +77,13 @@ export function WaitlistForm({ defaultPersona = 'investor', source = 'hero', cta
         </PersonaToggle>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
+        <label htmlFor={emailId} className="sr-only">
+          Email address
+        </label>
         <Input
           type="email"
           required
+          id={emailId}
           name="email"
           autoComplete="email"
           placeholder="you@example.com"
@@ -98,10 +108,17 @@ export function WaitlistForm({ defaultPersona = 'investor', source = 'hero', cta
         aria-live="polite"
       >
         {status.kind === 'success' && status.message}
-        {status.kind === 'error' && status.message}
+        {status.kind === 'error' && <span role="alert">{status.message}</span>}
         {status.kind === 'idle' &&
           'No spam. We only email when there is a material update or when traders go live.'}
         {status.kind === 'submitting' && 'Submitting…'}
+      </p>
+      <p className="mt-1.5 text-xs text-ink-subtle">
+        We use your email only as described in our{' '}
+        <Link href="/legal/privacy" className="underline underline-offset-4 hover:text-ink">
+          Privacy Policy
+        </Link>
+        .
       </p>
     </form>
   );
@@ -120,6 +137,7 @@ function PersonaToggle({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={
         'border-b-2 pb-1 font-medium transition-colors ' +
         (active

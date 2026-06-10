@@ -45,7 +45,7 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
     return (
       <>
         <SiteHeader />
-        <main className="flex-1">
+        <main id="main" className="flex-1">
           <div className="container-narrow py-16">
             <h1 className="text-3xl font-semibold tracking-tight">
               No paper mirror for {trader.displayName}
@@ -105,7 +105,7 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
     <>
       <SiteHeader />
       <PaperSimBanner />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
             <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">

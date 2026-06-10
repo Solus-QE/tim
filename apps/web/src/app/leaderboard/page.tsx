@@ -36,7 +36,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-16 pb-12 md:pt-20 md:pb-14">
             <p className="kicker mb-4">Leaderboard</p>

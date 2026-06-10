@@ -91,7 +91,7 @@ export default async function AdminTraderDetailPage({
     <>
       <SiteHeader />
       <AdminNav active="traders" />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
             <div className="flex items-end justify-between flex-wrap gap-4">

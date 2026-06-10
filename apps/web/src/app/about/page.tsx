@@ -13,7 +13,7 @@ export default function AboutPage() {
   return (
     <>
       <SiteHeader />
-      <main className="relative flex-1">
+      <main id="main" className="relative flex-1">
         <article className="container-narrow py-16 md:py-24">
           <p className="kicker mb-4">About</p>
           <h1 className="display mt-2 max-w-2xl text-4xl leading-[1.05] text-ink md:text-5xl">

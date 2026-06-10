@@ -71,7 +71,7 @@ export default async function StressComparePage({
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         {trader.isDemoSeed && <DemoSeedBanner />}
         <header className="relative overflow-hidden border-b border-line">
           <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-hero-wash" aria-hidden />

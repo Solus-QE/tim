@@ -146,15 +146,60 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   );
 }
 
-/* Hover/focus dropdown panel: a white hairline card. Pure CSS visibility via
- * group-hover/group-focus-within keeps it stateless and keyboard-reachable. */
+/* Disclosure-navigation dropdown (APG pattern): state-driven so the visible
+ * panel can never desync from aria-expanded. Opens on click (touch included),
+ * on hover only for fine pointers, closes on Escape (refocusing the button),
+ * on outside click, and when focus leaves the wrapper. */
 function NavDropdown({ label, items }: { label: string; items: MenuItem[] }) {
+  const [open, setOpen] = React.useState(false);
+  const wrapperRef = React.useRef<HTMLDivElement>(null);
+  const buttonRef = React.useRef<HTMLButtonElement>(null);
+  const panelId = React.useId();
+  const hoverable = React.useRef(false);
+
+  React.useEffect(() => {
+    hoverable.current = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
+
   return (
-    <div className="group relative">
+    <div
+      ref={wrapperRef}
+      className="relative"
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse' && hoverable.current) setOpen(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse' && hoverable.current) setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          setOpen(false);
+          buttonRef.current?.focus();
+        }
+      }}
+      onBlur={(e) => {
+        if (!wrapperRef.current?.contains(e.relatedTarget as Node)) setOpen(false);
+      }}
+    >
       <button
+        ref={buttonRef}
         type="button"
-        aria-haspopup="true"
-        className="flex items-center gap-1 py-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink group-focus-within:text-ink"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+        className={cn(
+          'flex items-center gap-1 py-2 text-sm font-medium transition-colors hover:text-ink',
+          open ? 'text-ink' : 'text-ink-muted',
+        )}
       >
         {label}
         <svg
@@ -165,17 +210,25 @@ function NavDropdown({ label, items }: { label: string; items: MenuItem[] }) {
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className="h-3.5 w-3.5 transition-transform duration-150 group-hover:rotate-180"
+          className={cn('h-3.5 w-3.5 transition-transform duration-150', open && 'rotate-180')}
         >
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+      <div
+        id={panelId}
+        className={cn(
+          'absolute left-0 top-full z-50 pt-2 transition-all duration-150',
+          open ? 'visible opacity-100' : 'invisible opacity-0',
+        )}
+      >
         <div className="w-72 rounded-xl border border-line bg-canvas-card p-2 shadow-soft-lg">
           {items.map((item) => (
             <Link
               key={item.href}
               href={item.href}
+              tabIndex={open ? undefined : -1}
+              onClick={() => setOpen(false)}
               className="block rounded-lg px-3 py-2.5 transition-colors hover:bg-ink/[0.04]"
             >
               <span className="block text-sm font-medium text-ink">{item.title}</span>
