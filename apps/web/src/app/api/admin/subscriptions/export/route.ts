@@ -12,32 +12,9 @@ import { requireAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
+import { escapeCsvField } from '@/lib/csv';
 
 const RL = { limit: 20, windowMs: 60_000 } as const;
-
-// Characters Excel/Google Sheets interpret as the start of a formula. A user
-// who registers with `source=@SUM(...)` could otherwise exfiltrate the
-// downloading admin's data the moment they open the CSV.
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-function escapeCsvField(value: string | null | undefined): string {
-  if (value == null) return '';
-
-  let v = value;
-  // Defang formula-like cells by prefixing with a single quote, which spreadsheet
-  // apps treat as a literal-text marker that is not part of the rendered value.
-  // The prefix is invisible in Excel/Sheets but visible in plain-text tooling,
-  // an acceptable trade-off for "this cell can never be a formula."
-  if (FORMULA_PREFIX.test(v)) {
-    v = `'${v}`;
-  }
-
-  // RFC 4180: quote fields containing commas, quotes, or newlines; double-quote any embedded quotes.
-  if (/[",\r\n]/.test(v)) {
-    return `"${v.replace(/"/g, '""')}"`;
-  }
-  return v;
-}
 
 export async function GET(req: Request) {
   // GET is a "safe method" so isSameOrigin returns true for it, but we keep the

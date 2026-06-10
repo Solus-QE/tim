@@ -201,7 +201,9 @@ Defined once in `packages/db/prisma/schema.prisma`, mirrored in
 - **Stress Lab:** `StrategyDNA` (behavior fingerprint, keyed by chain root),
   `Regime` (curated market regime params), `StressReport` (cached sim result,
   unique by `(traderId, regimeId, chainRootAtRun)`).
-- **Funnel:** `EmailSubscription` (pre-signup waitlist).
+- **Funnel:** `EmailSubscription` (pre-signup waitlist, upserts on email),
+  `ContactMessage` (append-only inbound messages from the waitlist/contact
+  form, topic-routed: general/privacy/legal/accessibility/regulatory).
 - **Audit:** `AdminAudit` (append-only; FK-less `adminUserId` + email snapshot
   so the trail survives user deletion).
 

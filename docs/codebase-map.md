@@ -24,7 +24,7 @@ Last updated: 2026-06-01.
 
 | Path | What |
 |---|---|
-| `prisma/schema.prisma` | **Source of truth** for the schema + migrations. 15 models (see architecture.md data model). |
+| `prisma/schema.prisma` | **Source of truth** for the schema + migrations. 20 models (see architecture.md data model). |
 | `src/client.ts` | Prisma client singleton via `globalThis` (avoids dev hot-reload connection storms). |
 | `src/index.ts` | Re-exports the client + generated types as `@tim/db`. |
 
@@ -97,7 +97,8 @@ DB-touching route paths are only exercised by running the app live.
 | `/dashboard/mirror[/...]` | `dashboard/mirror/…` | Mirror simulation dashboards (historical replay). |
 | `/dashboard/paper[/...]` | `dashboard/paper/…` | **Paper-trading** hub (trader desk: place orders + positions/fills) and per-trader investor mirror account (`[traderSlug]`). PAPER ONLY. |
 | `/dashboard/{trader,investor}/onboarding` | `dashboard/*/onboarding/page.tsx` | Onboarding flows. |
-| `/admin/…` | `admin/{traders,investors,subscriptions}/…` | Admin queue + management (guarded by `requireAdmin`). |
+| `/contact` | `(marketing)/contact/page.tsx` | Contact form (waitlist + topic-routed message; legal pages link here with `?topic=` preselected). |
+| `/admin/…` | `admin/{traders,investors,subscriptions,messages}/…` | Admin queue + management (guarded by `requireAdmin`). |
 | `/sign-in`, `/sign-in/verify` | `sign-in/…` | Email/password, registration, magic-link verification/recovery. |
 | `/dashboard/security` | `dashboard/security/page.tsx` | Password, 2FA setup, active sessions. |
 | `/loi/[id]` | `loi/[id]/page.tsx` | Letter-of-intent view/sign. |
@@ -115,10 +116,10 @@ DB-touching route paths are only exercised by running the app live.
 | `intent`, `intent/activate`, `intent/withdraw`, `intent/loi` | Allocation intents + LOI lifecycle. |
 | `paper/order`, `paper/invest` | Paper-trading: place a desk order (engine fills + mirrors; web persists the ledger); open an investor paper mirror account. PAPER ONLY. |
 | `watchlist` | Investor watchlist toggle. |
-| `subscribe` | Waitlist email capture. |
+| `subscribe` | Waitlist email capture + optional topic-routed contact message (appends to `contact_messages`). |
 | `verify/[slug]` | Web proxy to engine verify. |
 | `admin/trader/[id]/[decision]`, `admin/investor/[id]/[decision]` | Approve/reject (writes `admin_audit`). |
-| `admin/users/[id]`, `admin/subscriptions/export` | Admin user delete; CSV export (formula-defanged). |
+| `admin/users/[id]`, `admin/subscriptions/export`, `admin/messages/export` | Admin user delete; CSV exports (formula-defanged via `lib/csv.ts`). |
 | `healthz` | Web liveness. |
 
 ### lib (`src/lib/`)

@@ -5,12 +5,13 @@ import Link from 'next/link';
  * the queues without going back to a parent. Active item is bolded; URLs
  * are spelled out so a typo on one is visible in review.
  */
-type AdminSection = 'traders' | 'investors' | 'subscriptions';
+type AdminSection = 'traders' | 'investors' | 'subscriptions' | 'messages';
 
 const TABS: { id: AdminSection; label: string; href: `/admin/${AdminSection}` }[] = [
   { id: 'traders', label: 'Traders', href: '/admin/traders' },
   { id: 'investors', label: 'Investors', href: '/admin/investors' },
   { id: 'subscriptions', label: 'Waitlist', href: '/admin/subscriptions' },
+  { id: 'messages', label: 'Messages', href: '/admin/messages' },
 ];
 
 export function AdminNav({ active }: { active: AdminSection }) {

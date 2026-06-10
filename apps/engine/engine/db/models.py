@@ -82,6 +82,14 @@ class WaitlistPersona(enum.StrEnum):
     BOTH = "both"
 
 
+class ContactTopic(enum.StrEnum):
+    GENERAL = "general"
+    PRIVACY = "privacy"
+    LEGAL = "legal"
+    ACCESSIBILITY = "accessibility"
+    REGULATORY = "regulatory"
+
+
 class PaperAccountKind(enum.StrEnum):
     TRADER = "trader"
     INVESTOR = "investor"
@@ -374,6 +382,25 @@ class EmailSubscription(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True)
     email: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     persona: Mapped[WaitlistPersona] = mapped_column(_pg_enum(WaitlistPersona, "WaitlistPersona"), nullable=False)
+    source: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
+
+
+class ContactMessageRow(Base):
+    """Append-only inbound messages from the waitlist/contact form.
+    Deliberately not a column on email_subscriptions (that table upserts
+    on email, which would overwrite a repeat message) and FK-less
+    (snapshot semantics, like the admin audit table)."""
+
+    __tablename__ = "contact_messages"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    email: Mapped[str] = mapped_column(String, nullable=False)
+    topic: Mapped[ContactTopic] = mapped_column(_pg_enum(ContactTopic, "ContactTopic"), nullable=False)
+    message: Mapped[str] = mapped_column(String, nullable=False)
+    persona: Mapped[WaitlistPersona | None] = mapped_column(
+        _pg_enum(WaitlistPersona, "WaitlistPersona"), nullable=True
+    )
     source: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column("createdAt", DateTime(timezone=True), nullable=False)
 

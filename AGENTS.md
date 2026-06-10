@@ -190,6 +190,13 @@ only). The one write is `place_paper_order` — a market order on the **paper**
 Trading API used by the paper-trading sim; it refuses on `live`, so `live` is
 always read-only. No order placement on import, no amend/cancel, no Broker API.
 
+**Plan lifecycle.** Every approved implementation plan is copied into
+`plans/` in the repo (as `plans/<YYYY-MM-DD>-<slug>.md`) before coding
+begins, so the in-flight intent lives with the code. When the plan is
+fully implemented and verified, explicitly delete the plan file (the
+`plans/` copy and any `~/.claude/plans` copy). `plans/` is transient
+working state, not documentation; durable docs go in `docs/`.
+
 ## Dev workflow
 
 ```powershell

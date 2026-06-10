@@ -64,3 +64,6 @@ uploads/
 secrets/
 *.pem
 *.key
+
+# Beta-test run output (reports + screenshots; see .claude/skills/beta-test)
+beta-reports/

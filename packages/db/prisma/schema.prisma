@@ -539,6 +539,37 @@ model EmailSubscription {
   @@map("email_subscriptions")
 }
 
+/// Routing category for an inbound contact message. The legal pages
+/// (privacy, terms, accessibility, regulatory) each link to the contact
+/// form with their topic preselected.
+enum ContactTopic {
+  general
+  privacy
+  legal
+  accessibility
+  regulatory
+}
+
+/// Append-only inbound messages from the waitlist/contact form. Deliberately
+/// NOT a column on email_subscriptions: that table upserts on email, which
+/// would overwrite a repeat message. No FK to the subscription either —
+/// snapshot semantics like AdminAudit, so deleting a subscription never
+/// erases what someone wrote to us.
+model ContactMessage {
+  id        String           @id @default(cuid())
+  email     String
+  topic     ContactTopic     @default(general)
+  message   String
+  /// Persona the sender picked on the form at the time (snapshot).
+  persona   WaitlistPersona?
+  /// Where the form was submitted from ("footer", "contact", etc.).
+  source    String?
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@index([topic, createdAt])
+  @@map("contact_messages")
+}
+
 // -----------------------------------------------------------------------------
 // Admin audit trail
 // -----------------------------------------------------------------------------

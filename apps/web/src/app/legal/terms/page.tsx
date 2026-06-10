@@ -175,10 +175,13 @@ export default function TermsPage() {
           <Section title="Contact">
             <p>
               Questions about these terms can be sent through the{' '}
-              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
-                waitlist form
-              </Link>{' '}
-              with &quot;legal&quot; noted in your message.
+              <Link
+                href="/contact?topic=legal"
+                className="text-accent-muted underline underline-offset-4 hover:text-ink"
+              >
+                contact form
+              </Link>
+              .
             </p>
           </Section>
         </article>

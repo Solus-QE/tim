@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { clientIdFromRequest, rateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { isSameOrigin, originRejectedResponse } from '@/lib/csrf';
+import { CONTACT_MESSAGE_MAX, CONTACT_TOPICS, stripControlChars } from '@/lib/contact';
 
 const Body = z.object({
   // Trim + lowercase before validation so we never write two rows that differ
@@ -20,6 +21,11 @@ const Body = z.object({
     .max(64)
     .regex(/^[a-zA-Z0-9._\-: ]*$/, 'source contains disallowed characters')
     .optional(),
+  // Optional contact message rider. Control characters are stripped before
+  // storage (admin table, CSV export, logs all render this text); newlines
+  // survive so multi-line messages stay readable.
+  topic: z.enum(CONTACT_TOPICS).optional(),
+  message: z.string().max(CONTACT_MESSAGE_MAX).transform(stripControlChars).optional(),
 });
 
 // 5 subscribes / minute / IP, much more than a real signer needs.
@@ -49,13 +55,19 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  const { email, persona, source } = parsed.data;
+  const { email, persona, source, topic } = parsed.data;
+  // Whitespace-only after the control-char strip means "no message".
+  const message = parsed.data.message?.trim() || undefined;
 
   // Upsert: if they're already subscribed, update their persona/source so
   // the latest declared interest wins. We do not error on duplicates.
   // (zod already normalized the email to trimmed-lowercase.)
+  //
+  // Messages are different: they append to contact_messages so a second
+  // message never overwrites the first. Both writes share a transaction so
+  // a message is never recorded for an email that failed to subscribe.
   try {
-    await prisma.emailSubscription.upsert({
+    const upsert = prisma.emailSubscription.upsert({
       where: { email },
       create: {
         email,
@@ -67,6 +79,23 @@ export async function POST(req: Request) {
         source: source ?? null,
       },
     });
+
+    if (message) {
+      await prisma.$transaction([
+        upsert,
+        prisma.contactMessage.create({
+          data: {
+            email,
+            topic: topic ?? 'general',
+            message,
+            persona,
+            source: source ?? null,
+          },
+        }),
+      ]);
+    } else {
+      await upsert;
+    }
   } catch (err) {
     console.error('subscribe failed', err);
     return NextResponse.json({ ok: false, error: 'Could not save subscription' }, { status: 500 });

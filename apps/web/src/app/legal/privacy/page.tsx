@@ -185,12 +185,14 @@ export default function PrivacyPage() {
           <Section title="Contact">
             <p>
               For any privacy question or request, reach us through the{' '}
-              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
-                waitlist form
+              <Link
+                href="/contact?topic=privacy"
+                className="text-accent-muted underline underline-offset-4 hover:text-ink"
+              >
+                contact form
               </Link>{' '}
-              with &quot;privacy&quot; noted in your message and we will route
-              it to the right person. A dedicated privacy contact address will
-              be published here before launch.
+              and we will route it to the right person. A dedicated privacy
+              contact address will be published here before launch.
             </p>
           </Section>
         </article>

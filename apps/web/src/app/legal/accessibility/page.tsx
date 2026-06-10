@@ -85,12 +85,14 @@ export default function AccessibilityPage() {
             <p>
               If you hit a barrier anywhere on this site, please tell us
               through the{' '}
-              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
-                waitlist form
-              </Link>{' '}
-              with &quot;accessibility&quot; noted in your message. Reports go
-              to the people who build the product, and we prioritize fixes to
-              anything that blocks core tasks.
+              <Link
+                href="/contact?topic=accessibility"
+                className="text-accent-muted underline underline-offset-4 hover:text-ink"
+              >
+                contact form
+              </Link>
+              . Reports go to the people who build the product, and we
+              prioritize fixes to anything that blocks core tasks.
             </p>
           </Section>
         </article>

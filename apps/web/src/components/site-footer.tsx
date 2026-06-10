@@ -52,6 +52,7 @@ export async function SiteFooter() {
           <FooterCol title="Company">
             <FooterLink href="/about">About</FooterLink>
             <FooterLink href="/press">Press</FooterLink>
+            <FooterLink href="/contact">Contact</FooterLink>
           </FooterCol>
           <FooterCol title="Account">
             <FooterLink href="/sign-in">Sign in</FooterLink>

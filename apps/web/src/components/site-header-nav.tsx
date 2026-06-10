@@ -30,6 +30,7 @@ const PLATFORM: MenuItem[] = [
 const COMPANY: MenuItem[] = [
   { href: '/about', title: 'About', desc: 'Why we are building Sisul' },
   { href: '/press', title: 'Press', desc: 'Coverage and press kit' },
+  { href: '/contact', title: 'Contact', desc: 'Questions, privacy, accessibility' },
   {
     href: '/legal/regulatory',
     title: 'Regulatory status',
