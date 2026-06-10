@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Reveal } from '@/components/reveal';
 import { WaitlistForm } from '@/components/waitlist-form';
 import { ChainTamperDemo } from '@/components/landing/chain-tamper-demo';
+import { InteractiveDots } from '@/components/landing/interactive-dots';
 import { ShotCarousel } from '@/components/landing/shot-carousel';
 import {
   ProductWindow,
@@ -20,7 +21,7 @@ export default async function LandingPage() {
     <>
       {/* 1 · Hero: big balanced headline, left on mobile, centered on desktop. */}
       <section className="relative overflow-hidden bg-canvas">
-        <div className="dot-grid pointer-events-none absolute inset-0" aria-hidden />
+        <InteractiveDots />
         <div className="container-hero relative pb-16 pt-14 md:pb-24 md:pt-24">
           <div className="mx-auto flex max-w-[1080px] flex-col items-start text-left md:items-center md:text-center">
             <p className="kicker rise" style={{ animationDelay: '40ms' }}>
@@ -232,7 +233,7 @@ export default async function LandingPage() {
       <section className="bg-canvas py-2 md:py-3">
         <Reveal>
         <div className="panel-inset dark relative bg-canvas">
-          <div className="dot-grid pointer-events-none absolute inset-0" aria-hidden />
+          <InteractiveDots />
           <div className="container-wide relative grid items-end gap-12 py-24 md:grid-cols-12 md:py-32">
             <div className="md:col-span-7">
               <p className="kicker">Next</p>
