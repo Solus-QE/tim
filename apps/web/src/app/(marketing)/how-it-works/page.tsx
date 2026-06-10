@@ -42,7 +42,7 @@ export default function HowItWorksPage() {
           </p>
           <p className="text-sm">
             Try it: open the{' '}
-            <Link href="/t/demo-quantflow" className="font-medium text-brand hover:underline">
+            <Link href="/t/demo-quantflow" className="font-medium text-accent-muted hover:underline">
               demo trader profile
             </Link>{' '}
             and click <em>Verify</em>. You&apos;ll see the full trade list, the chain
@@ -117,7 +117,7 @@ export default function HowItWorksPage() {
         </Section>
       </div>
 
-      <div className="mt-16 flex flex-col items-start justify-between gap-5 rounded-sm border border-line bg-canvas-card p-8 sm:flex-row sm:items-center md:mt-20">
+      <div className="mt-16 flex flex-col items-start justify-between gap-5 rounded-2xl border border-line bg-canvas-card p-8 shadow-soft sm:flex-row sm:items-center md:mt-20">
         <p className="lede text-xl text-ink">
           Want to be first when traders go live?
         </p>
@@ -143,7 +143,7 @@ function Section({
     <section className="grid gap-x-10 gap-y-4 py-10 md:grid-cols-12 md:py-12">
       <div className="md:col-span-4">
         <div className="flex items-baseline gap-4">
-          <span className="display text-3xl text-brand">{n}</span>
+          <span className="display text-3xl text-accent-muted">{n}</span>
           <h2 className="display text-xl leading-snug text-ink">{title}</h2>
         </div>
       </div>

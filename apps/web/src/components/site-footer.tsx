@@ -1,48 +1,69 @@
 import Link from 'next/link';
+import { loadPlatformStats } from '@/lib/traders';
 import { Button } from './ui/button';
 
-// Always-dark footer (V7 register): it carries the `dark` scope so it reads as
-// the signature charcoal block regardless of the active theme.
-export function SiteFooter() {
+/**
+ * Always-dark mega footer: carries the `dark` scope so it renders as the
+ * warm near-black block (cream emphasis, translucent warm hairlines)
+ * regardless of the active theme. Hosts the honest platform counts that
+ * used to sit in the header strip.
+ */
+export async function SiteFooter() {
+  let stats: Awaited<ReturnType<typeof loadPlatformStats>> | null = null;
+  try {
+    stats = await loadPlatformStats();
+  } catch {
+    stats = null;
+  }
+
   return (
     <footer className="dark mt-auto border-t border-line bg-canvas text-ink-muted">
-      <div className="container-wide py-16">
-        <div className="grid gap-12 md:grid-cols-12">
-          {/* Brand + tagline + CTA */}
-          <div className="md:col-span-5">
+      <div className="container-hero py-16 md:py-24">
+        {/* Top row: big cream wordmark + tagline + the honest counts. */}
+        <div className="flex flex-col gap-12 lg:flex-row lg:items-end lg:justify-between">
+          <div>
             <Link href="/">
-              <span className="brand-text text-2xl text-ink">Sisul</span>
+              <span className="display text-5xl text-cream md:text-6xl">Sisul</span>
             </Link>
-            <p className="lede mt-4 max-w-xs text-lg text-ink">
-              A capital marketplace
-              <br />
-              purpose-built for verified traders.
+            <p className="lede mt-5 max-w-sm text-ink-muted">
+              A capital marketplace purpose-built for verified algorithmic
+              traders.
             </p>
-            <Button asChild variant="primary" size="sm" className="mt-6">
+            <Button asChild variant="primary" size="sm" className="mt-7">
               <Link href="/marketplace">Browse traders</Link>
             </Button>
           </div>
 
-          {/* Link columns */}
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 md:col-span-7">
-            <FooterCol title="Platform">
-              <FooterLink href="/marketplace">Marketplace</FooterLink>
-              <FooterLink href="/leaderboard">Leaderboard</FooterLink>
-              <FooterLink href="/how-it-works">How it works</FooterLink>
-            </FooterCol>
-            <FooterCol title="Company">
-              <FooterLink href="/about">About</FooterLink>
-              <FooterLink href="/press">Press</FooterLink>
-            </FooterCol>
-            <FooterCol title="Account">
-              <FooterLink href="/sign-in">Sign in</FooterLink>
-              <FooterLink href="/dashboard">Dashboard</FooterLink>
-            </FooterCol>
-            <FooterCol title="Legal">
-              <FooterLink href="/legal/regulatory">Regulatory status</FooterLink>
-              <FooterLink href="/legal/security">Security</FooterLink>
-            </FooterCol>
-          </div>
+          <dl className="grid grid-cols-2 gap-x-12 gap-y-8 sm:grid-cols-4 lg:gap-x-14">
+            <FooterStat label="Verified traders" value={stats?.verifiedTraderCount} />
+            <FooterStat label="Chain trades" value={stats?.chainTradeCount} />
+            <FooterStat label="BTC anchors" value={stats?.anchorCount} />
+            <FooterStat label="Held by Sisul" value="$0" />
+          </dl>
+        </div>
+
+        {/* Link columns */}
+        <div className="mt-16 grid grid-cols-2 gap-8 border-t border-line pt-12 sm:grid-cols-4">
+          <FooterCol title="Platform">
+            <FooterLink href="/marketplace">Marketplace</FooterLink>
+            <FooterLink href="/leaderboard">Leaderboard</FooterLink>
+            <FooterLink href="/how-it-works">How it works</FooterLink>
+          </FooterCol>
+          <FooterCol title="Company">
+            <FooterLink href="/about">About</FooterLink>
+            <FooterLink href="/press">Press</FooterLink>
+          </FooterCol>
+          <FooterCol title="Account">
+            <FooterLink href="/sign-in">Sign in</FooterLink>
+            <FooterLink href="/dashboard">Dashboard</FooterLink>
+          </FooterCol>
+          <FooterCol title="Legal">
+            <FooterLink href="/legal/privacy">Privacy policy</FooterLink>
+            <FooterLink href="/legal/terms">Terms of use</FooterLink>
+            <FooterLink href="/legal/regulatory">Regulatory status</FooterLink>
+            <FooterLink href="/legal/security">Security</FooterLink>
+            <FooterLink href="/legal/accessibility">Accessibility</FooterLink>
+          </FooterCol>
         </div>
 
         {/* Built-on marks */}
@@ -70,6 +91,27 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+function FooterStat({
+  label,
+  value,
+}: {
+  label: string;
+  value: number | string | undefined;
+}) {
+  return (
+    <div>
+      <dt className="label">{label}</dt>
+      <dd className="nums mt-2 text-2xl text-cream">
+        {value === undefined
+          ? '-'
+          : typeof value === 'number'
+            ? value.toLocaleString()
+            : value}
+      </dd>
+    </div>
   );
 }
 

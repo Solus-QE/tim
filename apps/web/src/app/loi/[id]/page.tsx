@@ -66,7 +66,7 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         {needsLoiRequestSync && <LoiRequestSync loiId={loi.id} />}
         <header className="border-b border-line">
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
@@ -180,7 +180,7 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
             <div className="mt-6 flex items-center justify-between text-sm">
               <Link
                 href={`/t/${trader.publicSlug}`}
-                className="text-accent hover:underline"
+                className="text-accent-muted hover:underline"
               >
                 ← Back to {trader.displayName}
               </Link>

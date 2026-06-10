@@ -91,12 +91,12 @@ export default async function AdminTraderDetailPage({
     <>
       <SiteHeader />
       <AdminNav active="traders" />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
             <div className="flex items-end justify-between flex-wrap gap-4">
               <div>
-                <p className="text-xs uppercase tracking-widest text-accent font-semibold">
+                <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">
                   Admin · Trader detail
                 </p>
                 <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
@@ -105,7 +105,7 @@ export default async function AdminTraderDetailPage({
                 <p className="text-sm text-ink-muted mt-1">
                   <Link
                     href={`/t/${trader.publicSlug}` as `/t/${string}`}
-                    className="text-accent hover:underline"
+                    className="text-accent-muted hover:underline"
                   >
                     /t/{trader.publicSlug}
                   </Link>
@@ -416,7 +416,7 @@ function IntentBadge({ status }: { status: string }) {
     status === 'loi_signed'
       ? 'bg-success/10 text-success font-medium'
       : status === 'active'
-        ? 'bg-accent/10 text-accent font-medium'
+        ? 'bg-accent/10 text-accent-muted font-medium'
         : status === 'withdrawn' || status === 'closed'
           ? 'bg-ink/10 text-ink-subtle'
           : 'bg-canvas-alt text-ink-muted';

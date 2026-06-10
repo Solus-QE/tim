@@ -12,7 +12,7 @@ export default function RegulatoryPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <article className="container-narrow py-16 md:py-20">
           <p className="label">Legal</p>
           <h1 className="display text-2xl md:text-[2.5rem] leading-[1.1] tracking-tight mt-4 text-ink">
@@ -82,7 +82,7 @@ export default function RegulatoryPage() {
             <p>
               If you are a regulator, an existing RIA, or a prospective user with a question
               about our structure, we want to talk. Reach out via the{' '}
-              <Link href="/" className="text-accent hover:underline">
+              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 waitlist form
               </Link>{' '}
               with &quot;regulatory&quot; in the persona field and we&apos;ll respond personally.

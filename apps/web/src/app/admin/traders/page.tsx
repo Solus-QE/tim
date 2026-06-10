@@ -34,10 +34,10 @@ export default async function AdminTradersPage() {
     <>
       <SiteHeader />
       <AdminNav active="traders" />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
-            <p className="text-xs uppercase tracking-widest text-accent font-semibold">
+            <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">
               Admin · Traders
             </p>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
@@ -158,7 +158,7 @@ export default async function AdminTradersPage() {
                         <td className="p-3 text-right">
                           <Link
                             href={`/admin/traders/${t.id}` as `/admin/traders/${string}`}
-                            className="text-xs text-accent hover:underline"
+                            className="text-xs text-accent-muted hover:underline"
                           >
                             View →
                           </Link>
@@ -166,7 +166,7 @@ export default async function AdminTradersPage() {
                         <td className="p-3 text-right">
                           <Link
                             href={`/t/${t.publicSlug}`}
-                            className="text-accent hover:underline"
+                            className="text-accent-muted hover:underline"
                           >
                             Profile →
                           </Link>

@@ -396,7 +396,7 @@ function MirrorTooltip({
   const left = flip ? Math.max(8, x - W - 12) : Math.min(containerWidth - W - 8, x + 12);
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-sm border border-line bg-canvas-card/95 shadow-soft backdrop-blur-sm px-3 py-2 text-xs"
+      className="pointer-events-none absolute top-3 z-10 rounded-lg border border-line bg-canvas-card/95 shadow-soft backdrop-blur-sm px-3 py-2 text-xs"
       style={{ left, width: W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">{date}</p>
@@ -427,7 +427,7 @@ function MirrorTooltip({
             <span
               className={
                 'nums text-right text-[12px] font-medium ' +
-                (net >= 0 ? 'text-success/80' : 'text-danger/80')
+                (net >= 0 ? 'text-success' : 'text-danger')
               }
             >
               {net >= 0 ? '+' : ''}

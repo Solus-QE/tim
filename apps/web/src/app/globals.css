@@ -3,97 +3,129 @@
 @tailwind utilities;
 
 /*
- * Modern enterprise design system (rebuilt 2026-06, V7-inspired). Dark-first:
- * a near-black neutral charcoal canvas, clean sans display type, rounded cards
- * holding real product mockups, white/monochrome pill CTAs, a single restrained
- * accent, and light off-white interlude bands. A subtle atmospheric glow on the
- * hero, never the neon multi-stop gradients we explicitly rejected. Color is
- * still reserved for P&L meaning (gains / losses), not decoration.
+ * Cloudflare-reference design system (rebuilt 2026-06). Light-first: warm
+ * white canvas, near-black ink, hairline-bordered white cards, one vivid
+ * orange accent carried by pill CTAs and links, dot-grid decor, and warm
+ * near-black inset panels / footer. Dark mode is the same language on the
+ * warm-dark palette (cream emphasis text, translucent warm hairlines).
+ * Color is still reserved for P&L meaning (gains / losses) plus the one
+ * brand accent; never decorative gradients.
  *
  * Tokens are CSS variables so the same Tailwind names (bg-canvas, text-ink,
- * border-line) resolve per theme. Channel triplets ("9 9 11") are consumed as
- * `rgb(var(--token) / <alpha-value>)`; translucent tokens (lines) whole. Dark
- * is the default (set on <html> by the no-flash script). A section opts into the
- * opposite mode by carrying `.light` or `.dark` — both re-scope the variables,
- * so a light interlude band sits cleanly inside a dark page and vice-versa.
+ * border-line) resolve per theme. Channel triplets ("23 23 23") are consumed
+ * as `rgb(var(--token) / <alpha-value>)`; translucent tokens (lines) whole.
+ * Light is the default; a section opts into the opposite mode by carrying
+ * `.dark` (e.g. the footer and the landing's dark inset panels) — both
+ * `.light` and `.dark` re-scope the variables.
  */
 @layer base {
-  /* ── Light interlude tokens (also the toggle's light theme) ───────────── */
+  /* ── Light tokens (the default theme) ─────────────────────────────────── */
   :root,
   .light {
     color-scheme: light;
 
-    /* warm near-black ink on a warm paper cream */
-    --ink: 24 22 19;          /* #181613 */
-    --ink-muted: 92 87 79;    /* #5C574F */
-    --ink-subtle: 138 131 120;/* #8A8378 */
+    /* neutral near-black ink on warm white. Muted/subtle are tuned to hold
+     * >= 4.5:1 on BOTH canvas and canvas-alt (WCAG AA for normal text). */
+    --ink: 23 23 23;          /* #171717 */
+    --ink-muted: 105 105 105; /* #696969 */
+    --ink-subtle: 113 113 113;/* #717171 */
 
-    /* warm paper surfaces */
-    --canvas: 240 238 231;    /* #F0EEE7 */
-    --canvas-alt: 232 229 220;/* #E8E5DC */
-    --canvas-card: 248 247 242;/* #F8F7F2 */
+    /* warm white surfaces; cards are pure white defined by hairlines */
+    --canvas: 253 253 252;    /* #FDFDFC */
+    --canvas-alt: 249 247 246;/* #F9F7F6 */
+    --canvas-card: 255 255 255;/* #FFFFFF */
 
-    /* hairlines — warm ink at low alpha */
-    --line: rgba(24, 22, 19, 0.12);
-    --line-strong: rgba(24, 22, 19, 0.20);
+    /* hairlines — solid neutral grays; line-warm for warm-tinted panels */
+    --line: #e5e5e5;
+    --line-strong: #cccccc;
+    --line-warm: #f0e3de;
 
-    /* restrained slate accent, almost monochrome, links & eyebrows only */
-    --brand: 64 71 86;        /* #404756 */
-    --brand-fg: 240 238 231;
-    --spring: 64 71 86;
-    --spring-fg: 240 238 231;
+    /* dot-grid decor */
+    --dot: #ebebeb;
+
+    /* the one brand accent: vivid orange. Pills and links carry it; orange
+     * TEXT on white uses --accent-muted (the bright orange fails AA small).
+     * Pill text is near-black: the reference's own accent-foreground, and
+     * the only AA-passing choice on this orange. */
+    --brand: 255 94 31;       /* #FF5E1F */
+    --brand-fg: 23 23 23;     /* #171717 */
+    --accent-hover: 255 112 56;/* #FF7038 */
+    --accent-muted: 191 76 20; /* #BF4C14 */
+    --spring: 255 94 31;
+    --spring-fg: 23 23 23;
 
     --accent: var(--brand);
     --accent-fg: var(--brand-fg);
 
-    /* P&L semantics — desaturated, print-like */
-    --success: 39 96 64;      /* #276040 */
-    --danger: 168 60 48;      /* #A83C30 */
-    --warn: 146 96 28;        /* #92601C */
+    /* cream emphasis only means something on dark panels; safe fallback */
+    --cream: 23 23 23;
 
-    --term-green: 39 96 64;
-    --term-amber: 146 96 28;
+    /* P&L semantics — true green / true red, never brand-adjacent orange.
+     * Success is dark enough for AA at small text sizes. */
+    --success: 0 122 77;      /* #007A4D */
+    --danger: 217 45 32;      /* #D92D20 */
+    --warn: 180 83 9;         /* #B45309 */
 
-    /* near-flat; light leans on a faint border, not big shadows */
-    --shadow-card: 0 1px 1px rgb(24 22 19 / 0.04);
-    --shadow-card-lg: 0 1px 1px rgb(24 22 19 / 0.05), 0 10px 30px -20px rgb(24 22 19 / 0.18);
+    --term-green: 0 122 77;
+    --term-amber: 180 83 9;
+
+    /* product-area category hues (landing audience split, sparing) */
+    --cat-blue: 10 149 255;   /* #0A95FF */
+    --cat-green: 0 189 125;   /* #00BD7D */
+
+    /* near-flat; light leans on the hairline border, not big shadows */
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
+    --shadow-card-lg: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -16px rgb(0 0 0 / 0.12);
     --shadow-brand: none;
   }
 
-  /* ── Dark tokens (the default mode) ───────────────────────────────────── */
+  /* ── Dark tokens (the toggle's dark theme; also dark inset panels) ─────── */
   .dark {
     color-scheme: dark;
 
-    /* off-white ink on true near-black */
-    --ink: 237 237 234;       /* #EDEDEA */
-    --ink-muted: 150 150 145; /* #969691 */
-    --ink-subtle: 105 105 101;/* #696965 */
+    /* near-white ink on warm near-black; muted tones stay warm */
+    --ink: 250 250 250;       /* #FAFAFA */
+    --ink-muted: 179 172 168; /* #B3ACA8 */
+    --ink-subtle: 138 132 127;/* #8A847F */
 
-    --canvas: 8 8 9;          /* #080809 */
-    --canvas-alt: 14 14 16;   /* #0E0E10 */
-    --canvas-card: 20 20 22;  /* #141416 */
+    --canvas: 21 20 20;       /* #151414 */
+    --canvas-alt: 25 24 23;   /* #191817 */
+    --canvas-card: 26 26 26;  /* #1A1A1A */
 
-    --line: rgba(255, 255, 255, 0.08);
-    --line-strong: rgba(255, 255, 255, 0.15);
+    /* warm cream hairlines at low alpha */
+    --line: rgba(240, 227, 222, 0.125);
+    --line-strong: rgba(240, 227, 222, 0.22);
+    --line-warm: rgba(240, 227, 222, 0.18);
 
-    /* restrained cool-slate accent, almost monochrome */
-    --brand: 156 165 184;     /* #9CA5B8 */
-    --brand-fg: 8 8 9;
-    --spring: 156 165 184;
-    --spring-fg: 8 8 9;
+    --dot: rgba(240, 227, 222, 0.125);
+
+    /* same vivid orange; bright orange text reads fine on dark. Pill text
+     * stays near-black on the orange fill (AA on the fill, theme-stable). */
+    --brand: 255 94 31;       /* #FF5E1F */
+    --brand-fg: 23 23 23;
+    --accent-hover: 255 112 56;
+    --accent-muted: 255 112 56;
+    --spring: 255 94 31;
+    --spring-fg: 23 23 23;
 
     --accent: var(--brand);
     --accent-fg: var(--brand-fg);
 
-    --success: 86 178 132;    /* #56B284 */
-    --danger: 216 110 98;     /* #D86E62 */
-    --warn: 214 175 96;       /* #D6AF60 */
+    /* warm cream emphasis text for dark panels / footer */
+    --cream: 240 227 222;     /* #F0E3DE */
 
-    --term-green: 86 178 132;
-    --term-amber: 214 175 96;
+    --success: 0 189 125;     /* #00BD7D */
+    --danger: 244 117 106;    /* #F4756A */
+    --warn: 232 163 61;       /* #E8A33D */
+
+    --term-green: 0 189 125;
+    --term-amber: 232 163 61;
+
+    --cat-blue: 77 184 255;   /* #4DB8FF */
+    --cat-green: 0 189 125;
 
     --shadow-card: none;
-    --shadow-card-lg: 0 1px 0 0 rgb(255 255 255 / 0.03), 0 24px 60px -32px rgb(0 0 0 / 0.85);
+    --shadow-card-lg: 0 1px 0 0 rgb(255 255 255 / 0.03), 0 24px 60px -32px rgb(0 0 0 / 0.7);
     --shadow-brand: none;
   }
 
@@ -103,21 +135,18 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  body {
-    font-feature-settings: 'ss01';
-  }
   .nums {
     font-variant-numeric: tabular-nums;
     font-family: theme('fontFamily.mono');
     letter-spacing: -0.01em;
   }
-  /* Clean sans headline (V7 register). Redefining this one class re-skins every
-   * heading at once. Per-use text-* sizes layer on top. */
+  /* Display headline face (Schibsted Grotesk). Redefining this one class
+   * re-skins every heading at once. Per-use text-* sizes layer on top. */
   .display {
-    font-family: theme('fontFamily.sans');
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.04;
+    font-family: theme('fontFamily.display');
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.06;
   }
   /* Lead paragraph — the calm sub-headline voice. */
   .lede {
@@ -150,11 +179,18 @@
     border: 3px solid transparent;
   }
   ::selection {
-    background: rgb(var(--brand) / 0.18);
+    background: rgb(var(--brand) / 0.25);
     color: theme('colors.ink.DEFAULT');
   }
   :focus:not(:focus-visible) {
     outline: none;
+  }
+  /* Keyboard focus on links stays visible in both themes (buttons and inputs
+   * carry their own focus-visible rings). */
+  a:focus-visible {
+    outline: 2px solid rgb(var(--accent-muted));
+    outline-offset: 2px;
+    border-radius: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -175,12 +211,20 @@
   .container-wide {
     @apply mx-auto w-full max-w-[78rem] px-6 md:px-8;
   }
+  /* Extra-wide measure for the hero band and the mega footer. */
+  .container-hero {
+    @apply mx-auto w-full max-w-[1480px] px-6 md:px-8;
+  }
   .hairline {
     @apply border-t border-line;
   }
-  /* Colored eyebrow — small caps, tracked, the one accent. */
+  /* Eyebrow — small caps, tracked, NEUTRAL muted (orange is saved for CTAs
+   * and links). Use .kicker-accent for the rare orange eyebrow. */
   .kicker {
-    @apply font-sans text-[12px] font-semibold uppercase tracking-[0.16em] text-brand;
+    @apply font-sans text-[12px] font-semibold uppercase tracking-[0.16em] text-ink-muted;
+  }
+  .kicker-accent {
+    @apply font-sans text-[12px] font-semibold uppercase tracking-[0.16em] text-accent-muted;
   }
   /* Quiet structural label. */
   .label {
@@ -209,28 +253,34 @@
   .dot {
     @apply inline-block h-[7px] w-[7px] align-middle;
   }
-  /* Atmospheric glow for dark hero / CTA bands — a single soft radial from the
-   * top, very low opacity. Restrained: this is V7's vignette, not a neon wash.
-   * Applied via ::before so content layers cleanly above it. */
-  .hero-aura {
-    position: relative;
-    isolation: isolate;
+  /* Edge fade shared by the static dot grid and the interactive dot canvas,
+   * so lit dots vanish at exactly the same boundary as the base pattern. */
+  .dot-grid-mask {
+    -webkit-mask-image: radial-gradient(75% 85% at 50% 40%, black 40%, transparent 100%);
+    mask-image: radial-gradient(75% 85% at 50% 40%, black 40%, transparent 100%);
   }
-  .hero-aura::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: radial-gradient(60% 80% at 50% -20%, rgb(var(--ink) / 0.06), transparent 65%);
-  }
-  /* Very faint hairline grid for dark bands. Sits under content. */
+  /* Dot-grid decor: a faint grid of round dots, faded out toward the edges
+   * so it reads as texture behind heroes and panels, never a hard pattern. */
   .dot-grid {
-    background-image:
-      linear-gradient(to right, rgb(var(--ink) / 0.025) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(var(--ink) / 0.025) 1px, transparent 1px);
-    background-size: 72px 72px;
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 24px 24px;
     background-position: center;
+    -webkit-mask-image: radial-gradient(75% 85% at 50% 40%, black 40%, transparent 100%);
+    mask-image: radial-gradient(75% 85% at 50% 40%, black 40%, transparent 100%);
+  }
+  /* The signature full-bleed device: a section inset as a large rounded panel
+   * with a small gutter of page background showing around it. Combine with
+   * `dark` (+ bg-canvas) for a dark inset panel inside the light page. */
+  .panel-inset {
+    @apply mx-2 rounded-2xl md:mx-3 md:rounded-3xl overflow-hidden;
+  }
+  /* Hide the native scrollbar on scroll-snap carousels (controls provided). */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
   }
   /* Hero load-in: a single orchestrated rise, staggered per element via
    * inline animation-delay. Respects prefers-reduced-motion through the
@@ -248,6 +298,112 @@
       opacity: 1;
       transform: none;
     }
+  }
+  /* Slow section entrance (the reference's ~2s fades). `both` fill keeps
+   * content visible under prefers-reduced-motion's duration collapse. */
+  .fade-in-section {
+    animation: fade-in-section 1.8s ease both;
+  }
+  @keyframes fade-in-section {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  /* Scroll-triggered rise: applied by the Reveal component when a section
+   * enters the viewport. Short travel, long ease. */
+  .fade-in-up {
+    animation: fade-in-up 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Header load-in: the nav fades up once on page load. */
+  .nav-fade-in {
+    animation: fade-in-up 600ms ease 100ms both;
+  }
+  /* Single-hue shine: a narrow brand-orange highlight sweeps once across the
+   * text every few seconds, over a solid currentColor base. Never multi-color.
+   * Falls back to plain ink wherever background-clip:text or motion is off. */
+  .text-shine {
+    --shine-spread: 9%;
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent calc(50% - var(--shine-spread)),
+        rgb(var(--brand)),
+        transparent calc(50% + var(--shine-spread))
+      ),
+      linear-gradient(0deg, currentColor, currentColor);
+    background-size: 250% 100%, 100% 100%;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: text-shine 5.2s ease-in-out infinite;
+  }
+  @keyframes text-shine {
+    0% {
+      background-position: 125% 0, 0 0;
+    }
+    55%,
+    100% {
+      background-position: -75% 0, 0 0;
+    }
+  }
+  @supports not (background-clip: text) {
+    .text-shine {
+      background-image: none;
+      -webkit-text-fill-color: currentColor;
+      animation: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .text-shine {
+      background-image: none;
+      -webkit-text-fill-color: currentColor;
+      animation: none;
+    }
+  }
+  /* Autoplay progress fill inside the carousel's active pip. */
+  @keyframes carousel-progress {
+    from {
+      width: 0%;
+    }
+    to {
+      width: 100%;
+    }
+  }
+  /* Gentle vertical float for the hero visual. */
+  .float-slow {
+    animation: float-slow 7s ease-in-out infinite alternate;
+  }
+  @keyframes float-slow {
+    from {
+      transform: translateY(-4px);
+    }
+    to {
+      transform: translateY(4px);
+    }
+  }
+  /* Knockout headline: letterforms in the canvas color, outlined in brand
+   * orange via four 1px text shadows. For large display lines on dark panels. */
+  .headline-outline {
+    color: rgb(var(--canvas));
+    text-shadow:
+      1px 1px 0 rgb(var(--brand)),
+      -1px -1px 0 rgb(var(--brand)),
+      1px -1px 0 rgb(var(--brand)),
+      -1px 1px 0 rgb(var(--brand));
   }
   /* Chart re-fit fade, replayed when the time-range (zoom) changes. */
   .chart-in {

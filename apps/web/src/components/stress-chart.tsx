@@ -609,7 +609,7 @@ function StressTooltip({
 
   return (
     <div
-      className="pointer-events-none absolute top-3 z-10 rounded-sm border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
+      className="pointer-events-none absolute top-3 z-10 rounded-lg border border-line bg-canvas-card/95 backdrop-blur-sm px-3 py-2.5 text-xs shadow-soft"
       style={{ left, width: TOOLTIP_W }}
     >
       <p className="text-ink-subtle text-[10px] uppercase tracking-[0.15em] font-medium">

@@ -45,7 +45,7 @@ export default async function SignInPage({
   return (
     <>
       <SiteHeader />
-      <main className="relative flex-1 border-b border-line">
+      <main id="main" className="relative flex-1 border-b border-line">
         <div className="container-wide grid items-center gap-x-16 gap-y-12 py-16 md:py-20 lg:min-h-[78vh] lg:grid-cols-2">
           {/* Brand + trust column. */}
           <div className="hidden max-w-lg lg:block">
@@ -60,7 +60,7 @@ export default async function SignInPage({
             <ul className="mt-12 space-y-6">
               {TRUST.map(({ title, body }, i) => (
                 <li key={title} className="flex gap-4">
-                  <span className="display shrink-0 text-2xl leading-none text-brand">
+                  <span className="display shrink-0 text-2xl leading-none text-accent-muted">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <div>
@@ -99,12 +99,26 @@ export default async function SignInPage({
                 </div>
               )}
 
-              <div className="mt-6 rounded-sm border border-line bg-canvas-card p-6 md:p-7 lg:mt-0">
+              <div className="mt-6 rounded-xl border border-line bg-canvas-card p-6 shadow-soft md:p-7 lg:mt-0">
                 <SignInForm />
               </div>
 
               <p className="mt-5 text-xs text-ink-subtle">
                 By signing in you agree to the{' '}
+                <Link
+                  href="/legal/terms"
+                  className="underline underline-offset-4 decoration-line hover:text-ink"
+                >
+                  Terms of Use
+                </Link>
+                ,{' '}
+                <Link
+                  href="/legal/privacy"
+                  className="underline underline-offset-4 decoration-line hover:text-ink"
+                >
+                  Privacy Policy
+                </Link>
+                , and{' '}
                 <Link
                   href="/legal/regulatory"
                   className="underline underline-offset-4 decoration-line hover:text-ink"

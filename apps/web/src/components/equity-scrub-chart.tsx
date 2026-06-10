@@ -322,7 +322,7 @@ export function EquityScrubChart({
                   setSelStart(null);
                 }}
                 className={
-                  'rounded-sm px-2.5 py-1 text-[12px] font-semibold tabular-nums transition-colors ' +
+                  'rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums transition-colors ' +
                   (r === range
                     ? 'bg-ink/[0.07] text-ink'
                     : 'text-ink-subtle hover:text-ink')

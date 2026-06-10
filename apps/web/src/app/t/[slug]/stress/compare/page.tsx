@@ -31,10 +31,10 @@ export async function generateMetadata({
 const FLAVOR_BADGES: Record<string, { label: string; cls: string }> = {
   'historical-calibrated': {
     label: 'historical',
-    cls: 'border-accent/30 bg-accent/10 text-accent',
+    cls: 'border-accent/30 bg-accent/10 text-accent-muted',
   },
   synthetic: { label: 'synthetic', cls: 'border-ink/20 bg-ink/5 text-ink-muted' },
-  shock: { label: 'tail event', cls: 'border-danger/30 bg-danger/10 text-danger/90' },
+  shock: { label: 'tail event', cls: 'border-danger/30 bg-danger/10 text-danger' },
 };
 
 function recoveryLabel(recoveryDays: number | null): string {
@@ -71,7 +71,7 @@ export default async function StressComparePage({
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         {trader.isDemoSeed && <DemoSeedBanner />}
         <header className="relative overflow-hidden border-b border-line">
           <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-hero-wash" aria-hidden />

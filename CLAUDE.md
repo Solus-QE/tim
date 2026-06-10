@@ -127,27 +127,28 @@ tasks.
   on `mock` it uses the deterministic mark; `live` never places an order.
   Post-license, per-investor execution moves to the Alpaca Broker API (paper
   Phase 1–3 mirror investors with scaled copies of the trader's one fill).
-- Web design system (2026-06, modern-enterprise / V7-inspired): earlier passes
-  (a neon "Stripe-style" gradient, then an "editorial-finance" serif/hairline
-  look) both read as generic and were replaced. The current language targets a
-  specific reference (the V7 site): **dark-first** true-near-black canvas, clean
-  **sans** display type (**Hanken Grotesk**, tight + heavy — deliberately not
-  Inter), **rounded-lg** (not pill/bubble) cards and buttons, one restrained
-  **slate** accent (links & eyebrows only), **warm-paper light interlude bands**
-  mid-page, and a subtle neutral `hero-aura` glow. JetBrains Mono for data. The
-  prominent landing cards use **real app screenshots** (`apps/web/public/shots/`,
-  wired via `BrowserShot`/`ShotCard`) — this is what most separates it from a
-  template; regenerate per `docs/design.md`. Long pages alternate dark top →
-  light interlude (`.light` wrapper) → dark CTA + always-dark footer. **Still
-  banned:** neon/decorative gradients, **em dashes in copy**, and — load-bearing
-  — **fabricated social proof** (client logos, real testimonials, invented stat
-  cards); pre-launch shows only honest numbers, placeholder quotes labelled
-  "Illustrative." Color stays reserved for P&L. Light + dark, CSS-variable tokens
-  that flip per theme, dark by default. Foundation + landing/header/footer are
-  reworked; other pages inherit the new tokens/primitives and are rebuilt
-  surface-by-surface. **Read [`docs/design.md`](docs/design.md) before restyling
-  any UI**; use token classes never raw hex, keep numeric data in `.nums` mono,
-  DEMO banner visible.
+- Web design system (2026-06, cloudflare-reference): earlier passes (a neon
+  "Stripe-style" gradient, an "editorial-finance" serif look, and a V7-inspired
+  dark-enterprise look) all read as generic and were replaced. The current
+  language replicates the design language of the current cloudflare.com —
+  adapted to our content, never copying their copy/assets/fonts/code:
+  **light-first** warm-white canvas, **Schibsted Grotesk** display +
+  **Instrument Sans** body (deliberately not Inter), **DM Mono** for data,
+  hairline-bordered white **rounded-xl** cards, **orange pill CTAs**
+  (`#FF5E1F`; small orange text on light uses AA-safe `accent-muted`),
+  neutral muted eyebrows, `.dot-grid` decor, and **warm near-black inset
+  panels** (`.panel-inset dark`) plus the always-dark mega footer. Dark mode
+  is the same language on the warm-dark palette (cream emphasis text). The
+  prominent landing visuals are **real app screenshots**
+  (`apps/web/public/shots/`, hero `BrowserShot` + `ShotCarousel`); regenerate
+  per `docs/design.md`. **Still banned:** neon/decorative gradients, **em
+  dashes in copy**, and — load-bearing — **fabricated social proof** (client
+  logos, testimonials, invented stat cards); pre-launch shows only honest
+  numbers. P&L stays true green/red (never brand-adjacent orange). Light +
+  dark, CSS-variable tokens that flip per theme, light by default. **Read
+  [`docs/design.md`](docs/design.md) before restyling any UI**; use token
+  classes never raw hex, keep numeric data in `.nums` mono, DEMO banner
+  visible.
 
 ## Conventions to follow
 

@@ -55,7 +55,7 @@ export function AdminInvestorRow({
         <div className="font-medium">{displayName}</div>
         <Link
           href={`/admin/investors/${id}` as `/admin/investors/${string}`}
-          className="text-xs text-ink-subtle hover:text-accent hover:underline"
+          className="text-xs text-ink-subtle hover:text-accent-muted hover:underline"
         >
           View detail →
         </Link>

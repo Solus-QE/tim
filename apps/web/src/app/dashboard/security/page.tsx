@@ -32,7 +32,7 @@ export default async function DashboardSecurityPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <h1 className="display text-3xl md:text-4xl leading-[1.05] text-ink">

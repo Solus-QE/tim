@@ -13,7 +13,7 @@ export default function AboutPage() {
   return (
     <>
       <SiteHeader />
-      <main className="relative flex-1">
+      <main id="main" className="relative flex-1">
         <article className="container-narrow py-16 md:py-24">
           <p className="kicker mb-4">About</p>
           <h1 className="display mt-2 max-w-2xl text-4xl leading-[1.05] text-ink md:text-5xl">
@@ -99,15 +99,15 @@ export default function AboutPage() {
                 The roadmap that drives the work lives in{' '}
                 <code className="font-mono text-ink/80">docs/roadmap.md</code>. The
                 regulatory position is at{' '}
-                <Link href="/legal/regulatory" className="text-accent hover:underline">
+                <Link href="/legal/regulatory" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                   /legal/regulatory
                 </Link>
                 , security at{' '}
-                <Link href="/legal/security" className="text-accent hover:underline">
+                <Link href="/legal/security" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                   /legal/security
                 </Link>
                 , and the verification details at{' '}
-                <Link href="/how-it-works" className="text-accent hover:underline">
+                <Link href="/how-it-works" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                   /how-it-works
                 </Link>
                 .
@@ -121,16 +121,16 @@ export default function AboutPage() {
             </h2>
             <p className="mt-4 text-ink-muted leading-relaxed">
               For business, partnership, or press, reach us through the{' '}
-              <Link href="/" className="text-accent hover:underline">
+              <Link href="/" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 waitlist form
               </Link>{' '}
               with a note in the source field and we&apos;ll route it. For security
               issues, see{' '}
-              <Link href="/legal/security" className="text-accent hover:underline">
+              <Link href="/legal/security" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 /legal/security
               </Link>
               . Press materials are at{' '}
-              <Link href="/press" className="text-accent hover:underline">
+              <Link href="/press" className="text-accent-muted underline underline-offset-4 hover:text-ink">
                 /press
               </Link>
               .

@@ -20,7 +20,7 @@ export function TraderCard({ trader }: { trader: TraderCardData }) {
   const ret = trader.metrics.totalReturn ?? 0;
   return (
     <Link href={`/t/${trader.publicSlug}`} className="group block">
-      <div className="h-full rounded-sm border border-line bg-canvas-card p-6 transition-colors hover:border-ink/30">
+      <div className="h-full rounded-xl border border-line bg-canvas-card p-6 shadow-soft transition-colors hover:border-ink/30">
         <div className="mb-4 flex items-baseline justify-between gap-3">
           <div className="min-w-0">
             <h3 className="display truncate text-lg leading-tight text-ink underline-offset-4 group-hover:underline">
@@ -73,7 +73,7 @@ function Metric({
   tone?: 'positive' | 'negative';
 }) {
   const cls =
-    tone === 'negative' ? 'text-danger/90' : tone === 'positive' ? 'text-success/90' : 'text-ink';
+    tone === 'negative' ? 'text-danger' : tone === 'positive' ? 'text-success' : 'text-ink';
   return (
     <div>
       <dt className="text-[10px] uppercase tracking-[0.12em] text-ink-subtle">{label}</dt>

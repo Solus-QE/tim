@@ -30,8 +30,8 @@ export default async function OG({ params }: { params: { slug: string } }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: '#080809',
-            color: '#EDEDEA',
+            background: '#151414',
+            color: '#fafafa',
             fontSize: 64,
             fontWeight: 700,
           }}
@@ -55,7 +55,7 @@ export default async function OG({ params }: { params: { slug: string } }) {
   const fmtNum = (v: number | null) => (v === null ? '-' : v.toFixed(2));
 
   const returnColor =
-    totalReturn === null ? '#969691' : totalReturn >= 0 ? '#56B284' : '#D86E62';
+    totalReturn === null ? '#b3aca8' : totalReturn >= 0 ? '#00bd7d' : '#f4756a';
 
   return new ImageResponse(
     (
@@ -66,8 +66,8 @@ export default async function OG({ params }: { params: { slug: string } }) {
           display: 'flex',
           flexDirection: 'column',
           padding: '64px 72px',
-          background: '#080809',
-          color: '#EDEDEA',
+          background: '#151414',
+          color: '#fafafa',
           fontFamily: 'system-ui, sans-serif',
         }}
       >
@@ -77,9 +77,9 @@ export default async function OG({ params }: { params: { slug: string } }) {
             style={{
               width: 36,
               height: 36,
-              borderRadius: 6,
-              background: '#EDEDEA',
-              color: '#080809',
+              borderRadius: 18,
+              background: '#ff5e1f',
+              color: '#fafafa',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -89,8 +89,8 @@ export default async function OG({ params }: { params: { slug: string } }) {
           >
             S
           </div>
-          <div style={{ fontSize: 28, fontWeight: 600, color: '#EDEDEA' }}>Sisul</div>
-          <div style={{ fontSize: 16, color: '#969691', marginLeft: 8 }}>
+          <div style={{ fontSize: 28, fontWeight: 600, color: '#f0e3de' }}>Sisul</div>
+          <div style={{ fontSize: 16, color: '#b3aca8', marginLeft: 8 }}>
             verified algorithmic trader
           </div>
         </div>
@@ -103,7 +103,7 @@ export default async function OG({ params }: { params: { slug: string } }) {
             fontWeight: 700,
             letterSpacing: '-0.02em',
             lineHeight: 1.05,
-            color: '#EDEDEA',
+            color: '#fafafa',
             display: 'flex',
           }}
         >
@@ -117,7 +117,7 @@ export default async function OG({ params }: { params: { slug: string } }) {
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            color: '#56B284',
+            color: '#00bd7d',
             fontSize: 22,
             fontWeight: 500,
           }}
@@ -127,8 +127,8 @@ export default async function OG({ params }: { params: { slug: string } }) {
               width: 24,
               height: 24,
               borderRadius: 999,
-              background: '#56B284',
-              color: '#080809',
+              background: '#00bd7d',
+              color: '#151414',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -148,12 +148,12 @@ export default async function OG({ params }: { params: { slug: string } }) {
             gap: 64,
             marginTop: 'auto',
             paddingTop: 40,
-            borderTop: '1px solid rgba(255, 255, 255, 0.12)',
+            borderTop: '1px solid rgba(240, 227, 222, 0.18)',
           }}
         >
           <Metric label="12-mo return" value={fmtPct(totalReturn)} color={returnColor} />
-          <Metric label="Sharpe" value={fmtNum(sharpe)} color="#EDEDEA" />
-          <Metric label="Max drawdown" value={fmtPctUnsigned(maxDd)} color="#D86E62" />
+          <Metric label="Sharpe" value={fmtNum(sharpe)} color="#fafafa" />
+          <Metric label="Max drawdown" value={fmtPctUnsigned(maxDd)} color="#f4756a" />
         </div>
       </div>
     ),
@@ -169,7 +169,7 @@ function Metric({ label, value, color }: { label: string; value: string; color: 
           fontSize: 14,
           textTransform: 'uppercase',
           letterSpacing: '0.08em',
-          color: '#969691',
+          color: '#b3aca8',
         }}
       >
         {label}

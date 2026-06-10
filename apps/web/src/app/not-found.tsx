@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="container-narrow py-28 md:py-36 text-center">
           <p className="nums text-ink-subtle text-sm tracking-[0.25em]">404</p>
           <h1 className="display mt-5 text-5xl md:text-7xl leading-[1.02] text-ink">

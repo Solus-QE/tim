@@ -69,7 +69,7 @@ export async function generateMetadata({
 const FLAVOR_BADGES: Record<string, { label: string; cls: string }> = {
   'historical-calibrated': {
     label: 'historical',
-    cls: 'border-accent/30 bg-accent/10 text-accent',
+    cls: 'border-accent/30 bg-accent/10 text-accent-muted',
   },
   synthetic: {
     label: 'synthetic',
@@ -77,7 +77,7 @@ const FLAVOR_BADGES: Record<string, { label: string; cls: string }> = {
   },
   shock: {
     label: 'tail event',
-    cls: 'border-danger/30 bg-danger/10 text-danger/90',
+    cls: 'border-danger/30 bg-danger/10 text-danger',
   },
 };
 
@@ -189,7 +189,7 @@ export default async function StressPage({
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         {trader.isDemoSeed && <DemoSeedBanner />}
         <header className="relative overflow-hidden border-b border-line">
           <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72" aria-hidden />
@@ -250,9 +250,9 @@ export default async function StressPage({
                       href={`/t/${slug}/stress?regime=${r.id}` as `/t/${string}/stress`}
                       prefetch={false}
                       className={
-                        'group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-sm transition-all ' +
+                        'group inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm transition-all ' +
                         (active
-                          ? 'border-brand bg-brand/10 text-brand font-semibold shadow-soft'
+                          ? 'border-brand bg-brand/10 text-accent-muted font-semibold shadow-soft'
                           : 'border-line bg-canvas-card text-ink-muted hover:border-ink/20 hover:text-ink hover:bg-canvas-alt')
                       }
                     >
@@ -286,7 +286,7 @@ export default async function StressPage({
                       Custom regime
                     </p>
                     {isCustom && (
-                      <span className="inline-block text-[9px] uppercase tracking-wider px-1.5 py-0.5 border rounded border-accent/30 bg-accent/10 text-accent">
+                      <span className="inline-block text-[9px] uppercase tracking-wider px-1.5 py-0.5 border rounded border-accent/30 bg-accent/10 text-accent-muted">
                         active
                       </span>
                     )}
@@ -785,7 +785,7 @@ function ResilienceSparkline({
         stroke="currentColor"
         strokeWidth="1.5"
         strokeDasharray="3 2"
-        className="text-danger/70"
+        className="text-danger"
       />
     </svg>
   );
@@ -955,7 +955,7 @@ const VERDICT_STYLES: Record<
   { label: string; cls: string }
 > = {
   invest: { label: 'Invest', cls: 'text-success border-success/30 bg-success/5' },
-  consider: { label: 'Consider', cls: 'text-success/85 border-success/20 bg-success/5' },
+  consider: { label: 'Consider', cls: 'text-success border-success/20 bg-success/5' },
   hold: { label: 'Hold', cls: 'text-ink-muted border-line bg-canvas-card' },
   caution: { label: 'Caution', cls: 'text-warn border-warn/30 bg-warn/5' },
   fade: { label: 'Fade', cls: 'text-danger border-danger/30 bg-danger/5' },

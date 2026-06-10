@@ -36,7 +36,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-16 pb-12 md:pt-20 md:pb-14">
             <p className="kicker mb-4">Leaderboard</p>
@@ -48,16 +48,16 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
         </header>
         <section>
           <div className="container-wide py-10">
-            <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-3">
+            <div className="mb-8 flex flex-wrap items-center gap-2">
               {TABS.map((t) => (
                 <Link
                   key={t.key}
                   href={`/leaderboard?rank=${t.key}` as const}
                   className={
-                    'border-b-2 pb-2 -mb-3 text-sm font-medium transition-colors ' +
+                    'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ' +
                     (t.key === rank
-                      ? 'border-ink text-ink'
-                      : 'border-transparent text-ink-muted hover:text-ink')
+                      ? 'border-ink bg-ink text-canvas'
+                      : 'border-line-strong text-ink-muted hover:bg-ink/[0.06] hover:text-ink')
                   }
                   prefetch={false}
                 >
@@ -65,7 +65,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 </Link>
               ))}
             </div>
-            <div className="overflow-hidden rounded-sm border border-line bg-canvas-card">
+            <div className="overflow-hidden rounded-xl border border-line bg-canvas-card shadow-soft">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="label border-b border-line bg-canvas-alt text-ink-subtle">
@@ -121,7 +121,7 @@ function Row({ rank, trader }: { rank: number; trader: TraderCardData }) {
         {fmtPct(trader.metrics.totalReturn)}
       </td>
       <td className="px-5 py-4 text-right nums text-ink">{fmtRatio(trader.metrics.sharpe)}</td>
-      <td className="px-5 py-4 text-right nums text-danger/80">
+      <td className="px-5 py-4 text-right nums text-danger">
         {fmtPctUnsigned(trader.metrics.maxDrawdown, 1)}
       </td>
       <td className="px-5 py-4 text-right nums text-ink-subtle">

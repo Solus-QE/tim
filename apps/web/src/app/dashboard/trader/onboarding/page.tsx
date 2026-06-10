@@ -19,7 +19,7 @@ export default async function TraderOnboardingPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="container-narrow py-12">
           <p className="text-xs uppercase tracking-widest text-ink-subtle font-semibold">
             Trader onboarding

@@ -17,8 +17,8 @@ export default function OG() {
           display: 'flex',
           flexDirection: 'column',
           padding: '72px',
-          background: '#080809',
-          color: '#EDEDEA',
+          background: '#151414',
+          color: '#fafafa',
           fontFamily: 'system-ui, sans-serif',
         }}
       >
@@ -27,9 +27,9 @@ export default function OG() {
             style={{
               width: 56,
               height: 56,
-              borderRadius: 10,
-              background: '#EDEDEA',
-              color: '#080809',
+              borderRadius: 28,
+              background: '#ff5e1f',
+              color: '#fafafa',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -39,7 +39,7 @@ export default function OG() {
           >
             S
           </div>
-          <div style={{ fontSize: 40, fontWeight: 600 }}>Sisul</div>
+          <div style={{ fontSize: 40, fontWeight: 600, color: '#f0e3de' }}>Sisul</div>
         </div>
         <div
           style={{
@@ -55,18 +55,18 @@ export default function OG() {
           }}
         >
           <div>A US marketplace connecting</div>
-          <div style={{ color: '#9CA5B8' }}>profitable algorithmic traders</div>
+          <div style={{ color: '#ff5e1f' }}>profitable algorithmic traders</div>
           <div>with accredited investors.</div>
         </div>
         <div
           style={{
             marginTop: 'auto',
             paddingTop: 32,
-            borderTop: '1px solid rgba(255, 255, 255, 0.12)',
+            borderTop: '1px solid rgba(240, 227, 222, 0.18)',
             display: 'flex',
             gap: 32,
             fontSize: 20,
-            color: '#969691',
+            color: '#b3aca8',
           }}
         >
           <span>Cryptographically verified track records</span>
