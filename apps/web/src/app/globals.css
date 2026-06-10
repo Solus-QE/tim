@@ -371,6 +371,15 @@
       animation: none;
     }
   }
+  /* Autoplay progress fill inside the carousel's active pip. */
+  @keyframes carousel-progress {
+    from {
+      width: 0%;
+    }
+    to {
+      width: 100%;
+    }
+  }
   /* Gentle vertical float for the hero visual. */
   .float-slow {
     animation: float-slow 7s ease-in-out infinite alternate;
