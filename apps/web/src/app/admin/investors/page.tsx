@@ -40,7 +40,7 @@ export default async function AdminInvestorsPage() {
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
-            <p className="text-xs uppercase tracking-widest text-accent font-semibold">
+            <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">
               Admin · Investors
             </p>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
@@ -147,7 +147,7 @@ export default async function AdminInvestorsPage() {
             Pre-license, self-declared accredited is enough to flip the bit. Production
             replaces this queue with the Parallel Markets webhook flow per SEC Rule
             506(c).{' '}
-            <Link href="/legal/regulatory" className="text-accent hover:underline">
+            <Link href="/legal/regulatory" className="text-accent-muted hover:underline">
               Read the regulatory status →
             </Link>
           </div>

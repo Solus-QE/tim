@@ -69,7 +69,7 @@ export async function generateMetadata({
 const FLAVOR_BADGES: Record<string, { label: string; cls: string }> = {
   'historical-calibrated': {
     label: 'historical',
-    cls: 'border-accent/30 bg-accent/10 text-accent',
+    cls: 'border-accent/30 bg-accent/10 text-accent-muted',
   },
   synthetic: {
     label: 'synthetic',
@@ -286,7 +286,7 @@ export default async function StressPage({
                       Custom regime
                     </p>
                     {isCustom && (
-                      <span className="inline-block text-[9px] uppercase tracking-wider px-1.5 py-0.5 border rounded border-accent/30 bg-accent/10 text-accent">
+                      <span className="inline-block text-[9px] uppercase tracking-wider px-1.5 py-0.5 border rounded border-accent/30 bg-accent/10 text-accent-muted">
                         active
                       </span>
                     )}
@@ -785,7 +785,7 @@ function ResilienceSparkline({
         stroke="currentColor"
         strokeWidth="1.5"
         strokeDasharray="3 2"
-        className="text-danger/70"
+        className="text-danger/90"
       />
     </svg>
   );
@@ -955,7 +955,7 @@ const VERDICT_STYLES: Record<
   { label: string; cls: string }
 > = {
   invest: { label: 'Invest', cls: 'text-success border-success/30 bg-success/5' },
-  consider: { label: 'Consider', cls: 'text-success/85 border-success/20 bg-success/5' },
+  consider: { label: 'Consider', cls: 'text-success/90 border-success/20 bg-success/5' },
   hold: { label: 'Hold', cls: 'text-ink-muted border-line bg-canvas-card' },
   caution: { label: 'Caution', cls: 'text-warn border-warn/30 bg-warn/5' },
   fade: { label: 'Fade', cls: 'text-danger border-danger/30 bg-danger/5' },

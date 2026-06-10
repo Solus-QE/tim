@@ -237,7 +237,7 @@ export function AccountSecurityPanel({
               </div>
               <a
                 href={setup.otpauthUrl}
-                className="mt-2 inline-block text-xs text-accent underline underline-offset-4"
+                className="mt-2 inline-block text-xs text-accent-muted underline underline-offset-4"
               >
                 Open authenticator URI
               </a>

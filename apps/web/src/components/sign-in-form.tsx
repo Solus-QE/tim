@@ -217,7 +217,7 @@ export function SignInForm() {
               Dev shortcut:{' '}
               <a
                 href={status.devLink}
-                className="break-all text-accent underline underline-offset-4"
+                className="break-all text-accent-muted underline underline-offset-4"
               >
                 open verification link
               </a>

@@ -153,7 +153,7 @@ export default async function DashboardPage() {
                     </div>
                     <div className="text-ink-muted">
                       Browse the{' '}
-                      <Link href="/marketplace" className="text-accent hover:underline">
+                      <Link href="/marketplace" className="text-accent-muted hover:underline">
                         marketplace
                       </Link>{' '}
                       to express interest in any verified trader, then subscribe to mirror.
@@ -171,7 +171,7 @@ export default async function DashboardPage() {
                     )}
                     <div className="pt-2 mt-2 border-t border-ink/5 text-ink-muted">
                       Or follow a trader&apos;s live paper orders in a{' '}
-                      <Link href="/dashboard/paper" className="text-accent hover:underline">
+                      <Link href="/dashboard/paper" className="text-accent-muted hover:underline">
                         paper mirror account
                       </Link>
                       .
@@ -199,7 +199,7 @@ export default async function DashboardPage() {
               {allocationIntents.length === 0 ? (
                 <p className="text-sm text-ink-muted mt-6">
                   None yet.{' '}
-                  <Link href="/marketplace" className="text-accent hover:underline">
+                  <Link href="/marketplace" className="text-accent-muted hover:underline">
                     Browse the marketplace
                   </Link>{' '}
                   to add one.
@@ -235,7 +235,7 @@ export default async function DashboardPage() {
                             {ai.letterOfIntent ? (
                               <Link
                                 href={`/loi/${ai.letterOfIntent.id}` as `/loi/${string}`}
-                                className="text-accent hover:underline"
+                                className="text-accent-muted hover:underline"
                               >
                                 {ai.letterOfIntent.signedAt ? 'Signed ✓' : 'Sign →'}
                               </Link>
@@ -406,7 +406,7 @@ export default async function DashboardPage() {
                                   (ai.status === 'loi_signed'
                                     ? 'bg-success/10 text-success font-medium'
                                     : ai.status === 'active'
-                                      ? 'bg-accent/10 text-accent font-medium'
+                                      ? 'bg-accent/10 text-accent-muted font-medium'
                                       : 'bg-canvas-alt text-ink-muted')
                                 }
                               >
@@ -490,7 +490,7 @@ function TraderSummary({
       )}
       <p className="text-xs text-ink-muted">
         Run a{' '}
-        <Link href="/dashboard/paper" className="text-accent hover:underline">
+        <Link href="/dashboard/paper" className="text-accent-muted hover:underline">
           paper desk
         </Link>{' '}
         to place simulated orders that mirror into investor paper accounts.

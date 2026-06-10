@@ -59,7 +59,7 @@ export default async function AdminSubscriptionsPage({
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
-            <p className="text-xs uppercase tracking-widest text-accent font-semibold">
+            <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">
               Admin · Subscriptions
             </p>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">

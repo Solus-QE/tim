@@ -180,7 +180,7 @@ export default async function LoiPage({ params }: { params: Promise<Params> }) {
             <div className="mt-6 flex items-center justify-between text-sm">
               <Link
                 href={`/t/${trader.publicSlug}`}
-                className="text-accent hover:underline"
+                className="text-accent-muted hover:underline"
               >
                 ← Back to {trader.displayName}
               </Link>

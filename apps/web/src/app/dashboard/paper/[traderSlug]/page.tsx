@@ -108,7 +108,7 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
-            <p className="text-xs uppercase tracking-widest text-accent font-semibold">
+            <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">
               Paper mirror · Simulation
             </p>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
@@ -127,10 +127,10 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
                 Mirror ratio:{' '}
                 <strong className="text-ink nums">{(mirrorRatio * 100).toFixed(2)}%</strong>
               </span>
-              <Link href={`/t/${traderSlug}`} className="text-accent hover:underline">
+              <Link href={`/t/${traderSlug}`} className="text-accent-muted hover:underline">
                 Trader profile →
               </Link>
-              <Link href="/dashboard/paper" className="text-accent hover:underline">
+              <Link href="/dashboard/paper" className="text-accent-muted hover:underline">
                 All paper accounts →
               </Link>
             </div>

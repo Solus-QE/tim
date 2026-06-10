@@ -57,7 +57,7 @@ export default async function MirrorListPage() {
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
-            <p className="text-xs uppercase tracking-widest text-accent font-semibold">
+            <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">
               Mirror dashboard · Simulation
             </p>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
@@ -126,7 +126,7 @@ export default async function MirrorListPage() {
                             <Metric label="Projected PnL" value={fmtUsd(projectedPnl)} positive={projectedPnl >= 0} />
                             <Metric label="Projected equity" value={fmtUsd(projectedEquity)} />
                           </div>
-                          <p className="mt-4 text-xs text-accent group-hover:underline">
+                          <p className="mt-4 text-xs text-accent-muted group-hover:underline">
                             Open mirror →
                           </p>
                         </div>

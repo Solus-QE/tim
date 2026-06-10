@@ -140,7 +140,7 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
           <div className="mt-12 pt-6 border-t border-line flex flex-wrap justify-between items-center gap-3">
             <p className="text-sm text-ink-muted">
               Want to verify independently? See{' '}
-              <Link href="/how-it-works" className="text-accent hover:underline">
+              <Link href="/how-it-works" className="text-accent-muted hover:underline">
                 how the chain is built
               </Link>
               , or download the chain as JSON to re-hash offline.

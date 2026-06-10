@@ -112,7 +112,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
-            <p className="text-xs uppercase tracking-widest text-accent font-semibold">
+            <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">
               Mirror dashboard · Simulation
             </p>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
@@ -137,7 +137,7 @@ export default async function MirrorDetailPage({ params }: { params: Promise<Par
                   {(Number(trader.performanceFeeShare) * 100).toFixed(0)}% of profits
                 </strong>
               </span>
-              <Link href={`/t/${traderSlug}`} className="text-accent hover:underline">
+              <Link href={`/t/${traderSlug}`} className="text-accent-muted hover:underline">
                 Trader profile →
               </Link>
             </div>

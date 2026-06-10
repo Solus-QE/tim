@@ -58,7 +58,7 @@ export function AdminTraderRow({
         <div className="font-medium">{displayName}</div>
         <Link
           href={`/t/${slug}`}
-          className="text-xs text-ink-subtle hover:text-accent hover:underline"
+          className="text-xs text-ink-subtle hover:text-accent-muted hover:underline"
         >
           /t/{slug}
         </Link>
@@ -81,7 +81,7 @@ export function AdminTraderRow({
       <td className="p-3">
         <Link
           href={`/admin/traders/${id}` as `/admin/traders/${string}`}
-          className="text-xs text-accent hover:underline"
+          className="text-xs text-accent-muted hover:underline"
         >
           View →
         </Link>

@@ -127,7 +127,7 @@ export default async function PaperDashboardPage() {
       <main className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide py-8">
-            <p className="text-xs uppercase tracking-widest text-accent font-semibold">
+            <p className="text-xs uppercase tracking-widest text-accent-muted font-semibold">
               Paper trading · Simulation
             </p>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1">
@@ -182,7 +182,7 @@ export default async function PaperDashboardPage() {
                       : `${subscriberCount} investor${subscriberCount === 1 ? '' : 's'} mirroring · ${fmtUsd(subscriberAllocation)} combined paper allocation.`}
                   </p>
                 </div>
-                <Link href={`/t/${traderProfile.publicSlug}`} className="text-sm text-accent hover:underline">
+                <Link href={`/t/${traderProfile.publicSlug}`} className="text-sm text-accent-muted hover:underline">
                   Public profile →
                 </Link>
               </div>
@@ -280,7 +280,7 @@ export default async function PaperDashboardPage() {
                           />
                           <Metric label="Fills" value={snap.fillCount.toLocaleString()} />
                         </div>
-                        <p className="mt-4 text-xs text-accent group-hover:underline">
+                        <p className="mt-4 text-xs text-accent-muted group-hover:underline">
                           Open paper account →
                         </p>
                       </div>

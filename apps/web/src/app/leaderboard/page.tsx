@@ -121,7 +121,7 @@ function Row({ rank, trader }: { rank: number; trader: TraderCardData }) {
         {fmtPct(trader.metrics.totalReturn)}
       </td>
       <td className="px-5 py-4 text-right nums text-ink">{fmtRatio(trader.metrics.sharpe)}</td>
-      <td className="px-5 py-4 text-right nums text-danger/80">
+      <td className="px-5 py-4 text-right nums text-danger/90">
         {fmtPctUnsigned(trader.metrics.maxDrawdown, 1)}
       </td>
       <td className="px-5 py-4 text-right nums text-ink-subtle">

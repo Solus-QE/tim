@@ -31,7 +31,7 @@ export async function generateMetadata({
 const FLAVOR_BADGES: Record<string, { label: string; cls: string }> = {
   'historical-calibrated': {
     label: 'historical',
-    cls: 'border-accent/30 bg-accent/10 text-accent',
+    cls: 'border-accent/30 bg-accent/10 text-accent-muted',
   },
   synthetic: { label: 'synthetic', cls: 'border-ink/20 bg-ink/5 text-ink-muted' },
   shock: { label: 'tail event', cls: 'border-danger/30 bg-danger/10 text-danger/90' },
