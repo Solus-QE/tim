@@ -58,8 +58,11 @@ export async function SiteFooter() {
             <FooterLink href="/dashboard">Dashboard</FooterLink>
           </FooterCol>
           <FooterCol title="Legal">
+            <FooterLink href="/legal/privacy">Privacy policy</FooterLink>
+            <FooterLink href="/legal/terms">Terms of use</FooterLink>
             <FooterLink href="/legal/regulatory">Regulatory status</FooterLink>
             <FooterLink href="/legal/security">Security</FooterLink>
+            <FooterLink href="/legal/accessibility">Accessibility</FooterLink>
           </FooterCol>
         </div>
 

@@ -106,6 +106,20 @@ export default async function SignInPage({
               <p className="mt-5 text-xs text-ink-subtle">
                 By signing in you agree to the{' '}
                 <Link
+                  href="/legal/terms"
+                  className="underline underline-offset-4 decoration-line hover:text-ink"
+                >
+                  Terms of Use
+                </Link>
+                ,{' '}
+                <Link
+                  href="/legal/privacy"
+                  className="underline underline-offset-4 decoration-line hover:text-ink"
+                >
+                  Privacy Policy
+                </Link>
+                , and{' '}
+                <Link
                   href="/legal/regulatory"
                   className="underline underline-offset-4 decoration-line hover:text-ink"
                 >
