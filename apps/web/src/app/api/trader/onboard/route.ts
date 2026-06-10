@@ -81,7 +81,6 @@ export async function POST(req: Request) {
 
   // Persist atomically.
   try {
-    const now = new Date();
     await prisma.$transaction(async (tx) => {
       const trader = await tx.traderProfile.create({
         data: {
