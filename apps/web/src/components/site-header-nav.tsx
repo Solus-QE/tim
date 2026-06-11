@@ -67,7 +67,7 @@ export function HeaderNav({
       className={cn(
         'nav-fade-in sticky top-0 z-50 transition-colors duration-200',
         scrolled
-          ? 'border-b border-line bg-canvas/90 backdrop-blur-xl'
+          ? 'glass border-b'
           : 'border-b border-transparent bg-transparent',
       )}
     >
@@ -228,7 +228,7 @@ function NavDropdown({ label, items }: { label: string; items: MenuItem[] }) {
             : 'invisible translate-y-1 scale-[0.985] opacity-0',
         )}
       >
-        <div className="w-72 rounded-xl border border-line bg-canvas-card p-2 shadow-soft-lg">
+        <div className="glass w-72 rounded-xl border p-2 shadow-soft-lg">
           {items.map((item) => (
             <Link
               key={item.href}

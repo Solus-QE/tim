@@ -56,20 +56,23 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 // Runs before first paint to set the theme class, avoiding a flash of the wrong
-// theme. Stored preference wins; otherwise the site is light-first by default,
-// regardless of the OS setting.
-const themeScript = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':false;var e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+// theme. Stored preference wins; otherwise the site is obsidian-first by
+// default, regardless of the OS setting. The server already ships
+// class="dark", so this only does work for stored light preferences.
+const themeScript = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':true;var e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      // Light-first by default; the no-flash script flips to dark only when a
-      // stored preference says so. `suppressHydrationWarning` covers that swap.
-      // scroll-smooth serves same-page anchors (the landing's workflow rail);
-      // the global reduced-motion override forces scroll-behavior back to auto.
-      className={`${displayFace.variable} ${sans.variable} ${mono.variable} scroll-smooth`}
+      // Obsidian-first: the server ships class="dark" so no-JS visitors and
+      // first paints are dark; the no-flash script removes it only when a
+      // stored preference says light. `suppressHydrationWarning` covers that
+      // swap. scroll-smooth serves same-page anchors (the landing's workflow
+      // rail); Lenis overrides it while active, and the global reduced-motion
+      // override forces scroll-behavior back to auto.
+      className={`${displayFace.variable} ${sans.variable} ${mono.variable} scroll-smooth dark`}
     >
       <body className="min-h-screen flex flex-col font-sans">
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

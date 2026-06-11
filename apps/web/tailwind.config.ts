@@ -24,6 +24,9 @@ const config: Config = {
           DEFAULT: 'rgb(var(--canvas) / <alpha-value>)',
           alt: 'rgb(var(--canvas-alt) / <alpha-value>)',
           card: 'rgb(var(--canvas-card) / <alpha-value>)',
+          // Inset panels sink BELOW the obsidian page (the inversion of the
+          // old light-page dark-panel trick).
+          deep: 'rgb(var(--canvas-deep) / <alpha-value>)',
         },
         line: {
           DEFAULT: 'var(--line)',
@@ -113,6 +116,10 @@ const config: Config = {
         soft: 'var(--shadow-card)',
         'soft-lg': 'var(--shadow-card-lg)',
         brand: 'var(--shadow-brand)',
+        // Ember light emission, the only sanctioned glow. Hairline ring +
+        // soft halo; -strong for the rare hero-grade moment.
+        glow: 'var(--glow-ember)',
+        'glow-strong': 'var(--glow-ember-strong)',
       },
       // Tighter reference scale: hairline cards at xl (12px), inputs lg (8px),
       // large inset panels 2xl/3xl, pills via `full`.

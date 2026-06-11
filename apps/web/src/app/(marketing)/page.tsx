@@ -3,6 +3,9 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { CornerTicks } from '@/components/ui/corner-ticks';
+import { Magnetic } from '@/components/motion/magnetic';
+import { Parallax } from '@/components/motion/parallax';
+import { SplitReveal } from '@/components/motion/split-reveal';
 import { Reveal } from '@/components/reveal';
 import { WaitlistForm } from '@/components/waitlist-form';
 import { ChainTamperDemo } from '@/components/landing/chain-tamper-demo';
@@ -29,77 +32,98 @@ export default async function LandingPage() {
 
   return (
     <>
-      {/* 1 · Hero: big balanced headline, left on mobile, centered on desktop. */}
-      <section className="relative overflow-hidden bg-canvas">
-        <InteractiveDots />
-        <div className="container-hero relative pb-16 pt-14 md:pb-24 md:pt-24">
-          <div className="mx-auto flex max-w-[1080px] flex-col items-start text-left md:items-center md:text-center">
+      {/* 1 · Hero: big balanced headline, left on mobile, centered on desktop.
+            data-scene markers drive the capital field's scroll director. */}
+      <section data-scene="hero" className="relative overflow-hidden">
+        <div className="container-hero relative pb-16 pt-14 md:pb-24 md:pt-20">
+          {/* Asymmetric editorial composition: the headline owns the left
+              measure at full display scale, the lede answers beneath on a
+              narrower column, and the proof line sits flush right like a
+              drafting annotation. The capital field carries the backdrop
+              (the old InteractiveDots layer retired from this section). */}
+          <div className="max-w-[1180px]">
             <p className="kicker rise" style={{ animationDelay: '40ms' }}>
               Verified algorithmic trading
             </p>
-            <h1
-              className="display rise mt-5 text-balance text-[clamp(2.8rem,6vw,4.6rem)] font-semibold text-ink"
-              style={{ animationDelay: '120ms' }}
+            <SplitReveal
+              as="h1"
+              delay={0.12}
+              className="display mt-6 text-balance text-[clamp(2.9rem,7vw,6.1rem)] font-semibold leading-[0.99] tracking-[-0.03em] text-ink"
             >
               Stop trusting screenshots. Start{' '}
               <span className="text-shine">verifying</span> performance.
-            </h1>
-            <p
-              className="lede rise mt-6 max-w-2xl text-pretty text-base text-ink-muted md:text-lg"
-              style={{ animationDelay: '200ms' }}
-            >
-              Sisul reads a trader&apos;s full broker history, hashes every trade
-              into a chain, and anchors it to Bitcoin. Verified traders,
-              accredited investors, and a track record anyone can check.
-            </p>
-            <div
-              className="rise mt-9 flex flex-wrap items-center gap-3 md:justify-center"
-              style={{ animationDelay: '280ms' }}
-            >
-              <Button asChild size="lg" variant="primary" className="group">
-                <Link href="/marketplace">
-                  Browse verified traders
-                  <ArrowRight
-                    aria-hidden
-                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
-                  />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="secondary">
-                <Link href="/how-it-works">How verification works</Link>
-              </Button>
+            </SplitReveal>
+            <div className="mt-8 flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
+              <div className="max-w-xl">
+                <p
+                  className="lede rise text-pretty text-base text-ink-muted md:text-lg"
+                  style={{ animationDelay: '420ms' }}
+                >
+                  Sisul reads a trader&apos;s full broker history, hashes every
+                  trade into a chain, and anchors it to Bitcoin. Verified
+                  traders, accredited investors, and a track record anyone can
+                  check.
+                </p>
+                <div
+                  className="rise mt-8 flex flex-wrap items-center gap-3"
+                  style={{ animationDelay: '520ms' }}
+                >
+                  <Magnetic>
+                    <Button asChild size="lg" variant="primary" className="group">
+                      <Link href="/marketplace">
+                        Browse verified traders
+                        <ArrowRight
+                          aria-hidden
+                          className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
+                        />
+                      </Link>
+                    </Button>
+                  </Magnetic>
+                  <Button asChild size="lg" variant="secondary" className="edge-glow">
+                    <Link href="/how-it-works">How verification works</Link>
+                  </Button>
+                </div>
+              </div>
+              <p
+                className="nums rise hidden text-right text-[11px] leading-relaxed tracking-tight text-ink-subtle md:block"
+                style={{ animationDelay: '600ms' }}
+              >
+                sha256(trade + prev) for every fill
+                <br />
+                chain roots timestamped to Bitcoin
+                <br />
+                re-derivable by anyone
+              </p>
             </div>
-            <p
-              className="nums rise mt-9 text-[11px] tracking-tight text-ink-subtle"
-              style={{ animationDelay: '360ms' }}
-            >
-              sha256(trade + prev) for every fill · chain roots timestamped to
-              Bitcoin · re-derivable by anyone
-            </p>
           </div>
 
           {/* The marquee visual: a real screenshot of a live profile, framed
-              by registration marks like a measured artifact. */}
-          <div className="float-slow">
-            <div
-              className="rise group relative mx-auto mt-14 max-w-5xl md:mt-20"
-              style={{ animationDelay: '440ms' }}
-            >
-              <CornerTicks />
-              <BrowserShot
-                src="/shots/profile.png"
-                alt="A verified trader profile on Sisul, showing re-derived metrics and an intact hash chain"
-                url="sisul.app/t/vega-edge"
-              />
+              by registration marks like a measured artifact. Parallax sits
+              outside float-slow so the two transforms compose. */}
+          <Parallax shift={26}>
+            <div className="float-slow">
+              <div
+                className="rise group relative mx-auto mt-14 max-w-5xl md:mt-20"
+                style={{ animationDelay: '440ms' }}
+              >
+                <CornerTicks />
+                <BrowserShot
+                  src="/shots/profile.png"
+                  alt="A verified trader profile on Sisul, showing re-derived metrics and an intact hash chain"
+                  url="sisul.app/t/vega-edge"
+                />
+              </div>
             </div>
-          </div>
+          </Parallax>
         </div>
       </section>
 
-      {/* 2 · The mechanism: a dark inset panel holding the live tamper demo. */}
-      <section className="bg-canvas pb-2 md:pb-3">
+      {/* 2 · The mechanism: a deep inset panel holding the live tamper demo. */}
+      <section data-scene="mechanism" className="pb-2 md:pb-3">
         <Reveal stagger>
-          <div className="panel-inset dark bg-canvas">
+          {/* 90% deep fill: the field's chain formation reads through
+              faintly while the panel keeps its contrast. */}
+          <div className="panel-inset dark bg-canvas-deep/90">
             <div className="container-wide py-20 md:py-28">
               <div className="grid gap-x-12 gap-y-6 md:grid-cols-12 md:items-end">
                 <div className="md:col-span-7">
@@ -137,7 +161,7 @@ export default async function LandingPage() {
       {/* 3 · The product: a carousel of real captures (the honest stand-in
             for a customer-stories slider). Header sits left; the shots bleed
             past the right edge of the measure. */}
-      <section className="bg-canvas">
+      <section data-scene="product">
         <Reveal stagger>
           <div className="container-wide pt-20 md:pt-28">
             <IndexKicker index="02">The product</IndexKicker>
@@ -160,7 +184,9 @@ export default async function LandingPage() {
             </div>
           </div>
           <div data-rv style={rv(240)} className="mt-12">
-            <ShotCarousel />
+            <Parallax shift={34}>
+              <ShotCarousel />
+            </Parallax>
           </div>
         </Reveal>
       </section>
@@ -168,7 +194,7 @@ export default async function LandingPage() {
       {/* 4 · Why verification: split title, the honest ledger, the workflow
             rail. The counts draw themselves; the rail replaces zig-zag rows
             with a sticky reading index. */}
-      <section className="bg-canvas">
+      <section data-scene="proof">
         <Reveal stagger className="container-wide py-20 md:py-28">
           <div className="grid gap-x-12 gap-y-6 md:grid-cols-12 md:items-end">
             <div className="md:col-span-7">
@@ -255,21 +281,23 @@ export default async function LandingPage() {
             style={rv(180)}
             className="md:order-1 md:col-span-6 lg:col-span-7 lg:col-start-1 lg:pr-6"
           >
-            <div className="group relative">
-              <CornerTicks />
-              <ProductWindow label="fees · profit-share">
-                <div className="flex min-h-[150px] items-center">
-                  <MiniFeeBar />
-                </div>
-              </ProductWindow>
-            </div>
+            <Parallax shift={28}>
+              <div className="group relative">
+                <CornerTicks />
+                <ProductWindow label="fees · profit-share">
+                  <div className="flex min-h-[150px] items-center">
+                    <MiniFeeBar />
+                  </div>
+                </ProductWindow>
+              </div>
+            </Parallax>
           </div>
         </Reveal>
       </section>
 
       {/* 6 · Tailored: the two sides of the marketplace. Deliberately
             symmetric; the marketplace has exactly two parties. */}
-      <section className="border-t border-line bg-canvas">
+      <section className="border-t border-line">
         <Reveal stagger className="container-wide py-20 md:py-28">
           <p data-rv className="kicker">
             Built for both sides
@@ -314,10 +342,12 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* 7 · Final CTA: dark inset panel + waitlist. */}
-      <section className="bg-canvas py-2 md:py-3">
+      {/* 7 · Final CTA: deep inset panel + waitlist. */}
+      <section data-scene="cta" className="py-2 md:py-3">
         <Reveal stagger>
-          <div className="panel-inset dark relative bg-canvas">
+          {/* 90% deep fill: the confluence orbit shows through behind the
+              waitlist while the panel keeps its contrast. */}
+          <div className="panel-inset dark relative bg-canvas-deep/90">
             <InteractiveDots />
             <div className="container-wide relative grid items-end gap-12 py-24 md:grid-cols-12 md:py-32">
               <div className="md:col-span-7">
@@ -346,7 +376,7 @@ export default async function LandingPage() {
                 </p>
               </div>
               <div data-rv style={rv(260)} className="md:col-span-5">
-                <div className="group relative rounded-xl border border-line p-6 md:p-7">
+                <div className="glass edge-glow group relative rounded-xl border p-6 md:p-7">
                   <CornerTicks />
                   <WaitlistForm defaultPersona="investor" source="footer" />
                 </div>
@@ -479,7 +509,7 @@ function AudienceCard({
   ctaLabel: string;
 }) {
   return (
-    <div className="card-hover group relative flex h-full flex-col rounded-2xl border border-line bg-canvas-card p-8 shadow-soft md:p-10">
+    <div className="card-hover edge-glow group relative flex h-full flex-col rounded-2xl border border-line bg-canvas-card p-8 shadow-soft md:p-10">
       <CornerTicks className="opacity-0 transition-opacity group-hover:opacity-100" />
       <p className="flex items-center gap-2">
         <span

@@ -1,9 +1,10 @@
 export type Theme = 'light' | 'dark';
 
 /** The theme the document is currently rendering (set by the no-flash
- *  script in the root layout, then kept in sync by the toggle). */
+ *  script in the root layout, then kept in sync by the toggle). The site is
+ *  obsidian-first, so the server-side answer is dark. */
 export function resolveTheme(): Theme {
-  if (typeof document === 'undefined') return 'light';
+  if (typeof document === 'undefined') return 'dark';
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 

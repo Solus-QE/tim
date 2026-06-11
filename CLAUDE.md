@@ -144,25 +144,31 @@ chrome-devtools, never edits code, and writes reports to the gitignored
   on `mock` it uses the deterministic mark; `live` never places an order.
   Post-license, per-investor execution moves to the Alpaca Broker API (paper
   Phase 1–3 mirror investors with scaled copies of the trader's one fill).
-- Web design system (2026-06, cloudflare-reference): earlier passes (a neon
-  "Stripe-style" gradient, an "editorial-finance" serif look, and a V7-inspired
-  dark-enterprise look) all read as generic and were replaced. The current
-  language replicates the design language of the current cloudflare.com —
-  adapted to our content, never copying their copy/assets/fonts/code:
-  **light-first** warm-white canvas, **Schibsted Grotesk** display +
-  **Instrument Sans** body (deliberately not Inter), **DM Mono** for data,
-  hairline-bordered white **rounded-xl** cards, **orange pill CTAs**
-  (`#FF5E1F`; small orange text on light uses AA-safe `accent-muted`),
-  neutral muted eyebrows, `.dot-grid` decor, and **warm near-black inset
-  panels** (`.panel-inset dark`) plus the always-dark mega footer. Dark mode
-  is the same language on the warm-dark palette (cream emphasis text). The
-  prominent landing visuals are **real app screenshots**
-  (`apps/web/public/shots/`, hero `BrowserShot` + `ShotCarousel`); regenerate
-  per `docs/design.md`. **Still banned:** neon/decorative gradients, **em
-  dashes in copy**, and — load-bearing — **fabricated social proof** (client
-  logos, testimonials, invented stat cards); pre-launch shows only honest
-  numbers. P&L stays true green/red (never brand-adjacent orange). Light +
-  dark, CSS-variable tokens that flip per theme, light by default. **Read
+- Web design system (2026-06-11, obsidian experiential): supersedes the
+  light-first cloudflare-reference pass by explicit user decision (the
+  conflict with the earlier "dark looks read generic" history was surfaced
+  and overridden knowingly). **Dark-first:** warm obsidian canvas (#0E0D0C,
+  never cool blue-black), warm near-white ink, **cream** emphasis,
+  hairline-bordered raised cards, ONE **ember accent** (`#FF5E1F`) carrying
+  pills, links, and ALL light emission (glow shadows, `.edge-glow` border
+  traces, the cursor aura); `cat-blue` only as investor coding. The light
+  theme survives behind the toggle. Faces unchanged: **Schibsted Grotesk**
+  display + **Instrument Sans** body + **DM Mono** data. The marketing
+  pages run a code-built WebGL **capital field** behind the content
+  (`apps/web/src/components/three/`): a deterministic two-population
+  particle network that re-forms with scroll (hero field → hash chain →
+  recede → convergence → confluence) via GSAP ScrollTrigger + Lenis
+  (`components/motion/`), with `data-scene` markers on landing sections.
+  New surfaces: `.glass`, `.edge-glow`, `.grain`, `canvas-deep` (panels
+  and footer sink BELOW the page). Reduced motion mounts none of it;
+  nothing may gate content visibility on JavaScript. The landing visuals
+  are **real app screenshots** (`apps/web/public/shots/`); they must be
+  captured in DARK theme per `docs/design.md` (regen pending as of the
+  rebuild). **Still banned:** multi-hue/rainbow gradients (light emission
+  is ember/cream only), **em dashes in copy**, and — load-bearing —
+  **fabricated social proof** (client logos, testimonials, invented stat
+  cards); pre-launch shows only honest numbers. P&L stays true green/red
+  (never brand-adjacent orange). **Read
   [`docs/design.md`](docs/design.md) before restyling any UI**; use token
   classes never raw hex, keep numeric data in `.nums` mono, DEMO banner
   visible.

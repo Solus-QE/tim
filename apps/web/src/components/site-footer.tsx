@@ -17,7 +17,7 @@ export async function SiteFooter() {
   }
 
   return (
-    <footer className="dark mt-auto border-t border-line bg-canvas text-ink-muted">
+    <footer className="dark mt-auto border-t border-line bg-canvas-deep text-ink-muted">
       <div className="container-hero py-16 md:py-24">
         {/* Top row: big cream wordmark + tagline + the honest counts. */}
         <div className="flex flex-col gap-12 lg:flex-row lg:items-end lg:justify-between">
