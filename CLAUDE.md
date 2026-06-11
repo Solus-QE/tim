@@ -43,6 +43,9 @@ Topic deep-dives (read when you touch that area):
 [`docs/alpaca-setup.md`](docs/alpaca-setup.md) (paper-trading setup),
 [`docs/transition-to-live.md`](docs/transition-to-live.md) (the post-license
 paper→live / Broker-API seam-by-seam runbook),
+[`docs/supervision.md`](docs/supervision.md) (the agentic trader-conduct
+supervision layer — **specification only, unscheduled**; do not build
+without one of its listed triggers),
 [`docs/design.md`](docs/design.md) (the web design system — tokens, theming,
 typography; read before restyling any UI).
 
