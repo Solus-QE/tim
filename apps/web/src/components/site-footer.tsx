@@ -23,7 +23,9 @@ export async function SiteFooter() {
         <div className="flex flex-col gap-12 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <Link href="/">
-              <span className="display text-5xl text-cream md:text-6xl">Sisul</span>
+              <span className="display shine-hover text-5xl text-cream md:text-6xl">
+                Sisul
+              </span>
             </Link>
             <p className="lede mt-5 max-w-sm text-ink-muted">
               A capital marketplace purpose-built for verified algorithmic
@@ -129,7 +131,7 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
   return (
     <li>
       <Link href={href} className="text-ink-muted transition-colors hover:text-ink">
-        {children}
+        <span className="nav-underline">{children}</span>
       </Link>
     </li>
   );

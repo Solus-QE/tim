@@ -67,7 +67,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       // Light-first by default; the no-flash script flips to dark only when a
       // stored preference says so. `suppressHydrationWarning` covers that swap.
-      className={`${displayFace.variable} ${sans.variable} ${mono.variable}`}
+      // scroll-smooth serves same-page anchors (the landing's workflow rail);
+      // the global reduced-motion override forces scroll-behavior back to auto.
+      className={`${displayFace.variable} ${sans.variable} ${mono.variable} scroll-smooth`}
     >
       <body className="min-h-screen flex flex-col font-sans">
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

@@ -145,7 +145,7 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
       href={href}
       className="py-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
     >
-      {children}
+      <span className="nav-underline">{children}</span>
     </Link>
   );
 }
@@ -205,7 +205,7 @@ function NavDropdown({ label, items }: { label: string; items: MenuItem[] }) {
           open ? 'text-ink' : 'text-ink-muted',
         )}
       >
-        {label}
+        <span className="nav-underline">{label}</span>
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -222,8 +222,10 @@ function NavDropdown({ label, items }: { label: string; items: MenuItem[] }) {
       <div
         id={panelId}
         className={cn(
-          'absolute left-0 top-full z-50 pt-2 transition-all duration-150',
-          open ? 'visible opacity-100' : 'invisible opacity-0',
+          'absolute left-0 top-full z-50 origin-top-left pt-2 transition-[opacity,transform,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
+          open
+            ? 'visible translate-y-0 scale-100 opacity-100'
+            : 'invisible translate-y-1 scale-[0.985] opacity-0',
         )}
       >
         <div className="w-72 rounded-xl border border-line bg-canvas-card p-2 shadow-soft-lg">

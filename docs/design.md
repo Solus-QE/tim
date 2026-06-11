@@ -126,6 +126,34 @@ eyebrow). Quiet labels and table headers use `.label`. The wordmark uses
   `.fade-in-section` (~1.8s, `both` fill) entrances on major landing
   sections; micro-motion elsewhere stays subtle. `prefers-reduced-motion`
   is handled globally in `globals.css`.
+- **Choreography (2026-06 craft pass):** `<Reveal stagger>` upgrades a
+  section from a single-block rise to internal choreography: children
+  tagged `data-rv` play the rise individually, offset via an inline
+  `--rv-d` custom property (see `.rv-go` in `globals.css`). Same fail-safe
+  contract as `Reveal`: no JavaScript means nothing ever hides. Pair with
+  `.rule-draw` (hairlines that draw left-to-right inside a revealed group)
+  and `AnimatedNumber` (`ui/animated-number.tsx`: stats count up from zero
+  on first view; the server renders the real final value, so crawlers,
+  no-JS, and reduced-motion all see the true figure).
+- **Drafting details:** the landing's signature micro-motif is the
+  measured-artifact register. `CornerTicks` (`ui/corner-ticks.tsx`) puts
+  four hairline crosshairs on the corners of a framed element (crop-mark
+  style; host needs `relative`, plus `group` for the orange hover accent;
+  keep the marks outside any `overflow-hidden` frame). `.ruler` is a
+  hairline tick strip (minor/major ticks in the line tokens, edge-faded);
+  like `.dot-grid` it is a pattern primitive, not a color gradient.
+  Chapter sections open with an index numeral + short drawn dash + kicker
+  (`IndexKicker` in the landing page). Use all of these sparingly; they
+  are seasoning, not structure.
+- **Interactive states:** every `Button` ships press physics from the base
+  (1px hover lift on filled/bordered pills, a quick `scale(0.97)` dip on
+  press); `.card-hover` gives interactive cards the quiet lift (hairline
+  darkens, 3px rise, `shadow-soft-lg`); `.nav-underline` is the editorial
+  underline for header/footer links (draws in from the left, exits right);
+  `.shine-hover` is the single-run, single-hue wordmark sweep (footer).
+  Arrow-in-CTA: `ArrowRight` at `h-4 w-4` nudging `translate-x-0.5` on
+  `group-hover`. Dropdown panels enter with origin-aware scale + translate
+  (200ms), never a bare opacity flip.
 - **Header:** transparent over the top of the page, gains `bg-canvas/90
   backdrop-blur` + hairline once scrolled (`site-header-nav.tsx`, client).
   Dropdown panels are white hairline `rounded-xl` cards. The slim top strip
