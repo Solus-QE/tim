@@ -17,7 +17,7 @@ export default function OG() {
           display: 'flex',
           flexDirection: 'column',
           padding: '72px',
-          background: '#151414',
+          background: '#0e0d0c',
           color: '#fafafa',
           fontFamily: 'system-ui, sans-serif',
         }}

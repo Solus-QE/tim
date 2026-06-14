@@ -78,21 +78,42 @@ export default async function MarketplacePage({
       <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-16 pb-12 md:pt-20 md:pb-14">
-            <p className="kicker mb-4">Marketplace</p>
-            <h1 className="display text-4xl leading-[1.05] text-ink md:text-5xl">
-              <span className="nums">{sorted.length}</span> verified algorithmic
-              trader{sorted.length === 1 ? '' : 's'}
-              {anyFiltered && (
-                <span className="nums ml-3 text-2xl font-medium text-ink-subtle">
-                  / {traders.length}
-                </span>
-              )}
-            </h1>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-muted">
-              Every track record below is verified. You can re-derive the chain
-              yourself and check it. The traders listed now are seeded demos while
-              real applicants onboard, and each one is marked as a demo.
-            </p>
+            <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+              <div>
+                <p className="kicker rise mb-4" style={{ animationDelay: '40ms' }}>
+                  Marketplace
+                </p>
+                <h1
+                  className="display rise text-4xl leading-[1.05] text-ink md:text-5xl"
+                  style={{ animationDelay: '120ms' }}
+                >
+                  <span className="nums">{sorted.length}</span> verified algorithmic
+                  trader{sorted.length === 1 ? '' : 's'}
+                  {anyFiltered && (
+                    <span className="nums ml-3 text-2xl font-medium text-ink-subtle">
+                      / {traders.length}
+                    </span>
+                  )}
+                </h1>
+                <p
+                  className="rise mt-5 max-w-2xl text-lg leading-relaxed text-ink-muted"
+                  style={{ animationDelay: '220ms' }}
+                >
+                  Every track record below is verified. You can re-derive the chain
+                  yourself and check it. The traders listed now are seeded demos while
+                  real applicants onboard, and each one is marked as a demo.
+                </p>
+              </div>
+              <p
+                className="nums rise hidden text-right text-[11px] leading-relaxed tracking-tight text-ink-subtle md:block"
+                style={{ animationDelay: '320ms' }}
+              >
+                every row re-derived from the chain
+                <br />
+                sort and filters live in the URL
+              </p>
+            </div>
+            <div aria-hidden className="ruler rise mt-10" style={{ animationDelay: '380ms' }} />
           </div>
         </header>
 

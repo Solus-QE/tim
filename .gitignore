@@ -67,3 +67,6 @@ secrets/
 
 # Beta-test run output (reports + screenshots; see .claude/skills/beta-test)
 beta-reports/
+
+# Fable orchestrator shared memory (config + weights + skill stay tracked; this is local)
+.claude/fable/handoff.md

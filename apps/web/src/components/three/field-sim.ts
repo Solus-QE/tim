@@ -71,11 +71,19 @@ export class FieldSim {
     this.targets = this.buildTargets(ext);
   }
 
-  step(dt: number, t: number, weights: Weights, pointer: PointerState): void {
+  step(
+    dt: number,
+    t: number,
+    weights: Weights,
+    pointer: PointerState,
+    fracture = 0,
+    fractureAt = 0,
+  ): void {
     const n = this.count;
     const pos = this.positions;
     const vel = this.velocities;
     const tgt = this.blended;
+    const invN = n > 1 ? 1 / (n - 1) : 0;
 
     // Normalized blend of formation targets; the director's tweens sit
     // mid-crossfade most of the time, so the weight vector rarely sums to 1.
@@ -108,6 +116,20 @@ export class FieldSim {
       let vx = vel[ix]! + (tgt[ix]! - pos[ix]!) * k * dt;
       let vy = vel[iy]! + (tgt[iy]! - pos[iy]!) * k * dt;
       let vz = vel[iz]! + (tgt[iz]! - pos[iz]!) * k * dt;
+
+      // Chain fracture (tamper demo): everything downstream of the forged
+      // block sags off the line and shivers; upstream stays verified-calm.
+      // The scene gates `fracture` by the mechanism weight, so this is inert
+      // outside the chain formation.
+      if (fracture > 1e-3) {
+        const s = i * invN;
+        if (s >= fractureAt) {
+          const down = Math.min(1, (s - fractureAt) * 3 + 0.3);
+          vy -= fracture * down * this.ext.h * 0.18 * k * dt;
+          vy += Math.sin(t * 11 + seed * 17) * fracture * 2.4 * dt;
+          vx += Math.sin(t * 13 + seed * 23) * fracture * 1.4 * dt;
+        }
+      }
 
       // Flow-field drift: a cheap sine field, organic enough at this scale.
       vx += Math.sin(pos[iy]! * 0.33 + t * 0.5 + seed) * drift * dt;
@@ -158,12 +180,16 @@ export class FieldSim {
   links(
     outPositions: Float32Array,
     outAlphas: Float32Array,
+    outBreaks: Float32Array,
     maxLinks: number,
     linkDist: number,
     pointer: PointerState,
+    fracture = 0,
+    fractureAt = 0,
   ): number {
     const n = this.count;
     const pos = this.positions;
+    const invN = n > 1 ? 1 / (n - 1) : 0;
     const cell = linkDist;
     const grid = new Map<number, number[]>();
     const keyOf = (cx: number, cy: number) => (cx * 73856093) ^ (cy * 19349663);
@@ -210,6 +236,18 @@ export class FieldSim {
             );
             if (pd < pointerRadius) a *= 1 + (1 - pd / pointerRadius) * 1.6;
           }
+
+          // Fracture: the link spanning the forged block severs; links fully
+          // downstream carry the break amount so the shader tints them
+          // danger. In the mechanism formation neighbors are chain-adjacent,
+          // so the cut lands exactly at the forged block.
+          const si = i * invN;
+          const sj = j * invN;
+          if (fracture > 1e-3 && si < fractureAt !== sj < fractureAt) {
+            a *= 1 - 0.9 * fracture;
+          }
+          outBreaks[links * 2] = si >= fractureAt ? fracture : 0;
+          outBreaks[links * 2 + 1] = sj >= fractureAt ? fracture : 0;
 
           const o = links * 6;
           outPositions[o] = x;

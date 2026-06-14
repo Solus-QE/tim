@@ -17,6 +17,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { FieldSim, type PointerState } from './field-sim';
 import { clusterCenters, mulberry32, type Extents, type Weights } from './field-states';
 import { useScrollDirector } from './use-scroll-director';
+import { CHAIN_TAMPER_EVENT, type ChainTamperDetail } from '@/lib/field-events';
 import {
   NODE_VERTEX,
   NODE_FRAGMENT,
@@ -72,6 +73,22 @@ export function FieldScene({
     });
     return () => watcher.disconnect();
   }, [field]);
+
+  // Chain fracture, driven by the landing page's tamper demo. `target`
+  // follows the toggle, `current` eases toward it each frame, and the
+  // mechanism weight gates the visible amount, so scrolling away from the
+  // chain dissolves the break without any extra bookkeeping.
+  const fractureRef = React.useRef({ target: 0, current: 0, at: 0.25 });
+  React.useEffect(() => {
+    const onTamper = (e: Event) => {
+      const detail = (e as CustomEvent<ChainTamperDetail>).detail;
+      if (!detail) return;
+      fractureRef.current.target = detail.tampered ? 1 : 0;
+      fractureRef.current.at = detail.count > 0 ? detail.index / detail.count : 0.25;
+    };
+    window.addEventListener(CHAIN_TAMPER_EVENT, onTamper);
+    return () => window.removeEventListener(CHAIN_TAMPER_EVENT, onTamper);
+  }, []);
 
   // Pointer in NDC; unprojected to the z=0 plane each frame.
   const pointerNdc = React.useRef({ x: 0, y: 0, active: false });
@@ -129,8 +146,13 @@ export function FieldScene({
       active: pointerActive,
     };
 
+    // Fracture eases toward the tamper toggle; the mechanism weight gates it.
+    const fr = fractureRef.current;
+    fr.current += (fr.target - fr.current) * Math.min(1, dt * 2.5);
+    const fractureAmt = fr.current * w.mechanism;
+
     // Nodes.
-    field.sim.step(dt, t, w, pointer);
+    field.sim.step(dt, t, w, pointer, fractureAmt, fr.at);
     field.posAttr.needsUpdate = true;
 
     // Links: the chain scene wants them bold, the recede scene faint.
@@ -140,14 +162,18 @@ export function FieldScene({
       linkCount = field.sim.links(
         field.linkPositions,
         field.linkAlphas,
+        field.linkBreaks,
         field.maxLinks,
         Math.min(ext.w, ext.h) * 0.21,
         pointer,
+        fractureAmt,
+        fr.at,
       );
     }
     field.linkGeo.setDrawRange(0, linkCount * 2);
     field.linkPosAttr.needsUpdate = true;
     field.linkAlphaAttr.needsUpdate = true;
+    field.linkBreakAttr.needsUpdate = true;
     field.linkMat.uniforms.uGain!.value =
       field.tuning.linkAlpha * Math.max(0.12, linkGain);
 
@@ -159,6 +185,8 @@ export function FieldScene({
     const nu = field.nodeMat.uniforms;
     nu.uTime!.value = t;
     nu.uDim!.value = w.product;
+    nu.uFracture!.value = fractureAmt;
+    nu.uFractureAt!.value = fr.at;
     (nu.uPointer!.value as THREE.Vector3).copy(pointerWorld.current);
     nu.uPointerActive!.value +=
       ((pointerActive ? 1 : 0) - (nu.uPointerActive!.value as number)) *
@@ -201,6 +229,12 @@ function createField(count: number) {
     'aSeed',
     new THREE.BufferAttribute(Float32Array.from(sim.seeds), 1),
   );
+  // Chain position (i / (n-1)): identical to the mechanism formation's
+  // layout, so the fracture shader knows which side of the forged block
+  // each node falls on.
+  const chainPos = new Float32Array(count);
+  for (let i = 0; i < count; i++) chainPos[i] = count > 1 ? i / (count - 1) : 0;
+  nodeGeo.setAttribute('aChainPos', new THREE.BufferAttribute(chainPos, 1));
   const nodeMat = new THREE.ShaderMaterial({
     vertexShader: NODE_VERTEX,
     fragmentShader: NODE_FRAGMENT,
@@ -211,9 +245,12 @@ function createField(count: number) {
       uDim: { value: 0 },
       uPointer: { value: new THREE.Vector3() },
       uPointerActive: { value: 0 },
+      uFracture: { value: 0 },
+      uFractureAt: { value: 0.25 },
       uInvestor: { value: new THREE.Color('#4db8ff') },
       uTrader: { value: new THREE.Color('#ff5e1f') },
       uNode: { value: new THREE.Color('#f0e3de') },
+      uDanger: { value: new THREE.Color('#f4756a') },
     },
     transparent: true,
     depthWrite: false,
@@ -234,12 +271,17 @@ function createField(count: number) {
   const linkAlphaAttr = new THREE.BufferAttribute(linkAlphas, 1);
   linkAlphaAttr.setUsage(THREE.DynamicDrawUsage);
   linkGeo.setAttribute('aAlpha', linkAlphaAttr);
+  const linkBreaks = new Float32Array(maxLinks * 2);
+  const linkBreakAttr = new THREE.BufferAttribute(linkBreaks, 1);
+  linkBreakAttr.setUsage(THREE.DynamicDrawUsage);
+  linkGeo.setAttribute('aBreak', linkBreakAttr);
   linkGeo.setDrawRange(0, 0);
   const linkMat = new THREE.ShaderMaterial({
     vertexShader: LINK_VERTEX,
     fragmentShader: LINK_FRAGMENT,
     uniforms: {
       uColor: { value: new THREE.Color('#f0e3de') },
+      uDanger: { value: new THREE.Color('#f4756a') },
       uGain: { value: 0.16 },
     },
     transparent: true,
@@ -367,6 +409,9 @@ function createField(count: number) {
     (flowMat.uniforms.uColor!.value as THREE.Color).copy(
       channel('--field-trader', '#ff5e1f'),
     );
+    const danger = channel('--field-danger', '#f4756a');
+    (nodeMat.uniforms.uDanger!.value as THREE.Color).copy(danger);
+    (linkMat.uniforms.uDanger!.value as THREE.Color).copy(danger);
     const alpha = parseFloat(styles.getPropertyValue('--field-link-alpha'));
     tuning.linkAlpha = Number.isFinite(alpha) ? alpha : 0.16;
 
@@ -398,8 +443,10 @@ function createField(count: number) {
     linkGeo,
     linkPosAttr,
     linkAlphaAttr,
+    linkBreakAttr,
     linkPositions,
     linkAlphas,
+    linkBreaks,
     nodeMat,
     linkMat,
     flowMat,

@@ -17,7 +17,7 @@ const SHOTS = [
   {
     src: '/shots/profile.png',
     alt: 'A verified trader profile on Sisul, showing re-derived metrics and an intact hash chain',
-    url: 'sisul.app/t/vega-edge',
+    url: 'sisul.app/t/demo-quantflow',
     title: 'A live trader profile',
     body: 'Metrics re-derived from the chain on every view. Seeded demo data while real applicants onboard, labeled as such.',
   },

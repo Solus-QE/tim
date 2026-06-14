@@ -6,6 +6,7 @@ import { prisma } from '@/lib/db';
 import { Button } from '@/components/ui/button';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { CornerTicks } from '@/components/ui/corner-ticks';
 import { shortHash } from '@/lib/utils';
 
 type Params = { slug: string };
@@ -38,20 +39,32 @@ export default async function VerifyPage({ params }: { params: Promise<Params> }
         <div className="container-narrow py-12">
           <Link
             href={`/t/${slug}`}
-            className="text-sm text-ink-muted hover:text-ink transition-colors"
+            className="rise inline-block text-sm text-ink-muted hover:text-ink transition-colors"
+            style={{ animationDelay: '20ms' }}
           >
             ← Back to profile
           </Link>
-          <h1 className="display text-3xl md:text-4xl leading-[1.05] mt-6 text-ink">
+          <p className="kicker rise mt-8" style={{ animationDelay: '60ms' }}>
+            Verification
+          </p>
+          <h1
+            className="display rise text-3xl md:text-4xl leading-[1.05] mt-4 text-ink"
+            style={{ animationDelay: '140ms' }}
+          >
             Verify {trader.displayName}.
           </h1>
-          <p className="mt-4 text-ink-muted leading-relaxed max-w-2xl">
+          <p
+            className="rise mt-4 text-ink-muted leading-relaxed max-w-2xl"
+            style={{ animationDelay: '240ms' }}
+          >
             What you&apos;re looking at: every trade in this trader&apos;s history, the
             hash of each trade, and the chain root. Re-hashing the trades in order must
             produce the same root. If it doesn&apos;t, something was tampered with.
           </p>
+          <div aria-hidden className="ruler rise mt-8" style={{ animationDelay: '320ms' }} />
 
-          <div className="mt-8">
+          <div className="group relative mt-8">
+            <CornerTicks />
             {result ? (
               <ChainStatusCard
                 isValid={result.is_valid}

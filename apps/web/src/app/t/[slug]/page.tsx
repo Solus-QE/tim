@@ -11,6 +11,7 @@ import { fmtPct, fmtPctUnsigned, fmtRatio, fmtUsd, shortHash } from '@/lib/utils
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { ExpressInterest } from '@/components/express-interest';
+import { CornerTicks } from '@/components/ui/corner-ticks';
 import { PaperInvestButton } from '@/components/paper-invest-button';
 import { WatchButton } from '@/components/watch-button';
 import { DemoSeedBanner } from '@/components/demo-seed-banner';
@@ -153,13 +154,32 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
           <div className="container-wide pt-14 pb-10 md:pt-16 md:pb-12">
             <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
               <div className="min-w-0">
-                <p className="kicker mb-4">Verified trader</p>
-                <h1 className="display text-4xl leading-[1.03] text-ink md:text-5xl">
+                <p className="kicker rise mb-4" style={{ animationDelay: '40ms' }}>
+                  Verified trader
+                </p>
+                <h1
+                  className="display rise text-4xl leading-[1.03] text-ink md:text-5xl"
+                  style={{ animationDelay: '120ms' }}
+                >
                   {trader.displayName}
                 </h1>
-                <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-muted">
+                <p
+                  className="rise mt-5 max-w-2xl text-lg leading-relaxed text-ink-muted"
+                  style={{ animationDelay: '220ms' }}
+                >
                   {trader.bio}
                 </p>
+                {anchor && (
+                  <p
+                    className="nums rise mt-4 text-[11px] tracking-tight text-ink-subtle"
+                    style={{ animationDelay: '300ms' }}
+                  >
+                    chain {shortHash(anchor.rootHash)} · anchored{' '}
+                    {anchor.anchoredAt.toISOString().slice(0, 10)} ·{' '}
+                    {(snapshot?.tradeCount ?? verifyResult?.chain_length ?? 0).toLocaleString()}{' '}
+                    trades
+                  </p>
+                )}
               </div>
               <div className="flex shrink-0 flex-col gap-3 text-sm lg:items-end">
                 <WatchButton
@@ -189,8 +209,12 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
               </div>
             </div>
 
-            {/* KPI strip */}
-            <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 lg:grid-cols-6">
+            <div aria-hidden className="ruler mt-10" />
+
+            {/* KPI strip, framed as a measured artifact */}
+            <div className="group relative mt-6">
+              <CornerTicks />
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 lg:grid-cols-6">
               <Kpi
                 label="12-mo return"
                 value={fmtPct(snapshot ? Number(snapshot.totalReturn ?? 0) : 0)}
@@ -218,6 +242,7 @@ export default async function TraderProfilePage({ params }: { params: Promise<Pa
                 label="Trades"
                 value={(snapshot?.tradeCount ?? verifyResult?.chain_length ?? 0).toLocaleString()}
               />
+              </div>
             </div>
           </div>
         </header>

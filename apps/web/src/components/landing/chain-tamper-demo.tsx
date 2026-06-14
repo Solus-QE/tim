@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { dispatchChainTamper } from '@/lib/field-events';
 
 type DemoTrade = {
   instrument: string;
@@ -74,6 +75,16 @@ export function ChainTamperDemo() {
     return TRADES.map((t, i) =>
       i === TAMPER_INDEX ? { ...t, price: TAMPERED_PRICE } : t,
     );
+  }, [tampered]);
+
+  // Mirror the tamper state into the capital field: the chain formation
+  // behind this section fractures at the forged block while tampered. The
+  // cleanup un-fractures so navigating away never strands the field broken.
+  useEffect(() => {
+    dispatchChainTamper({ tampered, index: TAMPER_INDEX, count: TRADES.length });
+    return () => {
+      dispatchChainTamper({ tampered: false, index: TAMPER_INDEX, count: TRADES.length });
+    };
   }, [tampered]);
 
   // The recorded chain is derived once, in the browser, on mount.

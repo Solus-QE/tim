@@ -1,0 +1,25 @@
+{
+  "orchestrator": "opus",
+  "defaultModel": "opus",
+  "defaultMode": "review",
+  "effort": "xhigh",
+  "modelVersions": {
+    "opus": "claude-opus-4-8",
+    "sonnet": "claude-sonnet-4-6",
+    "haiku": "claude-haiku-4-5"
+  },
+  "weights": {
+    "security": { "on": true, "model": null },
+    "engineering": { "on": true, "model": null },
+    "compliance": { "on": true, "model": null },
+    "design": { "on": true, "model": null }
+  },
+  "maxConcurrent": 4,
+  "handoffMaxEntries": 12,
+  "scope": [
+    "apps/web/**",
+    "apps/engine/**",
+    "packages/**",
+    "docs/**"
+  ]
+}

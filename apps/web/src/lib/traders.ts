@@ -75,6 +75,43 @@ export async function loadPlatformStats(): Promise<PlatformStats> {
   };
 }
 
+export type ChainTickerEntry = {
+  displayName: string;
+  publicSlug: string;
+  rootHash: string;
+  anchoredAt: Date;
+  /** True once the OpenTimestamps proof carries a Bitcoin attestation. */
+  confirmed: boolean;
+  /** Inclusive chain index covered by the anchor (the pinned chain head). */
+  tradeRangeEnd: number;
+  isDemoSeed: boolean;
+};
+
+/** Latest verification anchors for the landing chain ticker: real roots,
+ *  real timestamps, nothing synthesized. Verified traders only, so the
+ *  landing never surfaces a slug the admin queue hasn't approved; demo rows
+ *  stay labeled downstream. Returns [] (ticker renders nothing) when no
+ *  anchors exist. */
+export async function loadChainTicker(limit = 6): Promise<ChainTickerEntry[]> {
+  const rows = await prisma.verificationAnchor.findMany({
+    where: { trader: { status: 'verified' } },
+    orderBy: { anchoredAt: 'desc' },
+    take: limit,
+    include: {
+      trader: { select: { displayName: true, publicSlug: true, isDemoSeed: true } },
+    },
+  });
+  return rows.map((row) => ({
+    displayName: row.trader.displayName,
+    publicSlug: row.trader.publicSlug,
+    rootHash: row.rootHash,
+    anchoredAt: row.anchoredAt,
+    confirmed: row.confirmed,
+    tradeRangeEnd: row.tradeRangeEnd,
+    isDemoSeed: row.trader.isDemoSeed,
+  }));
+}
+
 export type SortKey = 'return' | 'sharpe' | 'drawdown' | 'name';
 
 /** Sort traders by a key. Stable across renders so the URL drives ordering. */

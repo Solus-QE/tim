@@ -1,14 +1,18 @@
 import Link from 'next/link';
+import Image, { type StaticImageData } from 'next/image';
 import { ArrowRight } from 'lucide-react';
+import profileShot from '../../../public/shots/profile.png';
 import { Button } from '@/components/ui/button';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { CornerTicks } from '@/components/ui/corner-ticks';
+import { IndexKicker } from '@/components/ui/index-kicker';
 import { Magnetic } from '@/components/motion/magnetic';
 import { Parallax } from '@/components/motion/parallax';
 import { SplitReveal } from '@/components/motion/split-reveal';
 import { Reveal } from '@/components/reveal';
 import { WaitlistForm } from '@/components/waitlist-form';
 import { ChainTamperDemo } from '@/components/landing/chain-tamper-demo';
+import { ChainTicker } from '@/components/landing/chain-ticker';
 import { InteractiveDots } from '@/components/landing/interactive-dots';
 import { ShotCarousel } from '@/components/landing/shot-carousel';
 import {
@@ -22,13 +26,13 @@ import {
   MiniFeeBar,
   MiniEquityChart,
 } from '@/components/landing/mockups';
-import { loadPlatformStats } from '@/lib/traders';
+import { loadChainTicker, loadPlatformStats } from '@/lib/traders';
 
 /** Inline stagger offset for [data-rv] children inside <Reveal stagger>. */
 const rv = (ms: number) => ({ '--rv-d': `${ms}ms` }) as React.CSSProperties;
 
 export default async function LandingPage() {
-  const stats = await loadPlatformStats();
+  const [stats, ticker] = await Promise.all([loadPlatformStats(), loadChainTicker()]);
 
   return (
     <>
@@ -108,15 +112,19 @@ export default async function LandingPage() {
               >
                 <CornerTicks />
                 <BrowserShot
-                  src="/shots/profile.png"
+                  image={profileShot}
                   alt="A verified trader profile on Sisul, showing re-derived metrics and an intact hash chain"
-                  url="sisul.app/t/vega-edge"
+                  url="sisul.app/t/demo-quantflow"
                 />
               </div>
             </div>
           </Parallax>
         </div>
       </section>
+
+      {/* Between hero and mechanism: the latest real anchors, as a mono
+          drafting strip. Honest data as texture; links go to the proof. */}
+      <ChainTicker entries={ticker} />
 
       {/* 2 · The mechanism: a deep inset panel holding the live tamper demo. */}
       <section data-scene="mechanism" className="pb-2 md:pb-3">
@@ -299,9 +307,7 @@ export default async function LandingPage() {
             symmetric; the marketplace has exactly two parties. */}
       <section className="border-t border-line">
         <Reveal stagger className="container-wide py-20 md:py-28">
-          <p data-rv className="kicker">
-            Built for both sides
-          </p>
+          <IndexKicker index="05">Built for both sides</IndexKicker>
           <h2
             data-rv
             style={rv(90)}
@@ -424,17 +430,6 @@ const WORKFLOWS: WorkflowItem[] = [
 
 /* ── pieces ────────────────────────────────────────────────────────── */
 
-/** Chapter eyebrow: index numeral, a short drawn dash, then the kicker. */
-function IndexKicker({ index, children }: { index: string; children: React.ReactNode }) {
-  return (
-    <p data-rv className="flex items-center gap-3">
-      <span className="nums text-[11px] tracking-tight text-ink-subtle">{index}</span>
-      <span aria-hidden className="rule-draw h-px w-8 bg-line-strong" />
-      <span className="kicker">{children}</span>
-    </p>
-  );
-}
-
 /** One honest platform count. Numbers count up from zero on first view. */
 function StatCell({
   value,
@@ -455,15 +450,17 @@ function StatCell({
   );
 }
 
-/** A real screenshot framed as a browser window. */
+/** A real screenshot framed as a browser window. A static import renders
+ *  through next/image with priority (the hero shot is the LCP element);
+ *  intrinsic dimensions come from the file, so recaptures keep zero CLS. */
 function BrowserShot({
-  src,
+  image,
   alt,
   url,
   className = '',
   style,
 }: {
-  src: string;
+  image: StaticImageData;
   alt: string;
   url?: string;
   className?: string;
@@ -486,8 +483,7 @@ function BrowserShot({
           chain intact
         </span>
       </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} className="block w-full" loading="lazy" />
+      <Image src={image} alt={alt} priority className="block h-auto w-full" sizes="(min-width: 1100px) 1024px, 100vw" />
     </div>
   );
 }

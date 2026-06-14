@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { CornerTicks } from '@/components/ui/corner-ticks';
 import { loadVerifiedTraderCards, sortTraders, type SortKey } from '@/lib/traders';
 import type { TraderCardData } from '@/components/trader-card';
 import { fmtPct, fmtPctUnsigned, fmtRatio } from '@/lib/utils';
@@ -39,11 +40,19 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
       <main id="main" className="flex-1">
         <header className="border-b border-line">
           <div className="container-wide pt-16 pb-12 md:pt-20 md:pb-14">
-            <p className="kicker mb-4">Leaderboard</p>
-            <h1 className="display text-4xl leading-[1.05] text-ink md:text-5xl">
+            <p className="kicker rise mb-4" style={{ animationDelay: '40ms' }}>
+              Leaderboard
+            </p>
+            <h1
+              className="display rise text-4xl leading-[1.05] text-ink md:text-5xl"
+              style={{ animationDelay: '120ms' }}
+            >
               {currentTab.label}
             </h1>
-            <p className="mt-5 max-w-2xl text-lg text-ink-muted">{currentTab.subtitle}.</p>
+            <p className="rise mt-5 max-w-2xl text-lg text-ink-muted" style={{ animationDelay: '220ms' }}>
+              {currentTab.subtitle}.
+            </p>
+            <div aria-hidden className="ruler rise mt-10" style={{ animationDelay: '320ms' }} />
           </div>
         </header>
         <section>
@@ -65,7 +74,9 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 </Link>
               ))}
             </div>
-            <div className="overflow-hidden rounded-xl border border-line bg-canvas-card shadow-soft">
+            <div className="group relative">
+              <CornerTicks />
+              <div className="overflow-hidden rounded-xl border border-line bg-canvas-card shadow-soft">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="label border-b border-line bg-canvas-alt text-ink-subtle">
@@ -83,6 +94,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
             {sorted.length === 0 && (
               <p className="mt-6 text-center text-ink-muted">No verified traders yet.</p>

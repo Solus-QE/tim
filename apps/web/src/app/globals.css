@@ -95,6 +95,7 @@
     --field-trader: 255 94 31;
     --field-link: 23 23 23;
     --field-link-alpha: 0.14;
+    --field-danger: 217 45 32;
   }
 
   /* ── Obsidian tokens (the served default; html ships class="dark") ─────── */
@@ -164,6 +165,7 @@
     --field-trader: 255 94 31;
     --field-link: 240 227 222;
     --field-link-alpha: 0.16;
+    --field-danger: 244 117 106;
   }
 
   /* ── Motion scale (theme-stable; shared by CSS and the GSAP layer) ─────── */
