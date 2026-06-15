@@ -20,6 +20,8 @@ export function CtaRidge({ children }: { children: React.ReactNode }) {
       <img
         src="/landing/cta-ridge.png"
         alt="A long ridge line under an overcast sky"
+        loading="lazy"
+        decoding="async"
         className="absolute inset-0 h-full w-full object-cover [filter:grayscale(1)_contrast(1.02)]"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/85 to-canvas/30" />
@@ -34,9 +36,9 @@ export function CtaRidge({ children }: { children: React.ReactNode }) {
           initial={reduce ? false : { opacity: 0, y: 30 }}
           animate={inView ? { opacity: 1, y: 0 } : undefined}
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          className="md:col-span-7"
+          className="reveal-ssr md:col-span-7"
         >
-          <p className="kicker text-accent-muted">Next</p>
+          <p className="kicker-accent">Next</p>
           <h2 className="display mt-5 max-w-2xl text-balance text-[clamp(2.6rem,7vw,5rem)] leading-[0.95] tracking-[-0.035em] text-ink">
             A track record
             <br />
@@ -53,7 +55,7 @@ export function CtaRidge({ children }: { children: React.ReactNode }) {
           initial={reduce ? false : { opacity: 0, y: 24 }}
           animate={inView ? { opacity: 1, y: 0 } : undefined}
           transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className="md:col-span-5"
+          className="reveal-ssr md:col-span-5"
         >
           <div className="rounded-md border border-line bg-canvas-card/90 p-6 shadow-soft backdrop-blur-sm md:p-7">
             {children}

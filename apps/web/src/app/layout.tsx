@@ -88,6 +88,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-screen flex flex-col font-sans">
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Fail-safe for the framer-motion scroll reveals: with JavaScript
+            disabled the entrance animations never run, so their initial hidden
+            state would persist. This forces any reveal-marked element visible
+            for no-JS visitors and crawlers. Ignored entirely when JS runs, so
+            it cannot affect the live (animated) experience. */}
+        <noscript>
+          <style>{`.reveal-ssr{opacity:1!important}.reveal-ssr-mask{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:border focus:border-line focus:bg-canvas-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink"

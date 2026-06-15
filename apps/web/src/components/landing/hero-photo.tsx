@@ -42,6 +42,8 @@ export function HeroPhoto() {
         <img
           src="/landing/hero-mountain.png"
           alt="A summit rising above a sea of cloud"
+          fetchPriority="high"
+          decoding="async"
           className="h-full w-full object-cover object-center [filter:grayscale(1)_contrast(1.05)]"
         />
         {/* wash the left edge into the white canvas so the headline stays crisp */}
@@ -68,7 +70,7 @@ export function HeroPhoto() {
                 initial={reduce ? false : { y: '115%' }}
                 animate={{ y: 0 }}
                 transition={{ duration: 1.05, delay: 0.12 + i * 0.1, ease: EASE }}
-                className="block"
+                className="reveal-ssr-mask block"
               >
                 {w}
               </motion.span>
@@ -82,7 +84,7 @@ export function HeroPhoto() {
         initial={reduce ? false : { opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, delay: 0.66, ease: EASE }}
-        className="container-hero pointer-events-none absolute inset-x-0 bottom-24 md:bottom-28"
+        className="reveal-ssr container-hero pointer-events-none absolute inset-x-0 bottom-24 md:bottom-28"
       >
         <div className="pointer-events-auto ml-auto max-w-[20rem] md:max-w-[22rem]">
           <p className="text-pretty text-[17px] leading-snug text-ink md:text-[19px]">

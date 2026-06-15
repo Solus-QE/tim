@@ -67,7 +67,6 @@ export function AnchorScatter({ entries }: { entries: ChainTickerEntry[] }) {
   return (
     <section ref={ref} className="overflow-hidden border-t border-line bg-canvas-alt">
       <div className="container-wide py-24 text-center md:py-32">
-        <p className="kicker-accent mb-10">Anchored to Bitcoin</p>
         <p className="statement mx-auto max-w-4xl text-balance text-ink">
           Every verified record is{' '}
           <span className="text-accent">written into Bitcoin</span>, so a track
@@ -80,6 +79,7 @@ export function AnchorScatter({ entries }: { entries: ChainTickerEntry[] }) {
         <div className="relative mx-auto h-[clamp(22rem,34vw,30rem)] w-full">
           {shown.map((e, i) => {
             const spot = SPOTS[i] ?? SPOTS[0];
+            if (!spot) return null;
             return (
               <motion.div
                 key={`${e.publicSlug}-${e.rootHash}`}
@@ -91,7 +91,7 @@ export function AnchorScatter({ entries }: { entries: ChainTickerEntry[] }) {
                 }
                 transition={{ duration: 0.8, delay: i * 0.08, ease: EASE }}
                 style={{ left: spot.left, top: spot.top }}
-                className="absolute -translate-x-1/2"
+                className="reveal-ssr absolute -translate-x-1/2"
               >
                 <AnchorCard e={e} />
               </motion.div>

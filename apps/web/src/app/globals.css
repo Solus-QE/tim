@@ -28,11 +28,12 @@
     color-scheme: light;
 
     /* Editorial monochrome (Tresmares register): soft near-black ink on a warm
-     * off-white canvas, never pure #000 on #FFF. Muted/subtle hold >= 4.5:1 on
-     * canvas for normal text; subtle is the quietest structural gray. */
+     * off-white canvas, never pure #000 on #FFF. Muted and subtle both clear
+     * 4.5:1 for normal text on BOTH canvas (#FFF) and canvas-alt (#F7F7F7);
+     * subtle is the quietest structural gray. */
     --ink: 43 43 43;          /* #2B2B2B soft near-black */
-    --ink-muted: 92 92 90;    /* #5C5C5A */
-    --ink-subtle: 124 124 120;/* #7C7C78 */
+    --ink-muted: 92 92 90;    /* #5C5C5A — ~6.7:1 on canvas */
+    --ink-subtle: 107 107 104;/* #6B6B68 — ~5.3:1 canvas / ~5.0:1 canvas-alt */
 
     /* crisp white surfaces; cards are white on white, defined by the hairline */
     --canvas: 255 255 255;    /* #FFFFFF pure white (the reference canvas) */
@@ -281,8 +282,10 @@
     *::before,
     *::after {
       animation-duration: 0.001ms !important;
+      animation-delay: 0.001ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
+      transition-delay: 0.001ms !important;
       scroll-behavior: auto !important;
     }
   }

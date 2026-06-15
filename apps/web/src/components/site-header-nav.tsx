@@ -143,7 +143,7 @@ export function HeaderNav({
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((v) => !v)}
-              className="-mr-1 flex h-9 w-9 items-center justify-center text-ink lg:hidden"
+              className="-mr-1.5 flex h-11 w-11 items-center justify-center text-ink lg:hidden"
             >
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
                 {mobileOpen ? (
@@ -168,8 +168,10 @@ export function HeaderNav({
         </Link>
       </div>
 
-      {/* Mobile / tablet menu panel (collapses below lg). */}
+      {/* Mobile / tablet menu panel (collapses below lg). `inert` when closed
+          so its links leave the tab order and the a11y tree while hidden. */}
       <div
+        inert={!mobileOpen ? true : undefined}
         className={cn(
           'overflow-hidden border-t border-line bg-canvas transition-[max-height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden',
           mobileOpen ? 'max-h-[80vh] opacity-100' : 'max-h-0 opacity-0',
@@ -277,7 +279,7 @@ function Logo() {
       </svg>
       <span className="flex flex-col leading-none">
         <span className="text-[15px] font-semibold tracking-[0.22em]">SISUL</span>
-        <span className="mt-[3px] text-[8px] tracking-[0.38em] text-ink/55">
+        <span className="mt-[3px] text-[8px] tracking-[0.38em] text-ink/70">
           VERIFIED TRADING
         </span>
       </span>

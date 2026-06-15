@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
+
+// SSR-safe layout effect: run before paint on the client, no-op on the server.
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 type Stat = {
   /** Numeric target to count up to, or null for a literal string. */
@@ -17,9 +20,16 @@ function Counter({ stat }: { stat: Stat }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: '-12%' });
   const reduce = useReducedMotion();
+  // Render the real figure on the server and for no-JS visitors. With JS, the
+  // count-up resets to "0" before paint (below) and animates up on view.
   const [display, setDisplay] = useState(
-    stat.value === null ? '' : reduce ? stat.value.toLocaleString() : '0',
+    stat.value === null ? '' : stat.value.toLocaleString(),
   );
+
+  useIsoLayoutEffect(() => {
+    if (stat.value === null || reduce) return;
+    setDisplay('0');
+  }, [reduce, stat.value]);
 
   useEffect(() => {
     if (stat.value === null || reduce || !inView) return;
@@ -52,7 +62,7 @@ function Cell({ stat, delay }: { stat: Stat; delay: number }) {
       initial={reduce ? false : { opacity: 0, y: 16 }}
       animate={inView ? { opacity: 1, y: 0 } : undefined}
       transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
-      className="flex min-h-[clamp(15rem,30vh,19rem)] flex-col justify-between border-t border-line py-8"
+      className="reveal-ssr flex min-h-[clamp(15rem,30vh,19rem)] flex-col justify-between border-t border-line py-8"
     >
       <span className="max-w-[15rem] text-[15px] leading-snug text-ink-muted">
         {stat.label}

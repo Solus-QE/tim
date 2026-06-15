@@ -78,25 +78,28 @@ const N = PILLARS.length;
 const EASE = [0.16, 1, 0.3, 1] as const;
 const SHAPE_T = { duration: 0.7, ease: EASE };
 
-/** Per-strategy geometry for the two offset red blocks (percentages within the
- *  centered stage box). The blocks slide and resize between states, so the red
- *  composition morphs as one continuous photo passes through it. */
+/** Per-strategy geometry for the two offset red blocks, expressed as pure
+ *  transforms (translate + scale) on a full-stage base so the morph is
+ *  GPU-composited with no per-frame layout. Each block fills the stage box, so
+ *  x/y (translate) read as percentages of the stage, and scaleX/scaleY are the
+ *  block's fraction of it; transform-origin is the top-left corner. The blocks
+ *  slide and resize between states as one continuous photo passes through them. */
 const BLOCK_CFG = [
   {
-    b1: { top: '6%', left: '0%', width: '60%', height: '34%' },
-    b2: { top: '50%', left: '34%', width: '60%', height: '42%' },
+    b1: { x: '0%', y: '6%', scaleX: 0.6, scaleY: 0.34 },
+    b2: { x: '34%', y: '50%', scaleX: 0.6, scaleY: 0.42 },
   },
   {
-    b1: { top: '4%', left: '6%', width: '50%', height: '48%' },
-    b2: { top: '47%', left: '46%', width: '48%', height: '46%' },
+    b1: { x: '6%', y: '4%', scaleX: 0.5, scaleY: 0.48 },
+    b2: { x: '46%', y: '47%', scaleX: 0.48, scaleY: 0.46 },
   },
   {
-    b1: { top: '2%', left: '4%', width: '40%', height: '74%' },
-    b2: { top: '44%', left: '50%', width: '46%', height: '40%' },
+    b1: { x: '4%', y: '2%', scaleX: 0.4, scaleY: 0.74 },
+    b2: { x: '50%', y: '44%', scaleX: 0.46, scaleY: 0.4 },
   },
   {
-    b1: { top: '12%', left: '16%', width: '66%', height: '30%' },
-    b2: { top: '48%', left: '2%', width: '62%', height: '40%' },
+    b1: { x: '16%', y: '12%', scaleX: 0.66, scaleY: 0.3 },
+    b2: { x: '2%', y: '48%', scaleX: 0.62, scaleY: 0.4 },
   },
 ];
 
@@ -149,7 +152,7 @@ export function PillarsSequence() {
     else window.scrollTo({ top, behavior: 'smooth' });
   };
 
-  if (!current) return null;
+  if (!current || !cfg) return null;
 
   // Reduced motion or narrow viewport: a plain readable list, no scroll-jack.
   if (reduce || !isDesktop) {
@@ -167,7 +170,7 @@ export function PillarsSequence() {
                 <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-2">
                   {p.stats.map((st) => (
                     <div key={st.label} className="flex justify-between gap-4 border-b border-line py-1.5">
-                      <dt className="label">{st.label}</dt>
+                      <dt className="label text-ink-muted">{st.label}</dt>
                       <dd className="text-sm font-medium text-ink">{st.value}</dd>
                     </div>
                   ))}
@@ -210,8 +213,16 @@ export function PillarsSequence() {
           className="pointer-events-none absolute inset-0 grid place-items-center"
         >
           <div className="relative h-[min(66vh,580px)] w-[min(82vw,760px)]">
-            <motion.div animate={cfg.b1} transition={SHAPE_T} className="absolute bg-accent" />
-            <motion.div animate={cfg.b2} transition={SHAPE_T} className="absolute bg-accent" />
+            <motion.div
+              animate={cfg.b1}
+              transition={SHAPE_T}
+              className="absolute inset-0 origin-top-left bg-accent"
+            />
+            <motion.div
+              animate={cfg.b2}
+              transition={SHAPE_T}
+              className="absolute inset-0 origin-top-left bg-accent"
+            />
             <AnimatePresence>
               <motion.img
                 key={current.img}
@@ -236,7 +247,7 @@ export function PillarsSequence() {
                 key={p.title}
                 onClick={() => goTo(i)}
                 className={`flex w-fit items-center gap-3 text-[15px] tracking-tight transition-colors duration-300 ${
-                  i === active ? 'font-medium text-ink' : 'text-ink/45 hover:text-ink'
+                  i === active ? 'font-medium text-ink' : 'text-ink/70 hover:text-ink'
                 }`}
               >
                 <span
@@ -282,7 +293,7 @@ export function PillarsSequence() {
               >
                 {current.stats.map((st) => (
                   <div key={st.label} className="flex flex-col items-end">
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-subtle">
+                    <dt className="text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
                       {st.label}
                     </dt>
                     <dd className="mt-0.5 text-[16px] font-medium text-ink">

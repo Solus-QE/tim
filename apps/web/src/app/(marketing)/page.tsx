@@ -29,11 +29,9 @@ export default async function LandingPage() {
         <HeroPhoto />
       </div>
 
-      {/* 2 · The idea — one calm thought, resolved word by word on scroll. */}
-      <ScrollStatement
-        eyebrow="The idea"
-        text="A track record should be something you verify, not something you are asked to trust."
-      />
+      {/* 2 · The idea — one calm thought, resolved word by word on scroll. The
+            statement stands alone; no label competes with it. */}
+      <ScrollStatement text="A track record should be something you verify, not something you are asked to trust." />
 
       {/* 3 · By the numbers — honest, live counts set as red serif numerals. */}
       <StatsGrid
@@ -43,10 +41,7 @@ export default async function LandingPage() {
       />
 
       {/* 4 · What it does — a calm intro statement, then the pinned act. */}
-      <ScrollStatement
-        eyebrow="The platform"
-        text="Four guarantees, written into the platform itself, not promised in a pitch."
-      />
+      <ScrollStatement text="Four guarantees, written into the platform itself, not promised in a pitch." />
 
       {/* 5 · The pinned morphing pillars act. */}
       <PillarsSequence />
@@ -59,7 +54,7 @@ export default async function LandingPage() {
         <Reveal stagger className="container-wide py-24 md:py-32">
           <div className="grid gap-x-12 gap-y-6 md:grid-cols-12 md:items-end">
             <div className="md:col-span-7">
-              <p data-rv className="kicker text-accent-muted">
+              <p data-rv className="kicker-accent">
                 The mechanism
               </p>
               <h2
@@ -94,14 +89,14 @@ export default async function LandingPage() {
       <section className="border-t border-line">
         <Reveal stagger>
           <div className="container-wide pt-24 md:pt-32">
-            <p data-rv className="kicker text-accent-muted">
+            <p data-rv className="kicker-accent">
               The product
             </p>
             <div className="mt-5 flex flex-col gap-x-12 gap-y-4 md:flex-row md:items-end md:justify-between">
               <h2
                 data-rv
                 style={rv(90)}
-                className="display max-w-xl text-[clamp(2.1rem,5vw,3.8rem)] tracking-[-0.03em] text-ink"
+                className="display max-w-xl text-balance text-[clamp(2.1rem,5vw,3.8rem)] tracking-[-0.03em] text-ink"
               >
                 As it runs today.
               </h2>
@@ -124,13 +119,9 @@ export default async function LandingPage() {
       {/* 9 · Built for both sides. */}
       <section className="border-t border-line bg-canvas-alt">
         <Reveal stagger className="container-wide py-24 md:py-32">
-          <p data-rv className="kicker text-accent-muted">
-            Built for both sides
-          </p>
           <h2
             data-rv
-            style={rv(90)}
-            className="display mt-5 max-w-2xl text-[clamp(2.1rem,5vw,3.8rem)] tracking-[-0.03em] text-ink"
+            className="display max-w-2xl text-balance text-[clamp(2.1rem,5vw,3.8rem)] tracking-[-0.03em] text-ink"
           >
             Tailored to how you invest, or trade.
           </h2>
