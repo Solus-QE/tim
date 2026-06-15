@@ -147,34 +147,41 @@ chrome-devtools, never edits code, and writes reports to the gitignored
   on `mock` it uses the deterministic mark; `live` never places an order.
   Post-license, per-investor execution moves to the Alpaca Broker API (paper
   Phase 1–3 mirror investors with scaled copies of the trader's one fill).
-- Web design system (2026-06-11, obsidian experiential): supersedes the
-  light-first cloudflare-reference pass by explicit user decision (the
-  conflict with the earlier "dark looks read generic" history was surfaced
-  and overridden knowingly). **Dark-first:** warm obsidian canvas (#0E0D0C,
-  never cool blue-black), warm near-white ink, **cream** emphasis,
-  hairline-bordered raised cards, ONE **ember accent** (`#FF5E1F`) carrying
-  pills, links, and ALL light emission (glow shadows, `.edge-glow` border
-  traces, the cursor aura); `cat-blue` only as investor coding. The light
-  theme survives behind the toggle. Faces unchanged: **Schibsted Grotesk**
-  display + **Instrument Sans** body + **DM Mono** data. The marketing
-  pages run a code-built WebGL **capital field** behind the content
-  (`apps/web/src/components/three/`): a deterministic two-population
-  particle network that re-forms with scroll (hero field → hash chain →
-  recede → convergence → confluence) via GSAP ScrollTrigger + Lenis
-  (`components/motion/`), with `data-scene` markers on landing sections.
-  New surfaces: `.glass`, `.edge-glow`, `.grain`, `canvas-deep` (panels
-  and footer sink BELOW the page). Reduced motion mounts none of it;
-  nothing may gate content visibility on JavaScript. The landing visuals
-  are **real app screenshots** (`apps/web/public/shots/`); they must be
-  captured in DARK theme per `docs/design.md` (regen pending as of the
-  rebuild). **Still banned:** multi-hue/rainbow gradients (light emission
-  is ember/cream only), **em dashes in copy**, and — load-bearing —
-  **fabricated social proof** (client logos, testimonials, invented stat
-  cards); pre-launch shows only honest numbers. P&L stays true green/red
-  (never brand-adjacent orange). **Read
-  [`docs/design.md`](docs/design.md) before restyling any UI**; use token
-  classes never raw hex, keep numeric data in `.nums` mono, DEMO banner
-  visible.
+- Web design system (2026-06-15, Tresmares-faithful): a deliberate close clone
+  of **tresmarescapital.com** (the user's repeated reference), superseding the
+  2026-06-14 "light editorial" pass which had the right bones but missed what
+  made the reference distinctive. A **crisp pure-white canvas (#FFFFFF** — the
+  warm-cream #F5F4F2 was corrected to the reference's true white on 2026-06-15
+  after studying it in-browser) + soft near-black ink (#2B2B2B), cool #D5D5D5
+  hairlines, and ONE **red accent** (`#E41613`, the exact Tresmares red — was the
+  #E1140F approximation, was ember #FF5E1F) used SPARINGLY (primary CTA fill with
+  white text, active/hover, focus ring, eyebrows, serif numerals, the morphing
+  pillar shapes, the left-edge scroll dot); **full-bleed
+  grayscale photography** (summit hero, ridge CTA, nature-macro pillar shapes —
+  in `apps/web/public/landing/`); **a contrast serif (Fraunces) for big display
+  numerals** (`.serif-num` / `font-serif`) alongside Switzer (display+body) and
+  DM Mono (`.nums` small data); a much larger word-stack hero. The dark theme
+  survives behind the toggle. **Motion uses framer-motion** (added) for the
+  landing's scroll choreography over Lenis: hero parallax, scrubbed word
+  statements, the signature **pinned morphing-blocks pillar act**
+  (`components/landing/pillars-sequence.tsx`, desktop-only; offset red blocks +
+  one macro photo via `mix-blend-multiply` on a `canvas-stage` gray, collapsing
+  to a list on mobile), the scattered-anchor "reach" section
+  (`landing/anchor-scatter.tsx`), and the left-edge red scroll dot
+  (`landing/scroll-progress.tsx`); the older `motion/word-reveal.tsx`
+  + `.word-reveal` CSS remain. Header is solid white, logomark + tracked wordmark
+  + right-edge dark CTA block + mobile menu. **Still removed (do not reintroduce):** the WebGL
+  capital field (`components/three/*`, `three`/R3F), cursor aura, `.edge-glow`,
+  `.text-shine`. Product visuals are **real app screenshots**
+  (`apps/web/public/shots/`) — still in the OLD ember/dark theme, regenerate in
+  light+red. **Still banned:** multi-hue/rainbow gradients and decorative color
+  washes; stock photos of people/teams/offices; em dashes in copy; load-bearing
+  **fabricated social proof** (client logos, testimonials, invented stat cards) —
+  pre-launch shows only honest live numbers. P&L stays true green/red, never the
+  brand red (brand `#E41613` and danger `#D92D20` are deliberately separate
+  tokens). **Read [`docs/design.md`](docs/design.md) before restyling any UI**;
+  use token classes never raw hex, big numerals in `.serif-num`, small data in
+  `.nums`, DEMO banner visible.
 
 ## Conventions to follow
 

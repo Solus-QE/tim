@@ -70,3 +70,6 @@ beta-reports/
 
 # Fable orchestrator shared memory (config + weights + skill stay tracked; this is local)
 .claude/fable/handoff.md
+
+# Local scratch: recorded landing scroll-through (not source)
+/landing-scroll.mp4

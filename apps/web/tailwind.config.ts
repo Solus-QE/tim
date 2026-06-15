@@ -27,6 +27,8 @@ const config: Config = {
           // Inset panels sink BELOW the obsidian page (the inversion of the
           // old light-page dark-panel trick).
           deep: 'rgb(var(--canvas-deep) / <alpha-value>)',
+          // The mid-gray stage the pinned pillars act plays out on.
+          stage: 'rgb(var(--canvas-stage) / <alpha-value>)',
         },
         line: {
           DEFAULT: 'var(--line)',
@@ -88,10 +90,13 @@ const config: Config = {
           'Consolas',
           'monospace',
         ],
-        // Display = a real second face (Schibsted Grotesk) for headlines,
-        // mirroring the reference's display/body split.
+        // Editorial contrast serif (Fraunces), reserved for large display
+        // numerals in the stats grid and pillars section. Never body/UI.
+        serif: ['var(--font-serif)', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
+        // Display headlines use the same single grotesk (Switzer via
+        // --font-sans). One confident face across the whole site.
         display: [
-          'var(--font-display)',
+          'var(--font-sans)',
           'ui-sans-serif',
           'system-ui',
           '-apple-system',

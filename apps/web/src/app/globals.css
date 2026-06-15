@@ -3,21 +3,23 @@
 @tailwind utilities;
 
 /*
- * Obsidian experiential design system (rebuilt 2026-06-11, superseding the
- * light-first cloudflare-reference pass by explicit decision). Dark-first:
- * warm obsidian canvas (never cool blue-black), warm near-white ink, cream
- * emphasis, hairline-bordered raised cards, and ONE ember accent (#FF5E1F)
- * that carries pills, links, and every light-emission effect (glow, edge
- * trace, the capital field's flow pulses). Cat-blue exists only as investor
- * coding. Light is the secondary theme behind the toggle, unchanged from the
- * previous pass. P&L stays true green / true red, never brand-adjacent.
+ * Sisul design system — a faithful clone of the tresmarescapital.com register
+ * (rebuilt 2026-06-15, light-first). Crisp PURE-WHITE canvas (#FFFFFF, not the
+ * old warm cream), soft near-black ink (#2B2B2B), cool #D5D5D5 hairlines, and
+ * ONE accent: Tresmares red #E41613, used sparingly (CTA fill, active/hover,
+ * focus ring, the eyebrows, the big serif numerals, the morphing pillar
+ * shapes). Statistics are set in a contrast serif (Fraunces / PP Fragment
+ * Serif). Cards are white on white, defined by the hairline, never a fill.
+ * P&L stays true green / true red, never the brand red. The dark theme
+ * survives behind the toggle (warm obsidian, unchanged).
  *
  * Tokens are CSS variables so the same Tailwind names (bg-canvas, text-ink,
- * border-line) resolve per theme. Channel triplets ("23 23 23") are consumed
- * as `rgb(var(--token) / <alpha-value>)`; translucent tokens (lines) whole.
- * The server ships <html class="dark">; the no-flash script removes it only
- * when a stored preference says light. Both `.light` and `.dark` re-scope
- * the variables, so a section can still opt into the opposite mode.
+ * border-line) resolve per theme. Channel triplets ("255 255 255") are
+ * consumed as `rgb(var(--token) / <alpha-value>)`; translucent tokens (lines)
+ * whole. The server ships <html> with no theme class (light); the no-flash
+ * script adds `dark` only when a stored preference says dark. Both `.light`
+ * and `.dark` re-scope the variables, so a section can opt into the opposite
+ * mode (the dark footer does this).
  */
 @layer base {
   /* ── Light tokens (the default theme) ─────────────────────────────────── */
@@ -25,35 +27,38 @@
   .light {
     color-scheme: light;
 
-    /* neutral near-black ink on warm white. Muted/subtle are tuned to hold
-     * >= 4.5:1 on BOTH canvas and canvas-alt (WCAG AA for normal text). */
-    --ink: 23 23 23;          /* #171717 */
-    --ink-muted: 105 105 105; /* #696969 */
-    --ink-subtle: 113 113 113;/* #717171 */
+    /* Editorial monochrome (Tresmares register): soft near-black ink on a warm
+     * off-white canvas, never pure #000 on #FFF. Muted/subtle hold >= 4.5:1 on
+     * canvas for normal text; subtle is the quietest structural gray. */
+    --ink: 43 43 43;          /* #2B2B2B soft near-black */
+    --ink-muted: 92 92 90;    /* #5C5C5A */
+    --ink-subtle: 124 124 120;/* #7C7C78 */
 
-    /* warm white surfaces; cards are pure white defined by hairlines */
-    --canvas: 253 253 252;    /* #FDFDFC */
-    --canvas-alt: 249 247 246;/* #F9F7F6 */
-    --canvas-card: 255 255 255;/* #FFFFFF */
+    /* crisp white surfaces; cards are white on white, defined by the hairline */
+    --canvas: 255 255 255;    /* #FFFFFF pure white (the reference canvas) */
+    --canvas-alt: 247 247 247;/* #F7F7F7 cool tint band for tonal rhythm */
+    --canvas-card: 255 255 255;/* #FFFFFF — cards lift only by their border */
+    --canvas-stage: 231 231 229;/* #E7E7E5 the pinned-act gray stage */
 
-    /* hairlines — solid neutral grays; line-warm for warm-tinted panels */
-    --line: #e5e5e5;
-    --line-strong: #cccccc;
-    --line-warm: #f0e3de;
+    /* hairlines — cool neutral grays (the reference's 0.8px #D5D5D5) */
+    --line: #d5d5d5;
+    --line-strong: #c2c2c2;
+    --line-warm: #e0e0e0;
 
     /* dot-grid decor */
-    --dot: #ebebeb;
+    --dot: #d5d5d5;
 
-    /* the one brand accent: vivid orange. Pills and links carry it; orange
-     * TEXT on white uses --accent-muted (the bright orange fails AA small).
-     * Pill text is near-black: the reference's own accent-foreground, and
-     * the only AA-passing choice on this orange. */
-    --brand: 255 94 31;       /* #FF5E1F */
-    --brand-fg: 23 23 23;     /* #171717 */
-    --accent-hover: 255 112 56;/* #FF7038 */
-    --accent-muted: 191 76 20; /* #BF4C14 */
-    --spring: 255 94 31;
-    --spring-fg: 23 23 23;
+    /* the one brand accent: Tresmares red. Pills carry it with WARM-WHITE text
+     * (red is dark enough that white passes AA on the fill); red TEXT on the
+     * light canvas uses --accent-muted, a darker red that holds AA at small
+     * sizes. The bright red is reserved for fills, the serif numerals, and the
+     * morphing pillar shapes. */
+    --brand: 228 22 19;       /* #E41613 exact Tresmares red */
+    --brand-fg: 255 255 255;  /* white, for text on the red fill */
+    --accent-hover: 196 16 12; /* #C4100C darker red — primary pill hover */
+    --accent-muted: 178 14 11; /* #B20E0B AA-safe red for text/links on light */
+    --spring: 228 22 19;
+    --spring-fg: 255 255 255;
 
     --accent: var(--brand);
     --accent-fg: var(--brand-fg);
@@ -83,8 +88,8 @@
     --canvas-deep: 21 20 20;
 
     /* experiential layer (quieter on light: ink field, faint ember) */
-    --glow-ember: 0 0 0 1px rgb(255 94 31 / 0.18), 0 0 20px rgb(255 94 31 / 0.1);
-    --glow-ember-strong: 0 0 0 1px rgb(255 94 31 / 0.35), 0 0 40px rgb(255 94 31 / 0.18);
+    --glow-ember: 0 0 0 1px rgb(225 20 15 / 0.18), 0 0 20px rgb(225 20 15 / 0.1);
+    --glow-ember-strong: 0 0 0 1px rgb(225 20 15 / 0.35), 0 0 40px rgb(225 20 15 / 0.18);
     --glass-bg: rgba(255, 255, 255, 0.78);
     --glass-line: rgba(23, 23, 23, 0.1);
 
@@ -113,6 +118,7 @@
     --canvas-alt: 19 18 17;   /* #131211 */
     --canvas-card: 24 23 22;  /* #181716 */
     --canvas-deep: 9 9 8;     /* #090908 */
+    --canvas-stage: 28 27 26; /* #1C1B1A the pinned-act stage on dark */
 
     /* warm cream hairlines at low alpha */
     --line: rgba(240, 227, 222, 0.1);
@@ -121,14 +127,14 @@
 
     --dot: rgba(240, 227, 222, 0.1);
 
-    /* same vivid orange; bright orange text reads fine on dark. Pill text
-     * stays near-black on the orange fill (AA on the fill, theme-stable). */
-    --brand: 255 94 31;       /* #FF5E1F */
-    --brand-fg: 23 23 23;
-    --accent-hover: 255 112 56;
-    --accent-muted: 255 112 56;
-    --spring: 255 94 31;
-    --spring-fg: 23 23 23;
+    /* same Tresmares red on obsidian; a lighter red reads as text/link on dark,
+     * the pill keeps warm-white text on the red fill. */
+    --brand: 225 20 15;       /* #E1140F */
+    --brand-fg: 250 249 247;
+    --accent-hover: 255 64 52;  /* #FF4034 lighter red — pill hover on dark */
+    --accent-muted: 240 78 68;  /* #F04E44 red text/links on dark */
+    --spring: 225 20 15;
+    --spring-fg: 250 249 247;
 
     --accent: var(--brand);
     --accent-fg: var(--brand-fg);
@@ -151,8 +157,8 @@
     --shadow-brand: none;
 
     /* experiential layer: light emission in ember + cream ONLY */
-    --glow-ember: 0 0 0 1px rgb(255 94 31 / 0.25), 0 0 24px rgb(255 94 31 / 0.18);
-    --glow-ember-strong: 0 0 0 1px rgb(255 94 31 / 0.45), 0 0 48px rgb(255 94 31 / 0.3);
+    --glow-ember: 0 0 0 1px rgb(225 20 15 / 0.25), 0 0 24px rgb(225 20 15 / 0.18);
+    --glow-ember-strong: 0 0 0 1px rgb(225 20 15 / 0.45), 0 0 48px rgb(225 20 15 / 0.3);
     /* 0.8 alpha: translucent enough to feel the field move behind it,
      * opaque enough that dropdown text never fights the backdrop. */
     --glass-bg: rgba(24, 23, 22, 0.8);
@@ -196,13 +202,35 @@
     font-family: theme('fontFamily.mono');
     letter-spacing: -0.01em;
   }
-  /* Display headline face (Schibsted Grotesk). Redefining this one class
-   * re-skins every heading at once. Per-use text-* sizes layer on top. */
+  /* Large editorial numerals (Fraunces) — the Tresmares register sets its
+   * statistics in a high-contrast serif. Reserved for big display numbers in
+   * the stats grid and pillars section; never body or UI text. Color is set by
+   * the call site (usually text-accent for the red numerals). */
+  .serif-num {
+    font-family: theme('fontFamily.serif');
+    font-weight: 400;
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.012em;
+    line-height: 0.9;
+  }
+  /* Display headline face (Switzer). Redefining this one class re-skins every
+   * heading at once. The editorial register is confident: weight 500, tight
+   * negative tracking, sub-1.0 leading. Per-use text-* sizes layer on top. */
   .display {
     font-family: theme('fontFamily.display');
     font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 1.06;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+  }
+  /* The big calm statement line — the reference's core move. One thought per
+   * section, set large, revealed word by word (see .word-reveal). Sized by
+   * default; override with text-* where a section needs a different scale. */
+  .statement {
+    font-family: theme('fontFamily.display');
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 0.96;
+    font-size: clamp(1.95rem, 4vw, 3.5rem);
   }
   /* Lead paragraph — the calm sub-headline voice. */
   .lede {
@@ -387,54 +415,27 @@
   .nav-fade-in {
     animation: fade-in-up 600ms ease 100ms both;
   }
-  /* Single-hue shine: a narrow brand-orange highlight sweeps once across the
-   * text every few seconds, over a solid currentColor base. Never multi-color.
-   * Falls back to plain ink wherever background-clip:text or motion is off. */
-  .text-shine {
-    --shine-spread: 9%;
-    background-image:
-      linear-gradient(
-        90deg,
-        transparent calc(50% - var(--shine-spread)),
-        rgb(var(--brand)),
-        transparent calc(50% + var(--shine-spread))
-      ),
-      linear-gradient(0deg, currentColor, currentColor);
-    background-size: 250% 100%, 100% 100%;
-    background-repeat: no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: text-shine 5.2s ease-in-out infinite;
+  /* Per-word scroll reveal — the redesign's signature motion. The WordReveal
+   * component splits a line into <span class="word">, then (only when motion is
+   * allowed) adds `is-armed` on mount and `is-in` when the line enters the
+   * viewport; words rise and fade in sequence via an index-driven delay (--wi).
+   * Fail-safe: with no JS or reduced motion neither class is present, so every
+   * word renders static and fully visible. */
+  .word-reveal .word {
+    display: inline-block;
+    will-change: opacity, transform;
   }
-  @keyframes text-shine {
-    0% {
-      background-position: 125% 0, 0 0;
-    }
-    55%,
-    100% {
-      background-position: -75% 0, 0 0;
-    }
+  .word-reveal.is-armed .word {
+    opacity: 0;
+    transform: translateY(0.36em);
+    transition:
+      opacity 0.5s var(--ease-out-expo),
+      transform 0.6s var(--ease-out-expo);
+    transition-delay: calc(var(--wi, 0) * 42ms);
   }
-  @supports not (background-clip: text) {
-    .text-shine,
-    .shine-hover:hover,
-    a:hover > .shine-hover,
-    a:focus-visible > .shine-hover {
-      background-image: none;
-      -webkit-text-fill-color: currentColor;
-      animation: none;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .text-shine,
-    .shine-hover:hover,
-    a:hover > .shine-hover,
-    a:focus-visible > .shine-hover {
-      background-image: none;
-      -webkit-text-fill-color: currentColor;
-      animation: none;
-    }
+  .word-reveal.is-armed.is-in .word {
+    opacity: 1;
+    transform: none;
   }
   /* Autoplay progress fill inside the carousel's active pip. */
   @keyframes carousel-progress {
@@ -599,35 +600,10 @@
     box-shadow: var(--shadow-card-lg);
   }
 
-  /* Single-run variant of the .text-shine sweep, played on hover/focus (the
-   * footer wordmark). Same single brand hue, never multi-color. */
-  .shine-hover:hover,
-  a:hover > .shine-hover,
-  a:focus-visible > .shine-hover {
-    --shine-spread: 9%;
-    background-image:
-      linear-gradient(
-        90deg,
-        transparent calc(50% - var(--shine-spread)),
-        rgb(var(--brand)),
-        transparent calc(50% + var(--shine-spread))
-      ),
-      linear-gradient(0deg, currentColor, currentColor);
-    background-size:
-      250% 100%,
-      100% 100%;
-    background-repeat: no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: text-shine 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
+  /* ── Surfaces ─────────────────────────────────────────────────────────── */
 
-  /* ── Experiential surfaces (obsidian rebuild) ─────────────────────────── */
-
-  /* Glass: floating UI above the capital field. Translucent card fill +
-   * backdrop blur; hairline from --glass-line. Browsers without
-   * backdrop-filter fall back to a near-solid card fill. */
+  /* Glass: translucent card fill + backdrop blur; hairline from --glass-line.
+   * Browsers without backdrop-filter fall back to a near-solid card fill. */
   .glass {
     background: var(--glass-bg);
     border-color: var(--glass-line);
@@ -649,53 +625,4 @@
     opacity: 0.05;
   }
 
-  /* Edge glow: a single-hue ember segment that traces the border on hover /
-   * focus-within. Pair with a rounded, bordered container. Under reduced
-   * motion the global override freezes it to a static highlight. */
-  .edge-glow {
-    position: relative;
-  }
-  .edge-glow::after {
-    content: '';
-    pointer-events: none;
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1px;
-    background: conic-gradient(
-      from var(--eg-angle, 0deg),
-      transparent 0deg,
-      transparent 252deg,
-      rgb(var(--brand) / 0.9) 310deg,
-      transparent 360deg
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 360ms ease;
-  }
-  .edge-glow:hover::after,
-  .edge-glow:focus-within::after {
-    opacity: 1;
-    animation: edge-spin 2.8s linear infinite;
-  }
-  @keyframes edge-spin {
-    to {
-      --eg-angle: 360deg;
-    }
-  }
-}
-
-/* Registered so the conic angle in .edge-glow can animate. Outside @layer:
- * @property is a top-level at-rule. */
-@property --eg-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
 }

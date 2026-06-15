@@ -27,6 +27,9 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
 
     const lenis = new Lenis({ lerp: 0.12, anchors: true });
     lenis.on('scroll', () => ScrollTrigger.update());
+    // Expose the instance so components (e.g. the pillars section's jump nav)
+    // can scroll through Lenis instead of fighting it with native scrollTo.
+    (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
 
     const onTick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(onTick);
@@ -35,6 +38,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     return () => {
       gsap.ticker.remove(onTick);
       lenis.destroy();
+      delete (window as unknown as { __lenis?: Lenis }).__lenis;
     };
   }, []);
 
