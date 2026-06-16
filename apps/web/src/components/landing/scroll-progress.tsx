@@ -9,10 +9,12 @@ import {
 } from 'framer-motion';
 
 /**
- * The reference's quiet signature: a single small red dot riding the far-left
- * edge of the page, its vertical position tracking overall scroll progress.
- * Spring-smoothed so it trails the scroll like the reference's marker. Hidden
- * under reduced motion and on narrow viewports.
+ * A quiet signature: a single small dot riding the far-left edge of the page,
+ * its vertical position tracking overall scroll progress. mix-blend-difference
+ * keeps it visible against both the black immersive frames and the white
+ * editorial bands (it renders as the inverse of whatever sits behind it).
+ * Spring-smoothed so it trails the scroll. Hidden under reduced motion and on
+ * narrow viewports.
  */
 export function ScrollProgress() {
   const reduce = useReducedMotion();
@@ -33,7 +35,7 @@ export function ScrollProgress() {
     >
       <motion.span
         style={{ top }}
-        className="absolute left-2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent"
+        className="absolute left-2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-white mix-blend-difference"
       />
     </div>
   );

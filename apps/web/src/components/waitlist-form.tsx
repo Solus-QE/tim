@@ -31,6 +31,12 @@ type Props = {
   messageMode?: 'expandable' | 'always';
   /** Pre-select the message topic (e.g. /contact?topic=privacy). */
   defaultTopic?: ContactTopic;
+  /**
+   * Accent register. 'brand' (default) uses the red CTA + red focus ring;
+   * 'mono' switches the submit pill to ink and the focus to neutral, for the
+   * achromatic landing where no red appears in chrome.
+   */
+  tone?: 'brand' | 'mono';
 };
 
 type Status =
@@ -45,22 +51,39 @@ export function WaitlistForm({
   ctaLabel = 'Join the waitlist',
   messageMode = 'expandable',
   defaultTopic = 'general',
+  tone = 'brand',
 }: Props) {
+  const mono = tone === 'mono';
+  // Topic select + message textarea share one surface; the focus register and
+  // corner radius follow the tone (neutral + sharp for the mono landing).
+  const fieldClass = mono
+    ? 'w-full rounded-none border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus-visible:border-neutral-900 focus-visible:ring-4 focus-visible:ring-neutral-900/15'
+    : 'w-full rounded-xl border border-line-strong bg-canvas-alt px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus-visible:border-brand focus-visible:ring-4 focus-visible:ring-brand/15';
   const [persona, setPersona] = useState<Persona>(defaultPersona);
   const [email, setEmail] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
   const [topic, setTopic] = useState<ContactTopic>(defaultTopic);
   const [message, setMessage] = useState('');
   const [messageOpen, setMessageOpen] = useState(messageMode === 'always');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const emailId = useId();
+  const emailErrorId = useId();
   const topicId = useId();
   const messageId = useId();
 
   const showMessageFields = messageMode === 'always' || messageOpen;
+  // Instant, client-side format feedback so a malformed address never has to
+  // round-trip to the server just to be told it is malformed.
+  const emailFormatValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const showEmailError = emailTouched && email.trim().length > 0 && !emailFormatValid;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (status.kind === 'submitting') return;
+    if (!emailFormatValid) {
+      setEmailTouched(true);
+      return;
+    }
     setStatus({ kind: 'submitting' });
     const trimmedMessage = message.trim();
     try {
@@ -127,13 +150,31 @@ export function WaitlistForm({
           placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          onBlur={() => setEmailTouched(true)}
           disabled={status.kind === 'submitting'}
-          className="flex-1"
+          aria-invalid={showEmailError || undefined}
+          aria-describedby={showEmailError ? emailErrorId : undefined}
+          className={`flex-1 ${mono ? 'rounded-none' : ''} ${
+            showEmailError
+              ? 'border-danger focus-visible:border-danger focus-visible:ring-danger/30'
+              : mono
+                ? 'focus-visible:border-neutral-900 focus-visible:ring-neutral-900/20'
+                : ''
+          }`}
         />
-        <Button type="submit" disabled={status.kind === 'submitting' || !email}>
+        <Button
+          type="submit"
+          disabled={status.kind === 'submitting' || !email}
+          className={mono ? 'bg-black text-white hover:bg-neutral-800' : undefined}
+        >
           {status.kind === 'submitting' ? '…' : ctaLabel}
         </Button>
       </div>
+      {showEmailError && (
+        <p id={emailErrorId} role="alert" className="mt-2 text-xs text-danger">
+          Enter a valid email address, like you@example.com.
+        </p>
+      )}
       {messageMode === 'expandable' && !messageOpen && (
         <button
           type="button"
@@ -159,7 +200,7 @@ export function WaitlistForm({
               value={topic}
               onChange={(e) => setTopic(e.target.value as ContactTopic)}
               disabled={status.kind === 'submitting'}
-              className="w-full rounded-xl border border-line-strong bg-canvas-alt px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus-visible:border-brand focus-visible:ring-4 focus-visible:ring-brand/15 sm:max-w-xs"
+              className={`${fieldClass} sm:max-w-xs`}
             >
               {TOPIC_OPTIONS.map((t) => (
                 <option key={t.value} value={t.value}>
@@ -183,7 +224,7 @@ export function WaitlistForm({
               maxLength={CONTACT_MESSAGE_MAX}
               disabled={status.kind === 'submitting'}
               placeholder="Questions, privacy or accessibility requests, anything else."
-              className="flex min-h-[6rem] w-full rounded-xl border border-line-strong bg-canvas-alt px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus-visible:border-brand focus-visible:ring-4 focus-visible:ring-brand/15"
+              className={`flex min-h-[6rem] ${fieldClass}`}
             />
           </div>
         </div>

@@ -1,7 +1,4 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { CornerTicks } from '@/components/ui/corner-ticks';
 import { Reveal } from '@/components/reveal';
 import { WaitlistForm } from '@/components/waitlist-form';
 import { ChainTamperDemo } from '@/components/landing/chain-tamper-demo';
@@ -22,9 +19,9 @@ export default async function LandingPage() {
 
   return (
     <>
-      {/* 1 · Hero — full-bleed grayscale summit behind the transparent header,
-            with the huge word-stack headline. Pulled up under the sticky header
-            so the photo bleeds to the very top. */}
+      {/* 1 · Hero — a full-bleed liquid mercury frame behind the transparent
+            header, carrying one monumental whisper-weight statement. Pulled up
+            under the sticky header so the frame bleeds to the very top. */}
       <div className="-mt-[100px]">
         <HeroPhoto />
       </div>
@@ -33,34 +30,35 @@ export default async function LandingPage() {
             statement stands alone; no label competes with it. */}
       <ScrollStatement text="A track record should be something you verify, not something you are asked to trust." />
 
-      {/* 3 · By the numbers — honest, live counts set as red serif numerals. */}
+      {/* 3 · By the numbers — honest live counts and structural facts, stated
+            still and large in the monochrome register. */}
       <StatsGrid
         chainTradeCount={stats.chainTradeCount}
         verifiedTraderCount={stats.verifiedTraderCount}
         anchorCount={stats.anchorCount}
       />
 
-      {/* 4 · What it does — a calm intro statement, then the pinned act. */}
-      <ScrollStatement text="Four guarantees, written into the platform itself, not promised in a pitch." />
-
-      {/* 5 · The pinned morphing pillars act. */}
+      {/* 4 · The pinned morphing pillars act. */}
       <PillarsSequence />
 
-      {/* 6 · Anchored to Bitcoin — the scattered field of real anchors. */}
+      {/* 5 · Anchored to Bitcoin — the scattered field of real anchors over the
+            liquid frame. */}
       <AnchorScatter entries={ticker} />
 
-      {/* 7 · The mechanism — the live tamper demo, the signature proof. */}
-      <section className="border-t border-line">
+      {/* 6 · The mechanism — the live tamper demo, the signature proof. The
+            section opts into `dark` so the token-based tamper demo renders on the
+            dark frame (its green/red data semantics stay). */}
+      <section className="dark border-t border-white/10 bg-black">
         <Reveal stagger className="container-wide py-24 md:py-32">
           <div className="grid gap-x-12 gap-y-6 md:grid-cols-12 md:items-end">
             <div className="md:col-span-7">
-              <p data-rv className="kicker-accent">
+              <p data-rv className="mono-eyebrow text-neutral-400">
                 The mechanism
               </p>
               <h2
                 data-rv
                 style={rv(90)}
-                className="display mt-5 text-[clamp(2.1rem,5vw,3.8rem)] tracking-[-0.03em] text-ink"
+                className="mono-head mt-6 text-[clamp(2.5rem,6vw,5rem)] text-white"
               >
                 Forge one digit.
                 <br />
@@ -70,7 +68,7 @@ export default async function LandingPage() {
             <p
               data-rv
               style={rv(180)}
-              className="text-pretty text-sm leading-relaxed text-ink-muted md:col-span-5 md:max-w-sm md:justify-self-end"
+              className="mono-body text-pretty text-[17px] text-neutral-400 md:col-span-5 md:max-w-sm md:justify-self-end"
             >
               Every fill is hashed together with the hash of the fill before it.
               The verifier re-derives the whole chain from broker history and
@@ -85,25 +83,25 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* 8 · The product — real captures of the running app. */}
-      <section className="border-t border-line">
+      {/* 7 · The product — real captures of the running app. */}
+      <section className="border-t border-white/10 bg-black">
         <Reveal stagger>
           <div className="container-wide pt-24 md:pt-32">
-            <p data-rv className="kicker-accent">
+            <p data-rv className="mono-eyebrow text-neutral-400">
               The product
             </p>
-            <div className="mt-5 flex flex-col gap-x-12 gap-y-4 md:flex-row md:items-end md:justify-between">
+            <div className="mt-6 flex flex-col gap-x-12 gap-y-4 md:flex-row md:items-end md:justify-between">
               <h2
                 data-rv
                 style={rv(90)}
-                className="display max-w-xl text-balance text-[clamp(2.1rem,5vw,3.8rem)] tracking-[-0.03em] text-ink"
+                className="mono-head max-w-xl text-[clamp(2.5rem,6vw,5rem)] text-white"
               >
                 As it runs today.
               </h2>
               <p
                 data-rv
                 style={rv(170)}
-                className="max-w-sm text-pretty text-sm leading-relaxed text-ink-muted md:pb-1"
+                className="mono-body max-w-sm text-pretty text-[17px] text-neutral-400 md:pb-1"
               >
                 No mock graphics. These are captures of the running app, seeded
                 with labeled demo data while real applicants onboard.
@@ -116,51 +114,46 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* 9 · Built for both sides. */}
-      <section className="border-t border-line bg-canvas-alt">
-        <Reveal stagger className="container-wide py-24 md:py-32">
+      {/* 8 · Built for both sides — a calm black editorial break, two columns
+            split by a single hairline. No card chrome, no numbered lists. */}
+      <section className="relative bg-black text-white">
+        <Reveal stagger className="container-hero py-28 md:py-44">
+          <p data-rv className="mono-eyebrow text-white/50">
+            Two sides, one record
+          </p>
           <h2
             data-rv
-            className="display max-w-2xl text-balance text-[clamp(2.1rem,5vw,3.8rem)] tracking-[-0.03em] text-ink"
+            style={rv(80)}
+            className="mono-display mt-8 max-w-4xl text-[clamp(2.5rem,6.5vw,5rem)] text-white"
           >
-            Tailored to how you invest, or trade.
+            Built for how you invest, or how you trade.
           </h2>
-          <div className="mt-14 grid gap-6 md:grid-cols-2">
-            <div data-rv style={rv(180)}>
-              <AudienceCard
-                tone="invest"
-                eyebrow="For investors"
-                title="Allocate to verified strategies"
-                points={[
-                  'Every track record re-derived from a Bitcoin-anchored chain',
-                  'Capital stays in your own brokerage account',
-                  'Stress-test any strategy across market regimes before a dollar moves',
-                ]}
-                ctaHref="/marketplace"
-                ctaLabel="Browse traders"
-              />
-            </div>
-            <div data-rv style={rv(260)}>
-              <AudienceCard
-                tone="trade"
-                eyebrow="For traders"
-                title="Turn your edge into capital"
-                points={[
-                  'Connect Alpaca and your verified history builds itself',
-                  'Performance fees on a high-watermark basis, no fixed charges',
-                  'Pseudonymous public profile until you choose otherwise',
-                ]}
-                ctaHref="/dashboard/trader/onboarding"
-                ctaLabel="Apply as a trader"
-              />
-            </div>
+          <div className="mt-16 grid md:mt-20 md:grid-cols-2">
+            <AudienceColumn
+              delay={160}
+              eyebrow="For investors"
+              title="Allocate to verified strategies"
+              body="Every track record is re-derived from a Bitcoin-anchored chain, so the past cannot be quietly edited. Your capital stays in your own brokerage account, and you can stress-test any strategy across market regimes before a dollar moves."
+              ctaHref="/marketplace"
+              ctaLabel="Browse traders"
+              className="border-t border-white/15 pt-9 md:border-r md:pr-14 md:pt-10"
+            />
+            <AudienceColumn
+              delay={240}
+              eyebrow="For traders"
+              title="Turn your edge into capital"
+              body="Connect Alpaca and your verified history builds itself from broker fills. Performance fees accrue only on a high-watermark basis, never fixed charges, and your public profile stays pseudonymous until you choose otherwise."
+              ctaHref="/dashboard/trader/onboarding"
+              ctaLabel="Apply as a trader"
+              className="border-t border-white/15 pt-9 md:pl-14 md:pt-10"
+            />
           </div>
         </Reveal>
       </section>
 
-      {/* 10 · Closing CTA over the ridge, wrapping the waitlist. */}
-      <CtaRidge>
-        <WaitlistForm defaultPersona="investor" source="footer" />
+      {/* 9 · Closing CTA over the mercury field, wrapping the waitlist. */}
+      <CtaRidge id="waitlist">
+        <WaitlistForm defaultPersona="investor" source="footer" tone="mono" />
       </CtaRidge>
     </>
   );
@@ -168,54 +161,42 @@ export default async function LandingPage() {
 
 /* ── pieces ────────────────────────────────────────────────────────── */
 
-/** One side of the marketplace, as a large bordered card. */
-function AudienceCard({
-  tone,
+/** One side of the marketplace as a quiet editorial column: a label, a head,
+ *  flowing prose, and a single ghost link. Separated from its sibling by one
+ *  hairline rather than a card border. */
+function AudienceColumn({
   eyebrow,
   title,
-  points,
+  body,
   ctaHref,
   ctaLabel,
+  className,
+  delay,
 }: {
-  tone: 'invest' | 'trade';
   eyebrow: string;
   title: string;
-  points: string[];
+  body: string;
   ctaHref: string;
   ctaLabel: string;
+  className: string;
+  delay: number;
 }) {
   return (
-    <div className="card-hover group relative flex h-full flex-col rounded-md border border-line bg-canvas-card p-8 md:p-10">
-      <CornerTicks className="opacity-0 transition-opacity group-hover:opacity-100" />
-      <p className="flex items-center gap-2">
-        <span
-          className={
-            'dot rounded-full ' + (tone === 'invest' ? 'bg-cat-blue' : 'bg-accent')
-          }
-          aria-hidden
-        />
-        <span className="kicker">{eyebrow}</span>
-      </p>
-      <h3 className="display mt-4 text-2xl text-ink">{title}</h3>
-      <ul className="mt-6 flex-1 space-y-3.5">
-        {points.map((p, i) => (
-          <li key={p} className="flex items-baseline gap-4 text-sm leading-relaxed text-ink-muted">
-            <span className="nums text-xs text-ink-subtle">{String(i + 1).padStart(2, '0')}</span>
-            {p}
-          </li>
-        ))}
-      </ul>
-      <div className="mt-8">
-        <Button asChild variant={tone === 'invest' ? 'primary' : 'secondary'} className="group/cta">
-          <Link href={ctaHref}>
-            {ctaLabel}
-            <ArrowRight
-              aria-hidden
-              className="h-4 w-4 transition-transform duration-300 group-hover/cta:translate-x-0.5"
-            />
-          </Link>
-        </Button>
-      </div>
+    <div data-rv style={rv(delay)} className={className}>
+      <p className="mono-eyebrow text-white/45">{eyebrow}</p>
+      <h3 className="mono-head mt-6 text-[clamp(1.9rem,3vw,2.6rem)] text-white">{title}</h3>
+      <p className="mono-body mt-6 max-w-md text-pretty text-[17px] text-white/60">{body}</p>
+      <Link
+        href={ctaHref}
+        className="group mt-8 inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.18em] text-white"
+      >
+        <span className="border-b border-white/40 pb-1 transition-colors group-hover:border-transparent">
+          {ctaLabel}
+        </span>
+        <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
+          {'→'}
+        </span>
+      </Link>
     </div>
   );
 }

@@ -78,7 +78,7 @@ const N = PILLARS.length;
 const EASE = [0.16, 1, 0.3, 1] as const;
 const SHAPE_T = { duration: 0.7, ease: EASE };
 
-/** Per-strategy geometry for the two offset red blocks, expressed as pure
+/** Per-strategy geometry for the two offset blocks, expressed as pure
  *  transforms (translate + scale) on a full-stage base so the morph is
  *  GPU-composited with no per-frame layout. Each block fills the stage box, so
  *  x/y (translate) read as percentages of the stage, and scaleX/scaleY are the
@@ -104,13 +104,14 @@ const BLOCK_CFG = [
 ];
 
 /**
- * The reference's signature pinned act. As you scroll a tall section, a gray
- * stage stays fixed while two red blocks slide and resize through four
- * arrangements, one continuous grayscale macro photo passes through them via
- * mix-blend-multiply (the black plant darkens the red, the white ground drops
- * out), a giant ghost word fades behind, and the left tab-nav + bottom-left
- * blurb + bottom-right stats cross-fade per strategy. Honest, structural stats
- * only. Reduced motion collapses to a readable list.
+ * The signature pinned act, monopo register. As you scroll a tall section, a
+ * pale gallery stage stays fixed while two offset BLACK blocks slide and resize
+ * through four arrangements; one continuous grayscale macro photo passes across
+ * the negative space via mix-blend-multiply; a giant ghost word fades behind;
+ * and the left tab-nav + bottom-left blurb + bottom-right stats cross-fade per
+ * strategy. Achromatic — sharp black planes, organic grayscale form, white
+ * structure. Honest, structural stats only. Reduced motion / narrow viewports
+ * collapse to a readable list.
  */
 export function PillarsSequence() {
   const ref = useRef<HTMLDivElement>(null);
@@ -134,6 +135,9 @@ export function PillarsSequence() {
 
   const imgY = useTransform(scrollYProgress, [0, 1], ['-9%', '9%']);
   const stageY = useTransform(scrollYProgress, [0, 1], ['1.5%', '-1.5%']);
+  // The "scroll to advance" hint only earns its place on first entry; it fades
+  // the instant the reader starts moving through the act.
+  const hintOpacity = useTransform(scrollYProgress, [0, 0.06], [1, 0]);
 
   useMotionValueEvent(scrollYProgress, 'change', (v) => {
     setActive(Math.min(N - 1, Math.max(0, Math.floor(v * N + 0.0001))));
@@ -157,21 +161,21 @@ export function PillarsSequence() {
   // Reduced motion or narrow viewport: a plain readable list, no scroll-jack.
   if (reduce || !isDesktop) {
     return (
-      <section id="pillars" className="border-t border-line bg-canvas-stage">
+      <section id="pillars" className="border-t border-white/10 bg-neutral-950">
         <div className="container-wide py-24 md:py-32">
-          <p className="kicker-accent mb-12">What it does</p>
+          <p className="mono-eyebrow mb-12 text-neutral-400">What it does</p>
           <div className="grid gap-12 md:grid-cols-2">
             {PILLARS.map((p) => (
-              <div key={p.title} className="border-t border-line-strong pt-6">
-                <h3 className="display text-2xl text-ink">{p.title}</h3>
-                <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-muted">
+              <div key={p.title} className="border-t border-white/15 pt-6">
+                <h3 className="mono-head text-2xl text-white">{p.title}</h3>
+                <p className="mt-3 max-w-md text-sm leading-relaxed text-neutral-400">
                   {p.blurb}
                 </p>
                 <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-2">
                   {p.stats.map((st) => (
-                    <div key={st.label} className="flex justify-between gap-4 border-b border-line py-1.5">
-                      <dt className="label text-ink-muted">{st.label}</dt>
-                      <dd className="text-sm font-medium text-ink">{st.value}</dd>
+                    <div key={st.label} className="flex justify-between gap-4 border-b border-white/10 py-1.5">
+                      <dt className="mono-eyebrow text-neutral-500">{st.label}</dt>
+                      <dd className="text-sm font-medium text-white">{st.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -187,7 +191,7 @@ export function PillarsSequence() {
     <section
       id="pillars"
       ref={ref}
-      className="relative border-t border-line bg-canvas-stage"
+      className="relative border-t border-neutral-200 bg-neutral-100"
       style={{ height: `${N * 120}svh` }}
     >
       <div className="sticky top-0 h-[100svh] overflow-hidden">
@@ -200,14 +204,14 @@ export function PillarsSequence() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -24 }}
               transition={{ duration: 0.6, ease: EASE }}
-              className="display whitespace-nowrap px-4 text-center text-[clamp(3rem,15vw,15rem)] leading-[0.8] tracking-[-0.04em] text-ink/[0.06]"
+              className="mono-head whitespace-nowrap px-4 text-center text-[clamp(3rem,15vw,15rem)] text-black/[0.05]"
             >
               {current.title}
             </motion.span>
           </AnimatePresence>
         </div>
 
-        {/* Morphing red blocks with one grayscale macro photo passing through */}
+        {/* Morphing black blocks with one grayscale macro photo passing through */}
         <motion.div
           style={{ y: stageY }}
           className="pointer-events-none absolute inset-0 grid place-items-center"
@@ -216,12 +220,12 @@ export function PillarsSequence() {
             <motion.div
               animate={cfg.b1}
               transition={SHAPE_T}
-              className="absolute inset-0 origin-top-left bg-accent"
+              className="absolute inset-0 origin-top-left bg-black"
             />
             <motion.div
               animate={cfg.b2}
               transition={SHAPE_T}
-              className="absolute inset-0 origin-top-left bg-accent"
+              className="absolute inset-0 origin-top-left bg-black"
             />
             <AnimatePresence>
               <motion.img
@@ -241,24 +245,68 @@ export function PillarsSequence() {
 
         {/* Foreground UI */}
         <div className="container-hero relative flex h-full w-full flex-col pb-12 pt-28 md:pt-32">
-          <nav className="flex flex-col gap-2.5">
-            {PILLARS.map((p, i) => (
-              <button
-                key={p.title}
-                onClick={() => goTo(i)}
-                className={`flex w-fit items-center gap-3 text-[15px] tracking-tight transition-colors duration-300 ${
-                  i === active ? 'font-medium text-ink' : 'text-ink/70 hover:text-ink'
-                }`}
-              >
-                <span
-                  className={`h-px transition-all duration-300 ${
-                    i === active ? 'w-7 bg-accent' : 'w-0 bg-transparent'
+          <div>
+            <nav className="flex flex-col gap-2.5" aria-label="Platform pillars">
+              {PILLARS.map((p, i) => (
+                <button
+                  key={p.title}
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-current={i === active ? 'true' : undefined}
+                  className={`group flex w-fit cursor-pointer items-center gap-3 text-[15px] tracking-tight transition-colors duration-300 ${
+                    i === active ? 'font-medium text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
                   }`}
+                >
+                  <span
+                    className={`h-px transition-all duration-300 ${
+                      i === active
+                        ? 'w-7 bg-black'
+                        : 'w-2.5 bg-neutral-400 group-hover:w-5 group-hover:bg-neutral-900'
+                    }`}
+                  />
+                  {p.title}
+                </button>
+              ))}
+            </nav>
+
+            {/* In-act progress: a thin track fills as you scroll the four
+                pillars, ticked per pillar with a position counter, so the held
+                viewport reads as an advanceable sequence, not a stuck page. A
+                first-entry hint says how to move it, then fades on the first
+                scroll. */}
+            <div className="mt-7 flex items-center gap-4">
+              <div className="relative h-px w-40 bg-neutral-300 sm:w-48">
+                <motion.div
+                  style={{ scaleX: scrollYProgress }}
+                  className="absolute inset-0 origin-left bg-black"
                 />
-                {p.title}
-              </button>
-            ))}
-          </nav>
+                {PILLARS.slice(1).map((_, i) => (
+                  <span
+                    key={i}
+                    style={{ left: `${((i + 1) / N) * 100}%` }}
+                    className="absolute top-1/2 h-1.5 w-px -translate-y-1/2 bg-neutral-400"
+                  />
+                ))}
+              </div>
+              <span className="nums text-[11px] text-neutral-500" aria-hidden>
+                {String(active + 1).padStart(2, '0')} / {String(N).padStart(2, '0')}
+              </span>
+              <motion.span
+                style={{ opacity: hintOpacity }}
+                className="hidden items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] text-neutral-500 sm:flex"
+              >
+                Scroll to advance
+                <motion.span
+                  aria-hidden
+                  animate={{ y: [0, 3, 0] }}
+                  transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+                  className="inline-block"
+                >
+                  ↓
+                </motion.span>
+              </motion.span>
+            </div>
+          </div>
 
           <div className="mt-auto flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
             <AnimatePresence mode="wait">
@@ -270,14 +318,19 @@ export function PillarsSequence() {
                 transition={{ duration: 0.45, ease: EASE }}
                 className="max-w-sm"
               >
-                <p className="text-[16px] font-medium leading-snug text-ink">
+                <p className="text-[16px] font-medium leading-snug text-neutral-900">
                   {current.blurb}
                 </p>
                 <Link
                   href={current.href}
-                  className="mt-4 inline-block border-b border-ink pb-0.5 text-[13px] font-medium text-ink transition-colors hover:border-accent-muted hover:text-accent-muted"
+                  className="group mt-4 inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.16em] text-neutral-900"
                 >
-                  Know more
+                  <span className="border-b border-neutral-900 pb-0.5 transition-colors group-hover:border-transparent">
+                    Know more
+                  </span>
+                  <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
+                    {'→'}
+                  </span>
                 </Link>
               </motion.div>
             </AnimatePresence>
@@ -293,10 +346,10 @@ export function PillarsSequence() {
               >
                 {current.stats.map((st) => (
                   <div key={st.label} className="flex flex-col items-end">
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
+                    <dt className="text-[10px] font-semibold uppercase tracking-[0.22em] text-neutral-400">
                       {st.label}
                     </dt>
-                    <dd className="mt-0.5 text-[16px] font-medium text-ink">
+                    <dd className="mt-0.5 text-[16px] font-medium text-neutral-900">
                       {st.value}
                     </dd>
                   </div>

@@ -1,14 +1,12 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import Link from 'next/link';
-import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
-
-// SSR-safe layout effect: run before paint on the client, no-op on the server.
-const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 type Stat = {
-  /** Numeric target to count up to, or null for a literal string. */
+  /** Numeric value to display, or null for a literal string fact. */
   value: number | null;
   /** Literal display string (e.g. "$0", "SHA-256", "100%"). */
   raw?: string;
@@ -16,70 +14,57 @@ type Stat = {
   label: string;
 };
 
-function Counter({ stat }: { stat: Stat }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: '-12%' });
-  const reduce = useReducedMotion();
-  // Render the real figure on the server and for no-JS visitors. With JS, the
-  // count-up resets to "0" before paint (below) and animates up on view.
-  const [display, setDisplay] = useState(
-    stat.value === null ? '' : stat.value.toLocaleString(),
-  );
-
-  useIsoLayoutEffect(() => {
-    if (stat.value === null || reduce) return;
-    setDisplay('0');
-  }, [reduce, stat.value]);
-
-  useEffect(() => {
-    if (stat.value === null || reduce || !inView) return;
-    const controls = animate(0, stat.value, {
-      duration: 1.6,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate: (v) => setDisplay(Math.round(v).toLocaleString()),
-    });
-    return () => controls.stop();
-  }, [inView, reduce, stat.value]);
-
-  if (stat.raw) return <span ref={ref}>{stat.raw}</span>;
-  return (
-    <span ref={ref}>
-      {stat.prefix}
-      {display}
-    </span>
-  );
-}
-
-/** One tall bordered cell: a quiet label on top, a big red serif numeral below.
- *  The cell fades in on view; the numeral counts up. */
+/** One tall hairline cell. A type tag ("Live" vs "Built in") sits over a quiet
+ *  description, with the figure below. Measured live counts read in full ink;
+ *  structural facts read in a quieter gray and stay static — so the tonal weight
+ *  itself tells a measured number from a marketing constant, the monochrome way.
+ *  Numbers are stated still and large (the reference never counts up). */
 function Cell({ stat, delay }: { stat: Stat; delay: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: '-10%' });
   const reduce = useReducedMotion();
+  const isLive = stat.value !== null;
+  const figure = stat.raw ?? `${stat.prefix ?? ''}${(stat.value ?? 0).toLocaleString()}`;
   return (
     <motion.div
       ref={ref}
-      initial={reduce ? false : { opacity: 0, y: 16 }}
+      initial={reduce ? false : { opacity: 0, y: 18 }}
       animate={inView ? { opacity: 1, y: 0 } : undefined}
-      transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
-      className="reveal-ssr flex min-h-[clamp(15rem,30vh,19rem)] flex-col justify-between border-t border-line py-8"
+      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
+      className="reveal-ssr flex min-h-[clamp(16rem,32vh,21rem)] flex-col justify-between border-t border-white/10 py-9"
     >
-      <span className="max-w-[15rem] text-[15px] leading-snug text-ink-muted">
-        {stat.label}
-      </span>
-      <span className="serif-num mt-10 text-[clamp(3.5rem,7vw,6.5rem)] text-accent">
-        <Counter stat={stat} />
+      <div>
+        {isLive ? (
+          <span className="mono-eyebrow inline-flex items-center gap-2 text-white">
+            <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden />
+            Live
+          </span>
+        ) : (
+          <span className="mono-eyebrow text-neutral-500">Built in</span>
+        )}
+        <span className="mt-4 block max-w-[16rem] text-[17px] leading-snug text-neutral-400">
+          {stat.label}
+        </span>
+      </div>
+      <span
+        className={cn(
+          'mono-num mt-10 text-[clamp(4rem,8.5vw,8rem)]',
+          isLive ? 'text-white' : 'text-neutral-600',
+        )}
+      >
+        {figure}
       </span>
     </motion.div>
   );
 }
 
 /**
- * The Tresmares "grid of numbers": a sticky intro on the left, and on the right
- * two columns of tall hairline-bordered cells, the second column dropped half a
- * cell so the numerals stagger as you scroll. Each cell sets a quiet label over
- * a large red serif numeral. Every figure is honest — live platform counts and
- * structural facts, never invented AUM.
+ * The "grid of numbers", monopo register: a sticky intro on the left, and on
+ * the right two columns of tall hairline cells, the second column dropped half
+ * a cell so the numerals stagger as you scroll. Measured live counts read in
+ * full ink; structural facts read in a quieter gray and stay static, each tagged
+ * so a measured number never masquerades as a marketing constant. Every figure
+ * is honest — live platform counts and structural facts, never invented AUM.
  */
 export function StatsGrid({
   chainTradeCount,
@@ -102,22 +87,27 @@ export function StatsGrid({
   ];
 
   return (
-    <section className="border-t border-line">
-      <div className="container-wide grid gap-x-16 gap-y-12 py-24 md:grid-cols-[minmax(0,21rem)_1fr] md:py-32">
-        <div className="md:sticky md:top-28 md:self-start md:py-8">
-          <p className="kicker-accent mb-6">By the numbers</p>
-          <p className="text-pretty text-[19px] leading-snug text-ink">
-            Built pre-license as a verification engine first. A trader connects a
-            brokerage account, every fill is hashed into a chain, and the chain is
-            anchored to Bitcoin. The figures here are live from the database, not
+    <section className="border-t border-white/10 bg-black">
+      <div className="container-wide grid gap-x-16 gap-y-12 py-28 md:grid-cols-[minmax(0,24rem)_1fr] md:py-40">
+        <div className="md:sticky md:top-28 md:self-start md:py-9">
+          <p className="mono-eyebrow mb-8 text-neutral-400">By the numbers</p>
+          <p className="mono-body text-pretty text-[21px] leading-relaxed text-neutral-300">
+            What it buys you is a track record nobody can quietly edit. A trader
+            connects a brokerage account; every fill is hashed into a chain and
+            anchored to Bitcoin, so the record re-derives from broker history and
+            any edit to the past shows. The cells marked{' '}
+            <span className="text-white">Live</span> are pulled straight from the
+            database; the rest are guarantees built into the platform, not
             marketing.
           </p>
           <Link
             href="/how-it-works"
-            className="group mt-7 inline-flex w-fit items-center border-b border-ink pb-1 text-sm font-medium text-ink transition-colors hover:border-accent-muted hover:text-accent-muted"
+            className="group mt-9 inline-flex w-fit items-center gap-2 text-[13px] font-medium uppercase tracking-[0.16em] text-white"
           >
-            How it works
-            <span className="ml-2 inline-block transition-transform duration-300 group-hover:translate-x-1">
+            <span className="border-b border-white pb-1 transition-colors group-hover:border-transparent">
+              How it works
+            </span>
+            <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
               {'→'}
             </span>
           </Link>
@@ -129,7 +119,7 @@ export function StatsGrid({
               <Cell key={s.label} stat={s} delay={i * 0.06} />
             ))}
           </div>
-          <div className="flex flex-col sm:mt-32">
+          <div className="flex flex-col sm:mt-36">
             {colB.map((s, i) => (
               <Cell key={s.label} stat={s} delay={0.1 + i * 0.06} />
             ))}

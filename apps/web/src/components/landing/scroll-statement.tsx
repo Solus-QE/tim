@@ -18,7 +18,7 @@ function Word({
   range: [number, number];
   progress: MotionValue<number>;
 }) {
-  const opacity = useTransform(progress, range, [0.16, 1]);
+  const opacity = useTransform(progress, range, [0.14, 1]);
   const y = useTransform(progress, range, [8, 0]);
   return (
     <motion.span style={{ opacity, y }} className="mr-[0.25em] inline-block">
@@ -51,14 +51,12 @@ export function ScrollStatement({
   const words = text.split(' ');
 
   return (
-    <section id={id} ref={ref} className="relative border-t border-line">
-      <div className="container-wide py-28 text-center md:py-44">
+    <section id={id} ref={ref} className="relative border-t border-white/10 bg-black">
+      <div className="container-wide py-36 text-center md:py-52">
         {eyebrow && (
-          <p className="mb-10 text-[12px] font-semibold uppercase tracking-[0.28em] text-accent-muted">
-            {eyebrow}
-          </p>
+          <p className="mono-eyebrow mb-12 text-neutral-400">{eyebrow}</p>
         )}
-        <p className="display mx-auto max-w-5xl text-balance text-[clamp(1.95rem,4.6vw,3.7rem)] leading-[0.98] tracking-[-0.04em] text-ink">
+        <p className="mono-display mx-auto max-w-5xl text-[clamp(2.4rem,6vw,5.25rem)] text-white">
           {reduce
             ? text
             : words.map((w, i) => {

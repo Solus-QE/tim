@@ -178,7 +178,6 @@
   /* ── Motion scale (theme-stable; shared by CSS and the GSAP layer) ─────── */
   :root {
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --dur-fast: 240ms;
     --dur-base: 480ms;
     --dur-slow: 900ms;
@@ -628,4 +627,191 @@
     opacity: 0.05;
   }
 
+  /* ── monopo saigon skin — marketing landing only ───────────────────────────
+   * A cinematic monochrome editorial layer: whisper-weight Switzer (300) at
+   * monumental scale, pure #000 / #fff frames, a gray staircase, pills as the
+   * only curve. Additive and namespaced (.mono-*) — used solely by the landing
+   * components, so it changes no shared token and leaves the rest of the site on
+   * the brand register. Achromatic by design: no red anywhere in this layer.
+   * Call sites set their own font-size; the class fixes weight, leading, and
+   * tracking — the signature whisper-weight monumentality. */
+  .mono-hero {
+    font-family: theme('fontFamily.display');
+    font-weight: 300;
+    line-height: 0.78;
+    letter-spacing: -0.025em;
+  }
+  .mono-display {
+    font-family: theme('fontFamily.display');
+    font-weight: 300;
+    line-height: 0.88;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .mono-head {
+    font-family: theme('fontFamily.display');
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.014em;
+    text-wrap: balance;
+  }
+  /* Large editorial numerals — Switzer light, no serif, tabular for alignment. */
+  .mono-num {
+    font-family: theme('fontFamily.display');
+    font-weight: 300;
+    font-variant-numeric: lining-nums tabular-nums;
+    line-height: 0.82;
+    letter-spacing: -0.035em;
+  }
+  /* Whisper label — small, tracked, neutral; replaces the brand red eyebrow. */
+  .mono-eyebrow {
+    font-family: theme('fontFamily.sans');
+    font-weight: 500;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  /* Editorial body — generous, never below 16px (the reference values air). */
+  .mono-body {
+    font-family: theme('fontFamily.sans');
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: -0.006em;
+  }
+
+  /* Mercury liquid field — the monopo "organic 3D render" rebuilt in pure CSS +
+   * SVG. Six heavily-blurred gradient lobes in the muted mercury palette (deep
+   * olive-green, amber/gold, warm copper, oxblood, plus a molten gold highlight)
+   * drift over black and glow via screen blend; a static SVG turbulence +
+   * displacement field (.mercury-warp -> url(#mercuryWarp)) marbles their smooth
+   * edges into flowing liquid as they pass through it, and a slow conic sheen
+   * sweeps a metallic caustic across them. This is the ONE place colour lives on
+   * the landing — the reference reserves colour for hero imagery and renders; UI
+   * chrome stays achromatic. Freezes under reduced motion. */
+  /* The displacement filter itself is applied inline per instance (the filter id
+   * carries a seed so repeated frames differ); this class only owns the isolation
+   * the screen-blended lobes need so they composite among themselves before the
+   * warp, then over black. */
+  .mercury-warp {
+    isolation: isolate;
+  }
+  .mercury-blob {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    filter: blur(40px);
+    mix-blend-mode: screen;
+    will-change: transform;
+  }
+  .mercury-a {
+    background: radial-gradient(closest-side at 42% 40%, rgba(150, 196, 120, 1), rgba(150, 196, 120, 0) 70%);
+    animation: mercury-a 26s ease-in-out infinite alternate;
+  }
+  .mercury-b {
+    background: radial-gradient(closest-side at 62% 56%, rgba(232, 168, 72, 1), rgba(232, 168, 72, 0) 68%);
+    animation: mercury-b 32s ease-in-out infinite alternate;
+  }
+  .mercury-c {
+    background: radial-gradient(closest-side at 54% 66%, rgba(176, 62, 44, 0.98), rgba(176, 62, 44, 0) 64%);
+    animation: mercury-c 38s ease-in-out infinite alternate;
+  }
+  .mercury-d {
+    background: radial-gradient(closest-side at 70% 38%, rgba(208, 126, 72, 0.86), rgba(208, 126, 72, 0) 60%);
+    animation: mercury-a 30s ease-in-out infinite alternate-reverse;
+  }
+  /* Deep forest core — anchors the green mass and adds tonal range. */
+  .mercury-e {
+    background: radial-gradient(closest-side at 38% 58%, rgba(46, 104, 66, 1), rgba(46, 104, 66, 0) 62%);
+    animation: mercury-c 34s ease-in-out infinite alternate-reverse;
+  }
+  /* Molten highlight — a small, bright gold core, the "specular" of the metal. */
+  .mercury-f {
+    background: radial-gradient(closest-side at 56% 46%, rgba(255, 224, 158, 0.95), rgba(255, 224, 158, 0) 46%);
+    animation: mercury-b 22s ease-in-out infinite alternate-reverse;
+  }
+  /* Rotating metallic caustic sweep. */
+  .mercury-sheen {
+    position: absolute;
+    inset: -25%;
+    background: conic-gradient(
+      from 0deg at 50% 50%,
+      transparent 0deg,
+      rgba(255, 226, 168, 0.10) 40deg,
+      transparent 110deg,
+      rgba(150, 200, 150, 0.08) 180deg,
+      transparent 240deg,
+      rgba(212, 120, 78, 0.10) 310deg,
+      transparent 360deg
+    );
+    mix-blend-mode: screen;
+    filter: blur(34px);
+    will-change: transform;
+    animation: mercury-spin 52s linear infinite;
+  }
+  @keyframes mercury-a {
+    from { transform: translate(-4%, -3%) scale(1) rotate(0deg); }
+    to { transform: translate(6%, 5%) scale(1.18) rotate(40deg); }
+  }
+  @keyframes mercury-b {
+    from { transform: translate(5%, 2%) scale(1.1) rotate(0deg); }
+    to { transform: translate(-6%, -4%) scale(0.92) rotate(-30deg); }
+  }
+  @keyframes mercury-c {
+    from { transform: translate(2%, 5%) scale(0.95) rotate(0deg); }
+    to { transform: translate(-4%, -6%) scale(1.2) rotate(25deg); }
+  }
+  @keyframes mercury-spin {
+    to { transform: rotate(360deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mercury-blob,
+    .mercury-sheen { animation: none !important; }
+  }
+
+  /* ── Page-load intro (monopo bloom) ────────────────────────────────────────
+   * From BLACK, a warm point of light blooms outward as the curtain fades to
+   * reveal the dark liquid hero — monopo.vn ignites from a point into its liquid
+   * field, not a white spinner. Pure CSS so it runs on every document load with
+   * no JS; the forwards fill leaves it hidden + click-through after. Reduced
+   * motion collapses every step via the global duration override. */
+  .preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    background: #000000;
+    /* The black fades to reveal the dark hero beneath; the hero statement is
+     * timed to rise in as this clears. */
+    animation: preloader-out 1.2s ease 1.7s forwards;
+  }
+  /* The seed of light, in the warm mercury tones, that blooms from a point. */
+  .preloader__seed {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(255, 246, 232, 0.95) 0%,
+      rgba(232, 196, 128, 0.5) 36%,
+      rgba(120, 150, 110, 0.16) 60%,
+      transparent 72%
+    );
+    filter: blur(2px);
+    will-change: transform, opacity;
+    animation: preloader-bloom 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+  }
+  @keyframes preloader-bloom {
+    0% { transform: scale(0.4); opacity: 0; }
+    14% { opacity: 1; }
+    100% { transform: scale(72); opacity: 0; }
+  }
+  @keyframes preloader-out {
+    to {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
 }

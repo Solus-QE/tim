@@ -172,21 +172,17 @@ export function ShotCarousel() {
             aria-label={`${i + 1} of ${SHOTS.length}`}
             className="w-[85%] shrink-0 snap-start sm:w-[70%] lg:w-[55%]"
           >
-            <div className="overflow-hidden rounded-xl border border-line bg-canvas-card shadow-soft">
-              <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-                <span className="flex gap-1.5" aria-hidden>
-                  <span className="h-2 w-2 rounded-full bg-ink/20" />
-                  <span className="h-2 w-2 rounded-full bg-ink/20" />
-                  <span className="h-2 w-2 rounded-full bg-ink/20" />
-                </span>
-                <span className="ml-2 font-mono text-[11px] text-ink-subtle">{s.url}</span>
+            <div className="overflow-hidden rounded-none border border-white/10 bg-neutral-950">
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                <span className="font-mono text-[11px] tracking-tight text-neutral-500">{s.url}</span>
+                <span className="mono-eyebrow text-[9px] text-neutral-600">Live capture</span>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={s.src} alt={s.alt} className="block w-full" loading="lazy" />
             </div>
             <figcaption className="mt-4 px-1">
-              <p className="text-sm font-semibold text-ink">{s.title}</p>
-              <p className="mt-1 max-w-md text-sm leading-relaxed text-ink-muted">{s.body}</p>
+              <p className="text-sm font-semibold text-white">{s.title}</p>
+              <p className="mt-1 max-w-md text-sm leading-relaxed text-neutral-400">{s.body}</p>
             </figcaption>
           </figure>
         ))}
@@ -225,13 +221,13 @@ export function ShotCarousel() {
               aria-current={i === index ? 'true' : undefined}
               className={cn(
                 'relative h-1.5 overflow-hidden rounded-full transition-all duration-300',
-                i === index ? 'w-7 bg-ink/15' : 'w-1.5 bg-ink/15 hover:bg-ink/30',
+                i === index ? 'w-7 bg-white/20' : 'w-1.5 bg-white/20 hover:bg-white/40',
               )}
             >
               {i === index && (
                 <span
                   aria-hidden
-                  className="absolute inset-y-0 left-0 rounded-full bg-accent"
+                  className="absolute inset-y-0 left-0 rounded-full bg-white"
                   style={
                     rotating
                       ? { animation: `carousel-progress ${INTERVAL_MS}ms linear forwards` }
@@ -243,7 +239,7 @@ export function ShotCarousel() {
           ))}
         </div>
 
-        <span className="ml-2 text-[12px] text-ink-subtle">
+        <span className="ml-2 text-[12px] text-neutral-400">
           Real captures of the running app. Seeded demo data carries the DEMO banner.
         </span>
       </div>
@@ -265,7 +261,7 @@ function CarouselButton({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line-strong text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-neutral-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
     >
       {children}
     </button>

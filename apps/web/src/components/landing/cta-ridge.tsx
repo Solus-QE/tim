@@ -2,35 +2,35 @@
 
 import { useRef } from 'react';
 import { motion, useReducedMotion, useInView } from 'framer-motion';
+import { MercuryField } from './mercury-field';
 
 /**
- * Closing act in the reference's register: a grayscale ridge bleeds full-width
- * behind a large headline, with the page's canvas washing in from the left so
- * the ink headline and the conversion card stay legible. The waitlist form is
- * passed in as children so this stays presentational.
+ * Closing act in the monopo register: the liquid mercury field returns as a
+ * full-bleed organic frame, with a large whisper-weight white headline on the
+ * left and a single floating white conversion card on the right. The waitlist
+ * form is passed in as children so this stays presentational. The contrast
+ * between the colour-on-black frame and the white card is the composition.
  */
-export function CtaRidge({ children }: { children: React.ReactNode }) {
+export function CtaRidge({
+  children,
+  id,
+}: {
+  children: React.ReactNode;
+  id?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const inView = useInView(ref, { once: true, margin: '-18%' });
 
   return (
-    <section className="relative overflow-hidden border-t border-line">
-      {/* eslint-disable-next-line @next/next/no-img-element -- full-bleed CSS-filtered background, not a content image */}
-      <img
-        src="/landing/cta-ridge.png"
-        alt="A long ridge line under an overcast sky"
-        loading="lazy"
-        decoding="async"
-        className="absolute inset-0 h-full w-full object-cover [filter:grayscale(1)_contrast(1.02)]"
-      />
-      <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/85 to-canvas/30" />
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-canvas to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-canvas to-transparent" />
+    <section id={id} className="relative overflow-hidden bg-black text-white scroll-mt-24">
+      <MercuryField intensity={0.85} seed={4} />
+      {/* Darken the left so the headline reads over the flow. */}
+      <div className="absolute inset-0 bg-gradient-to-r from-black via-black/60 to-black/15" />
 
       <div
         ref={ref}
-        className="container-wide relative grid items-center gap-x-16 gap-y-12 py-28 md:grid-cols-12 md:py-40"
+        className="container-wide relative grid items-center gap-x-16 gap-y-12 py-28 md:grid-cols-12 md:py-44"
       >
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 30 }}
@@ -38,16 +38,17 @@ export function CtaRidge({ children }: { children: React.ReactNode }) {
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
           className="reveal-ssr md:col-span-7"
         >
-          <p className="kicker-accent">Next</p>
-          <h2 className="display mt-5 max-w-2xl text-balance text-[clamp(2.6rem,7vw,5rem)] leading-[0.95] tracking-[-0.035em] text-ink">
-            A track record
+          <p className="mono-eyebrow text-white/55">Next</p>
+          <h2 className="mono-display mt-6 max-w-2xl text-[clamp(2.75rem,7.5vw,5.5rem)] text-white">
+            See the proof.
             <br />
-            you can re-run.
+            Then allocate.
           </h2>
-          <p className="lede mt-7 max-w-md text-pretty text-base text-ink-muted">
-            Pre-revenue and pre-license. The verification engine and the first
-            verified profiles work today. Real traders, an RIA partnership, and
-            live trading are next. Join the waitlist to follow along.
+          <p className="mono-body mt-8 max-w-md text-pretty text-[17px] text-white/65">
+            Join the waitlist and you will be among the first when verified
+            traders go live. We are pre-revenue and pre-license today: the
+            verification engine and the first verified profiles already work;
+            real traders, an RIA partnership, and live trading come next.
           </p>
         </motion.div>
 
@@ -57,7 +58,7 @@ export function CtaRidge({ children }: { children: React.ReactNode }) {
           transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
           className="reveal-ssr md:col-span-5"
         >
-          <div className="rounded-md border border-line bg-canvas-card/90 p-6 shadow-soft backdrop-blur-sm md:p-7">
+          <div className="rounded-none border border-white/10 bg-white p-6 md:p-7">
             {children}
           </div>
         </motion.div>

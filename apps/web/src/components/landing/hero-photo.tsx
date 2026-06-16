@@ -1,19 +1,31 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
+import { MercuryField } from './mercury-field';
 
 const WORDS = ['Proof', 'over', 'promises'];
 const EASE = [0.16, 1, 0.3, 1] as const;
+// The hero statement rises in as the preloader curtain clears (see the
+// `.preloader` fade in globals.css, ~1.6s), so the type "fades in on the black"
+// the way monopo's "hello saigon" does, rather than being shown under the curtain.
+const INTRO = 1.55;
 
 /**
- * Full-bleed photographic hero in the Tresmares register. The grayscale summit
- * sits in a right-weighted panel so the huge ink word-stack reads on clean
- * white at the left (never fighting the dark peak). The words rise into place on
- * load; on scroll the photo drifts and scales while the headline lifts and
- * fades. A quiet tagline sits lower-right, a scroll cue lower-left, and a single
- * red mark rides the far-left edge. Reduced motion holds everything still.
+ * Cinematic hero (monopo register). The composition IS the type: one monumental
+ * whisper-weight statement fills the black frame over a flowing liquid mercury
+ * render — nothing competes with it. The one-line descriptor and the quiet
+ * conversion + learn links sit as a film-title caption pinned to the bottom edge,
+ * not stacked under the headline. A rotating "SCROLL DOWN" badge anchors the
+ * lower-left. On scroll the orb drifts and scales while the headline lifts and
+ * fades. Reduced motion holds everything still.
  */
 export function HeroPhoto() {
   const ref = useRef<HTMLDivElement>(null);
@@ -23,101 +35,120 @@ export function HeroPhoto() {
     offset: ['start start', 'end start'],
   });
 
-  const imgY = useTransform(scrollYProgress, [0, 1], ['0%', '14%']);
-  const imgScale = useTransform(scrollYProgress, [0, 1], [1.04, 1.14]);
-  const headingY = useTransform(scrollYProgress, [0, 1], ['0%', '-24%']);
+  const fieldY = useTransform(scrollYProgress, [0, 1], ['0%', '14%']);
+  const fieldScale = useTransform(scrollYProgress, [0, 1], [1, 1.14]);
+  const headingY = useTransform(scrollYProgress, [0, 1], ['0%', '-30%']);
   const fade = useTransform(scrollYProgress, [0, 0.72], [1, 0]);
+
+  // Pointer parallax: the headline drifts a few pixels with the cursor while the
+  // shader field shifts the opposite way, separating them into two planes for a
+  // shallow 3D depth. Spring-smoothed; never runs under reduced motion.
+  const pointerX = useSpring(0, { stiffness: 45, damping: 18, mass: 0.6 });
+  const pointerY = useSpring(0, { stiffness: 45, damping: 18, mass: 0.6 });
+  useEffect(() => {
+    if (reduce) return;
+    const onMove = (e: PointerEvent) => {
+      pointerX.set((e.clientX / window.innerWidth - 0.5) * 12);
+      pointerY.set((e.clientY / window.innerHeight - 0.5) * 9);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [reduce, pointerX, pointerY]);
 
   return (
     <section
       ref={ref}
-      className="relative h-[100svh] min-h-[640px] w-full overflow-hidden bg-canvas"
+      className="relative h-[100svh] min-h-[640px] w-full overflow-hidden bg-black text-white"
     >
-      {/* Grayscale summit, weighted to the right so the left stays clean white */}
+      {/* Liquid mercury orb */}
       <motion.div
-        style={reduce ? undefined : { y: imgY, scale: imgScale }}
-        className="absolute inset-y-0 right-0 w-[72%] origin-top sm:w-[64%] md:w-[58%]"
+        style={reduce ? undefined : { y: fieldY, scale: fieldScale }}
+        className="absolute inset-0 origin-center"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- full-bleed CSS-filtered parallax background, not a content image */}
-        <img
-          src="/landing/hero-mountain.png"
-          alt="A summit rising above a sea of cloud"
-          fetchPriority="high"
-          decoding="async"
-          className="h-full w-full object-cover object-center [filter:grayscale(1)_contrast(1.05)]"
-        />
-        {/* wash the left edge into the white canvas so the headline stays crisp */}
-        <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/45 to-transparent" />
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-canvas/80 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-b from-transparent to-canvas" />
+        <MercuryField />
       </motion.div>
 
-      {/* Single red mark on the far-left edge — the reference's quiet accent */}
-      <span
-        aria-hidden
-        className="absolute left-0 top-1/2 z-10 h-12 w-[3px] -translate-y-1/2 bg-accent"
-      />
+      {/* Soft dark pool behind the type, for legibility over the bright lobes */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_62%_46%_at_50%_44%,rgba(0,0,0,0.42),transparent_72%)]" />
 
-      {/* Headline */}
+      {/* The composition: a single monumental statement, centered, type-only */}
       <motion.div
         style={reduce ? undefined : { y: headingY, opacity: fade }}
-        className="container-hero relative flex h-full flex-col justify-center pt-[72px]"
+        className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
       >
-        <h1 className="display max-w-[15ch] text-[clamp(3.5rem,12.5vw,11.5rem)] leading-[0.72] tracking-[-0.045em] text-ink">
+        <motion.h1
+          style={reduce ? undefined : { x: pointerX, y: pointerY }}
+          className="mono-hero flex flex-wrap items-baseline justify-center gap-x-[0.32em] text-[clamp(1.65rem,4vw,3.1rem)] font-normal tracking-[0.01em] text-white/85"
+        >
           {WORDS.map((w, i) => (
-            <span key={w} className="block overflow-hidden pb-[0.06em]">
+            <span key={w} className="overflow-hidden pb-[0.14em]">
               <motion.span
-                initial={reduce ? false : { y: '115%' }}
+                initial={reduce ? false : { y: '120%' }}
                 animate={{ y: 0 }}
-                transition={{ duration: 1.05, delay: 0.12 + i * 0.1, ease: EASE }}
-                className="reveal-ssr-mask block"
+                transition={{ duration: 0.9, delay: INTRO + i * 0.08, ease: EASE }}
+                className="reveal-ssr-mask inline-block"
               >
                 {w}
               </motion.span>
             </span>
           ))}
-        </h1>
+        </motion.h1>
       </motion.div>
 
-      {/* Tagline, lower-right */}
+      {/* Film-title caption: descriptor + quiet links, pinned bottom edge */}
       <motion.div
-        initial={reduce ? false : { opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, delay: 0.66, ease: EASE }}
-        className="reveal-ssr container-hero pointer-events-none absolute inset-x-0 bottom-24 md:bottom-28"
+        style={reduce ? undefined : { opacity: fade }}
+        className="reveal-ssr container-hero absolute inset-x-0 bottom-9 z-10"
       >
-        <div className="pointer-events-auto ml-auto max-w-[20rem] md:max-w-[22rem]">
-          <p className="text-pretty text-[17px] leading-snug text-ink md:text-[19px]">
-            A marketplace pairing algorithmic traders with the accredited
-            investors who back them, on track records anyone can verify.
-          </p>
-          <Link
-            href="/how-it-works"
-            className="group mt-4 inline-flex items-center gap-2 border-b border-ink pb-1 text-sm font-medium text-ink transition-colors hover:border-accent-muted hover:text-accent-muted"
-          >
-            How verification works
-            <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
-              {'→'}
-            </span>
-          </Link>
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-end">
+          <div className="flex max-w-md flex-col items-start gap-4 md:items-end md:text-right">
+            <p className="mono-body text-[15px] text-white/60">
+              A marketplace pairing algorithmic traders with the accredited
+              investors who back them, on track records anyone can verify.
+            </p>
+            <div className="flex items-center gap-6">
+              <Link
+                href="#waitlist"
+                className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-[12px] font-medium uppercase tracking-[0.18em] text-black transition-colors hover:bg-white/85"
+              >
+                Join the waitlist
+              </Link>
+              <Link
+                href="/how-it-works"
+                className="group inline-flex items-center gap-2 border-b border-white/30 pb-1 text-[12px] font-medium uppercase tracking-[0.18em] text-white/80 transition-colors hover:border-white hover:text-white"
+              >
+                How it works
+                <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
+                  {'→'}
+                </span>
+              </Link>
+            </div>
+          </div>
         </div>
       </motion.div>
 
-      {/* Scroll cue, lower-left */}
+      {/* Rotating circular scroll badge, lower-left */}
       <motion.div
         style={reduce ? undefined : { opacity: fade }}
-        className="container-hero pointer-events-none absolute inset-x-0 bottom-8 flex items-center gap-3 text-[11px] uppercase tracking-[0.28em] text-ink-muted"
+        className="pointer-events-none absolute bottom-9 left-8 h-24 w-24 md:left-12"
       >
-        <span className="relative inline-block h-9 w-px overflow-hidden bg-ink/20">
-          {!reduce && (
-            <motion.span
-              animate={{ y: ['-100%', '100%'] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute inset-0 block bg-ink"
-            />
-          )}
+        <svg
+          viewBox="0 0 100 100"
+          className="h-full w-full animate-[spin_16s_linear_infinite] text-white/70 motion-reduce:animate-none"
+          aria-hidden
+        >
+          <defs>
+            <path id="scrollArc" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0" />
+          </defs>
+          <text fill="currentColor" style={{ fontSize: '9px', letterSpacing: '0.22em' }}>
+            <textPath href="#scrollArc">SCROLL DOWN · SCROLL DOWN · </textPath>
+          </text>
+        </svg>
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/70" aria-hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          </svg>
         </span>
-        Scroll
       </motion.div>
     </section>
   );

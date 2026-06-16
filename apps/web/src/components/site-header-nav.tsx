@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { SignOutButton } from './sign-out-button';
@@ -39,9 +40,12 @@ const COMPANY: MenuItem[] = [
 ];
 
 /**
- * Client half of the site header: transparent over the top of the page,
- * gaining the blurred canvas background and hairline once scrolled. The
- * server shell (site-header.tsx) supplies session state.
+ * Client half of the site header (monopo register). A ghost nav over the
+ * landing's dark hero — transparent with white type at the very top of '/',
+ * flipping to a solid white bar with ink type once scrolled past the hero (and
+ * on every other page, where it is solid throughout). Achromatic: no red; the
+ * full-height CTA block inverts ink/white with the surface. The server shell
+ * (site-header.tsx) supplies session state.
  */
 export function HeaderNav({
   isSignedIn,
@@ -53,10 +57,16 @@ export function HeaderNav({
   isTrader: boolean;
 }) {
   const [scrolled, setScrolled] = React.useState(false);
+  const [pastHero, setPastHero] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const pathname = usePathname();
 
   React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8);
+      // Hold the ghost nav over most of the hero, then flip to solid.
+      setPastHero(window.scrollY > window.innerHeight * 0.7);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -70,32 +80,49 @@ export function HeaderNav({
     return () => document.removeEventListener('keydown', onKey);
   }, [mobileOpen]);
 
+  // White type over the dark hero, only at the top of the landing.
+  const onDark = pathname === '/' && !pastHero && !mobileOpen;
+
   const ctaHref = isSignedIn ? '/dashboard' : '/marketplace';
   const ctaLabel = isSignedIn ? 'Dashboard' : 'Browse traders';
 
   return (
     <header
       className={cn(
-        'nav-fade-in sticky top-0 z-50 bg-canvas transition-shadow duration-300',
-        scrolled && 'shadow-[0_1px_0_0_var(--line)]',
+        'nav-fade-in sticky top-0 z-50 transition-[background-color,box-shadow,color] duration-300',
+        onDark ? 'bg-transparent text-white' : 'bg-canvas text-ink',
+        scrolled && !onDark && 'shadow-[0_1px_0_0_var(--line)]',
       )}
     >
       {/* Slim strip: the persistent pre-license status plus one announcement. */}
-      <div className="border-b border-line/50">
-        <div className="container-hero flex h-9 items-center justify-between gap-3 text-[12px] text-ink-muted">
+      <div className={cn('border-b', onDark ? 'border-white/15' : 'border-line/50')}>
+        <div
+          className={cn(
+            'container-hero flex h-9 items-center justify-between gap-3 text-[12px]',
+            onDark ? 'text-white/75' : 'text-ink-muted',
+          )}
+        >
           <span className="flex shrink-0 items-center gap-1.5 font-medium uppercase tracking-[0.1em]">
-            <span className="dot rounded-full bg-accent" />
+            <span className="h-[7px] w-[7px] rounded-full bg-current" aria-hidden />
             Pre-license
-            <span className="hidden normal-case tracking-normal text-ink-subtle sm:inline">
+            <span
+              className={cn(
+                'hidden normal-case tracking-normal sm:inline',
+                onDark ? 'text-white/55' : 'text-ink-subtle',
+              )}
+            >
               · no capital deployed
             </span>
           </span>
           <Link
             href="/how-it-works"
-            className="flex min-w-0 items-center gap-2 transition-colors hover:text-ink"
+            className={cn(
+              'flex min-w-0 items-center gap-2 transition-colors',
+              onDark ? 'hover:text-white' : 'hover:text-ink',
+            )}
           >
             <span className="truncate">
-              Paper-trading mirror is live. See how verification works
+              Paper-trading mirror is live. See how mirroring works
             </span>
             <span aria-hidden>→</span>
           </Link>
@@ -103,27 +130,35 @@ export function HeaderNav({
       </div>
 
       {/* Nav row: a bordered area that flexes, plus the signature full-height
-          dark CTA block flush to the right edge (red on hover). */}
+          CTA block flush to the right edge (inverts ink/white with the surface). */}
       <div className="flex h-16 items-stretch">
-        <div className="flex flex-1 items-center justify-between gap-4 border-b border-line/50 pl-6 pr-5 md:pl-8">
+        <div
+          className={cn(
+            'flex flex-1 items-center justify-between gap-4 border-b pl-6 pr-5 md:pl-8',
+            onDark ? 'border-white/15' : 'border-line/50',
+          )}
+        >
           <div className="flex items-center gap-10">
-            <Logo />
+            <Logo onDark={onDark} />
             <nav className="hidden items-center gap-7 lg:flex">
-              <NavDropdown label="Platform" items={PLATFORM} />
-              <NavDropdown label="Company" items={COMPANY} />
-              {isSignedIn && <NavLink href="/dashboard">Dashboard</NavLink>}
-              {isTrader && <NavLink href="/dashboard/paper">Paper</NavLink>}
-              {isAdmin && <NavLink href="/admin/traders">Admin</NavLink>}
+              <NavDropdown label="Platform" items={PLATFORM} onDark={onDark} />
+              <NavDropdown label="Company" items={COMPANY} onDark={onDark} />
+              {isSignedIn && <NavLink href="/dashboard" onDark={onDark}>Dashboard</NavLink>}
+              {isTrader && <NavLink href="/dashboard/paper" onDark={onDark}>Paper</NavLink>}
+              {isAdmin && <NavLink href="/admin/traders" onDark={onDark}>Admin</NavLink>}
             </nav>
           </div>
 
           <div className="flex items-center gap-3">
-            <ThemeToggle className="border-line" />
+            <ThemeToggle className={onDark ? 'border-white/30 text-white' : 'border-line'} />
             {isSignedIn ? (
               <>
                 <Link
                   href="/dashboard/security"
-                  className="hidden text-sm font-medium text-ink-muted transition-colors hover:text-ink sm:inline-block"
+                  className={cn(
+                    'hidden text-sm font-medium transition-colors sm:inline-block',
+                    onDark ? 'text-white/75 hover:text-white' : 'text-ink-muted hover:text-ink',
+                  )}
                 >
                   Account
                 </Link>
@@ -132,18 +167,34 @@ export function HeaderNav({
             ) : (
               <Link
                 href="/sign-in"
-                className="hidden text-sm font-medium text-ink-muted transition-colors hover:text-ink sm:inline-block"
+                className={cn(
+                  'hidden text-sm font-medium transition-colors sm:inline-block',
+                  onDark ? 'text-white/75 hover:text-white' : 'text-ink-muted hover:text-ink',
+                )}
               >
                 Log in
               </Link>
             )}
+            {/* Compact primary action for phones: the full-height CTA block is
+                md:flex, so below md the header would otherwise carry no visible
+                action. Mobile parity with desktop, not a new conversion moment. */}
+            <Link
+              href={ctaHref}
+              aria-label={ctaLabel}
+              className={cn(
+                'inline-flex h-9 items-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium tracking-tight transition-colors md:hidden',
+                onDark ? 'bg-white text-black' : 'bg-ink text-canvas hover:bg-neutral-800',
+              )}
+            >
+              {isSignedIn ? 'Dashboard' : 'Browse'}
+            </Link>
             {/* Mobile / tablet menu trigger (nav collapses below lg). */}
             <button
               type="button"
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((v) => !v)}
-              className="-mr-1.5 flex h-11 w-11 items-center justify-center text-ink lg:hidden"
+              className="-mr-1.5 flex h-11 w-11 items-center justify-center lg:hidden"
             >
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
                 {mobileOpen ? (
@@ -162,7 +213,10 @@ export function HeaderNav({
 
         <Link
           href={ctaHref}
-          className="hidden items-center whitespace-nowrap bg-ink px-8 text-sm font-medium tracking-tight text-canvas transition-colors duration-300 hover:bg-accent hover:text-brand-fg md:flex"
+          className={cn(
+            'hidden items-center whitespace-nowrap px-8 text-sm font-medium tracking-tight transition-colors duration-300 md:flex',
+            onDark ? 'bg-white text-black hover:bg-white/85' : 'bg-ink text-canvas hover:bg-neutral-800',
+          )}
         >
           {ctaLabel}
         </Link>
@@ -173,7 +227,7 @@ export function HeaderNav({
       <div
         inert={!mobileOpen ? true : undefined}
         className={cn(
-          'overflow-hidden border-t border-line bg-canvas transition-[max-height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden',
+          'overflow-hidden border-t border-line bg-canvas text-ink transition-[max-height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden',
           mobileOpen ? 'max-h-[80vh] opacity-100' : 'max-h-0 opacity-0',
         )}
       >
@@ -208,7 +262,7 @@ export function HeaderNav({
             <Link
               href={ctaHref}
               onClick={() => setMobileOpen(false)}
-              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-accent text-sm font-semibold text-brand-fg"
+              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-ink text-sm font-semibold text-canvas"
             >
               {ctaLabel}
             </Link>
@@ -264,10 +318,11 @@ function MobileLink({
   );
 }
 
-/** Logomark + tracked wordmark, in the reference's two-line lockup. */
-function Logo() {
+/** Logomark + tracked wordmark, in the reference's two-line lockup. Inherits the
+ *  header's current text color so it reads white over the dark hero. */
+function Logo({ onDark }: { onDark: boolean }) {
   return (
-    <Link href="/" aria-label="Sisul — home" className="flex shrink-0 items-center gap-2.5 text-ink">
+    <Link href="/" aria-label="Sisul — home" className="flex shrink-0 items-center gap-2.5">
       <svg width="30" height="23" viewBox="0 0 34 26" fill="none" aria-hidden>
         <path
           d="M2 24L11 6l6 9 5-7 8 16"
@@ -279,7 +334,12 @@ function Logo() {
       </svg>
       <span className="flex flex-col leading-none">
         <span className="text-[15px] font-semibold tracking-[0.22em]">SISUL</span>
-        <span className="mt-[3px] text-[8px] tracking-[0.38em] text-ink/70">
+        <span
+          className={cn(
+            'mt-[3px] text-[8px] tracking-[0.38em]',
+            onDark ? 'text-white/65' : 'text-ink/70',
+          )}
+        >
           VERIFIED TRADING
         </span>
       </span>
@@ -287,11 +347,22 @@ function Logo() {
   );
 }
 
-function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+function NavLink({
+  href,
+  children,
+  onDark,
+}: {
+  href: string;
+  children: React.ReactNode;
+  onDark: boolean;
+}) {
   return (
     <Link
       href={href}
-      className="py-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+      className={cn(
+        'py-2 text-sm font-medium transition-colors',
+        onDark ? 'text-white/75 hover:text-white' : 'text-ink-muted hover:text-ink',
+      )}
     >
       <span className="nav-underline">{children}</span>
     </Link>
@@ -302,7 +373,15 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
  * panel can never desync from aria-expanded. Opens on click (touch included),
  * on hover only for fine pointers, closes on Escape (refocusing the button),
  * on outside click, and when focus leaves the wrapper. */
-function NavDropdown({ label, items }: { label: string; items: MenuItem[] }) {
+function NavDropdown({
+  label,
+  items,
+  onDark,
+}: {
+  label: string;
+  items: MenuItem[];
+  onDark: boolean;
+}) {
   const [open, setOpen] = React.useState(false);
   const wrapperRef = React.useRef<HTMLDivElement>(null);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -349,8 +428,14 @@ function NavDropdown({ label, items }: { label: string; items: MenuItem[] }) {
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'flex items-center gap-1 py-2 text-sm font-medium transition-colors hover:text-ink',
-          open ? 'text-ink' : 'text-ink-muted',
+          'flex items-center gap-1 py-2 text-sm font-medium transition-colors',
+          onDark
+            ? open
+              ? 'text-white'
+              : 'text-white/75 hover:text-white'
+            : open
+              ? 'text-ink'
+              : 'text-ink-muted hover:text-ink',
         )}
       >
         <span className="nav-underline">{label}</span>
