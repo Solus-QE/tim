@@ -25,7 +25,9 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const lenis = new Lenis({ lerp: 0.12, anchors: true });
+    // A lower lerp gives the heavier, weighted glide of monopo's Locomotive
+    // scroll (content trails the wheel a beat), which the parallax layers ride.
+    const lenis = new Lenis({ lerp: 0.08, anchors: true });
     lenis.on('scroll', () => ScrollTrigger.update());
     // Expose the instance so components (e.g. the pillars section's jump nav)
     // can scroll through Lenis instead of fighting it with native scrollTo.

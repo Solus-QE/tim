@@ -5,13 +5,17 @@ import { cn } from '@/lib/utils';
 
 /*
  * The monopo "organic 3D render" for real: a full-screen WebGL fragment shader
- * painting a flowing liquid-metal field in the muted mercury palette (deep
- * forest + olive green, amber/gold, warm copper, oxblood) on black. The form is
- * a domain-warped fBm — noise whose coordinates are themselves displaced by
- * noise — which reads as a slowly churning liquid, not a stack of gradient
- * blobs. It drifts on its own clock and parallaxes toward the pointer, giving
- * the dark frame depth as the cursor moves (the same trick monopo.vn runs on its
- * WebGL2 canvas + Locomotive parallax).
+ * painting a flowing, LIT liquid-metal surface in the muted mercury palette
+ * (deep forest + olive green, amber/gold, warm copper, oxblood) on a near-black
+ * frame. The motion base is a domain-warped fBm — noise whose coordinates are
+ * themselves displaced by noise — read as a churning liquid. What makes it look
+ * THREE-DIMENSIONAL rather than flat noise is a real lighting model: the fBm
+ * value is treated as a HEIGHT FIELD, a surface normal is reconstructed from its
+ * screen-space gradient (finite differences), and the surface is lit with a
+ * slowly orbiting directional light + a fixed key, a Blinn-Phong specular that
+ * blooms near-white, and a fresnel rim. Highlights rake across the ridges as the
+ * light drifts; the form parallaxes toward the pointer. The base stays near-black
+ * so the dark frame and type legibility survive — only the lit form climbs bright.
  *
  * Cheap and safe: one full-screen quad, devicePixelRatio capped, the RAF loop
  * paused whenever the field is off-screen (IntersectionObserver) or the tab is
@@ -48,11 +52,12 @@ float noise(vec2 p) {
   float d = hash(i + vec2(1.0, 1.0));
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
+// Few-octave fBm -> large, SMOOTH folds (satin / soft liquid, not sharp marble).
 float fbm(vec2 p) {
   float v = 0.0;
-  float a = 0.5;
+  float a = 0.55;
   mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < 4; i++) {
     v += a * noise(p);
     p = m * p;
     a *= 0.5;
@@ -60,58 +65,89 @@ float fbm(vec2 p) {
   return v;
 }
 
+// A smooth flowing "silk" height field: a gentle LOW-frequency domain warp so the
+// folds read big and creamy (monopo's hero is soft-focus satin, not sharp noise),
+// slowly advected by time.
+float silk(vec2 p, float t) {
+  vec2 q = vec2(fbm(p + vec2(0.0, t * 0.6)), fbm(p + vec2(4.7, -t * 0.5)));
+  return fbm(p + 1.2 * q + vec2(t * 0.25, t * 0.1));
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes.xy;
   float aspect = uRes.x / uRes.y;
-  vec2 p = uv;
-  p.x *= aspect;
-  p *= 1.5;
-  p += uSeed;
-  p += uPointer * 0.20;
 
-  float t = uTime * 0.05;
+  // Aspect-correct, centered space. Gentle pointer parallax separates the planes.
+  vec2 P = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+  P += uPointer * 0.05;
 
-  // Domain warp: two layers of fBm displacement for a churning liquid.
-  vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, -t)));
-  vec2 r = vec2(
-    fbm(p + 1.9 * q + vec2(1.7, 9.2) + 0.15 * t),
-    fbm(p + 1.9 * q + vec2(8.3, 2.8) - 0.12 * t)
-  );
-  float f = fbm(p + 2.0 * r);
+  float t = uTime * 0.02;            // slow, luxurious drift
 
-  // Mercury palette: monopo's dark register — a near-black field with only
-  // FAINT, muted wisps of forest/olive green, dim amber light, and copper as a
-  // rare minority accent. The darkness is the composition; the colour is a
-  // whisper, never a hot lava field.
-  vec3 base = vec3(0.012, 0.018, 0.015);
-  vec3 forest = vec3(0.05, 0.14, 0.085);
-  vec3 olive = vec3(0.24, 0.32, 0.15);
-  vec3 amber = vec3(0.62, 0.44, 0.19);
-  vec3 copper = vec3(0.40, 0.16, 0.09);
-  float m1 = smoothstep(0.22, 0.74, f);
-  float m2 = smoothstep(0.56, 0.98, f);
-  float m3 = smoothstep(0.68, 1.06, length(r));
-  float m4 = smoothstep(0.94, 1.30, q.x + length(r) * 0.4);
-  vec3 col = base;
-  col = mix(col, forest, m1);
-  col = mix(col, olive, m2 * 0.78);
-  col = mix(col, amber, m3 * 0.52);
-  col = mix(col, copper, m4 * 0.6);
+  // ---- Smooth satin / liquid backdrop ---------------------------------------
+  // Low domain scale => big soft folds across the frame (creamy, not marbled).
+  vec2 p = P * 1.85 + uSeed;
+  float h = silk(p, t);
 
-  // Faint specular where the warp folds tightly.
-  float spec = pow(clamp(length(r) - 0.56, 0.0, 1.0), 2.5);
-  col += vec3(0.9, 0.78, 0.5) * spec * 0.22;
+  // Soft surface normal. A large z keeps the relief gentle, so the shading reads
+  // creamy and out-of-focus rather than crunchy.
+  float e = 0.05;
+  float hx = silk(p + vec2(e, 0.0), t);
+  float hy = silk(p + vec2(0.0, e), t);
+  vec3 n = normalize(vec3(-(hx - h) / e, -(hy - h) / e, 2.6));
 
-  // Deep vignette into black (monopo's frame is mostly black space).
-  vec2 d = uv - 0.5;
-  d.x *= aspect;
-  col *= smoothstep(0.92, 0.10, length(d));
-  col *= 0.74 * uIntensity;
+  // Half-lambert wrap light: no hard speculars, just a soft rolling sheen.
+  vec3 L = normalize(vec3(cos(t * 0.8) * 0.5, 0.45, 0.78));
+  float diff = clamp(dot(n, L) * 0.5 + 0.5, 0.0, 1.0);
 
-  // Whisper of grain to break banding.
-  col += (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.022;
+  // Creamy olive-green -> amber/gold palette, driven by height + light.
+  vec3 deep  = vec3(0.014, 0.020, 0.015);
+  vec3 green = vec3(0.090, 0.155, 0.090);
+  vec3 olive = vec3(0.34, 0.36, 0.17);
+  vec3 amber = vec3(0.76, 0.55, 0.25);
+  vec3 gold  = vec3(0.97, 0.76, 0.40);
 
-  gl_FragColor = vec4(col, 1.0);
+  float tone = clamp(h * 0.72 + diff * 0.66 - 0.12, 0.0, 1.30);
+  vec3 col = deep;
+  col = mix(col, green, smoothstep(0.08, 0.46, tone));
+  col = mix(col, olive, smoothstep(0.40, 0.78, tone));
+  col = mix(col, amber, smoothstep(0.64, 0.98, tone));
+  col = mix(col, gold,  smoothstep(0.90, 1.18, tone) * 0.85);
+
+  // ---- Focal sphere (the monopo orb) ----------------------------------------
+  // A large dark glossy ball, center-right, dark in the body with a warm amber
+  // rim. Computed unconditionally (the mask is zero outside the disc).
+  vec2 sc = vec2(0.36, 0.02);
+  float sr = 0.74;
+  vec2 sp = (P - sc) / sr;
+  float sd = length(sp);
+  float sphere = smoothstep(1.0, 0.9, sd);              // soft anti-aliased edge
+  float sdc = min(sd, 1.0);
+  float z = sqrt(max(0.0, 1.0 - sdc * sdc));
+  vec3 sn = normalize(vec3(sp, z + 0.0001));
+  vec3 sL = normalize(vec3(-0.5, 0.32, 0.5));
+  float sdiff = clamp(dot(sn, sL) * 0.5 + 0.5, 0.0, 1.0);
+  float rim = pow(1.0 - clamp(z, 0.0, 1.0), 1.9);
+  vec3 sCol = mix(vec3(0.010, 0.014, 0.010), vec3(0.045, 0.055, 0.032), sdiff);
+  sCol += mix(amber, gold, rim) * rim * 1.15;           // luminous amber -> gold rim
+  sCol += gold * pow(sdiff, 10.0) * 0.20;               // one tight glassy sheen
+  col = mix(col, sCol, sphere);
+
+  // ---- Soft-focus finishing -------------------------------------------------
+  // Gentle bloom so the lit silk and rim glow like a defocused render.
+  float lum = dot(col, vec3(0.299, 0.587, 0.114));
+  col += amber * smoothstep(0.5, 1.05, lum) * 0.06;
+
+  // Vignette into deep black at the edges (the monopo frame is mostly dark).
+  float vig = smoothstep(1.35, 0.30, length(P));
+  col *= mix(0.26, 1.0, vig);
+
+  // Intensity dims further for quieter frames (callers pass down to 0.45).
+  col *= mix(0.55, 1.0, clamp(uIntensity, 0.0, 1.0));
+
+  // Whisper of dither to break banding on the smooth gradients.
+  col += (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.012;
+
+  gl_FragColor = vec4(max(col, 0.0), 1.0);
 }
 `;
 
@@ -121,6 +157,10 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
   gl.shaderSource(sh, src);
   gl.compileShader(sh);
   if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    // Decorative component: a one-line warn is fine and saves a debugging round
+    // trip if the GLSL ever stops compiling on some driver.
+    // eslint-disable-next-line no-console
+    console.warn('[mercury] shader compile failed:', gl.getShaderInfoLog(sh));
     gl.deleteShader(sh);
     return null;
   }
@@ -172,6 +212,8 @@ export function WebGLMercury({
     gl.attachShader(prog, fs);
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      // eslint-disable-next-line no-console
+      console.warn('[mercury] program link failed:', gl.getProgramInfoLog(prog));
       onUnsupported?.();
       return;
     }

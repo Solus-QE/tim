@@ -1,17 +1,20 @@
 'use client';
 
 import * as React from 'react';
-import { cn } from '@/lib/utils';
 
 /**
- * Scroll-snap carousel of real product screenshots: the honest stand-in for
- * a customer-stories slider. Every frame is a genuine capture from
- * public/shots/ (seeded demo data, DEMO banner visible in the shots).
+ * Cinematic, editorial gallery of real product screenshots: the honest stand-in
+ * for a customer-stories slider, in the monopo register. Every frame is a
+ * genuine capture from public/shots/ (seeded demo data, DEMO banner visible in
+ * the shots). Shots sit large and full-bleed-ish on black with tiny tracked
+ * gray micro-labels instead of carousel chrome. Framing is offset and
+ * asymmetric, with most of the canvas given to the image and negative space.
  *
  * Auto-advances like the reference, with the full WCAG 2.2.2 stop matrix:
- * paused on hover, focus, off-screen, and hidden tabs; stopped permanently
- * by any manual navigation; a visible stop/start control; and no autoplay
- * at all under prefers-reduced-motion.
+ * paused on hover, focus, off-screen, and hidden tabs; stopped permanently by
+ * any manual navigation; a visible stop/start control; and no autoplay at all
+ * under prefers-reduced-motion. The chrome is deliberately quiet: a thin
+ * progress line and a numeric index, not a pip cluster.
  */
 const SHOTS = [
   {
@@ -52,6 +55,8 @@ const SHOTS = [
 ];
 
 const INTERVAL_MS = 6500;
+
+const pad = (n: number) => String(n + 1).padStart(2, '0');
 
 export function ShotCarousel() {
   const scrollerRef = React.useRef<HTMLDivElement>(null);
@@ -141,6 +146,8 @@ export function ShotCarousel() {
     scrollToSlide(i);
   };
 
+  const active = SHOTS[index];
+
   return (
     <section
       ref={sectionRef}
@@ -162,7 +169,7 @@ export function ShotCarousel() {
         onWheel={() => setStopped(true)}
         onTouchStart={() => setStopped(true)}
         onPointerDown={() => setStopped(true)}
-        className="scrollbar-hide flex snap-x snap-mandatory gap-6 overflow-x-auto px-[max(1.5rem,calc((100vw-78rem)/2))] pb-2"
+        className="scrollbar-hide flex snap-x snap-mandatory gap-10 overflow-x-auto px-[max(1.5rem,calc((100vw-78rem)/2))] py-2 md:gap-16"
       >
         {SHOTS.map((s, i) => (
           <figure
@@ -170,79 +177,92 @@ export function ShotCarousel() {
             role="group"
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${SHOTS.length}`}
-            className="w-[85%] shrink-0 snap-start sm:w-[70%] lg:w-[55%]"
+            className="w-[88%] shrink-0 snap-start sm:w-[78%] lg:w-[68%]"
           >
-            <div className="overflow-hidden rounded-none border border-white/10 bg-neutral-950">
-              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-                <span className="font-mono text-[11px] tracking-tight text-neutral-500">{s.url}</span>
-                <span className="mono-eyebrow text-[9px] text-neutral-600">Live capture</span>
-              </div>
+            <div className="overflow-hidden border border-white/10 bg-neutral-950">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={s.src} alt={s.alt} className="block w-full" loading="lazy" />
             </div>
-            <figcaption className="mt-4 px-1">
-              <p className="text-sm font-semibold text-white">{s.title}</p>
-              <p className="mt-1 max-w-md text-sm leading-relaxed text-neutral-400">{s.body}</p>
+            {/* Quiet editorial caption, offset to the left of the frame. */}
+            <figcaption className="mt-6 flex flex-col gap-3 md:flex-row md:items-baseline md:justify-between">
+              <div className="max-w-md">
+                <p className="mono-head text-[clamp(1.15rem,2vw,1.5rem)] text-white">
+                  {s.title}
+                </p>
+                <p className="mono-body mt-3 text-[14px] text-neutral-500">
+                  {s.body}
+                </p>
+              </div>
+              <span className="mono-eyebrow shrink-0 text-[10px] text-neutral-600 md:pl-8 md:text-right">
+                {s.url}
+              </span>
             </figcaption>
           </figure>
         ))}
       </div>
 
-      <div className="container-wide mt-6 flex flex-wrap items-center gap-2.5">
-        {canAutoplay && (
-          <CarouselButton
-            onClick={() => setStopped((s) => !s)}
-            label={stopped ? 'Start automatic slide show' : 'Stop automatic slide show'}
-          >
-            {stopped ? <PlayIcon /> : <PauseIcon />}
-          </CarouselButton>
-        )}
-        <CarouselButton
-          onClick={() => stopAndGo((index - 1 + SHOTS.length) % SHOTS.length)}
-          label="Previous screenshot"
-        >
-          <ChevronIcon dir={-1} />
-        </CarouselButton>
-        <CarouselButton
-          onClick={() => stopAndGo((index + 1) % SHOTS.length)}
-          label="Next screenshot"
-        >
-          <ChevronIcon dir={1} />
-        </CarouselButton>
+      {/* Minimal chrome line: numeric index, a single hairline progress track,
+          and quiet ghost controls. No pip cluster, no browser frame. */}
+      <div className="container-wide mt-12 flex items-center gap-6">
+        <span className="mono-num shrink-0 text-[15px] text-neutral-500" aria-hidden>
+          <span className="text-white">{pad(index)}</span>
+          <span className="px-1.5 text-neutral-700">/</span>
+          {pad(SHOTS.length - 1)}
+        </span>
 
-        {/* Slide pips; the active one carries the autoplay progress fill. */}
-        <div className="ml-1 flex items-center gap-1.5">
-          {SHOTS.map((s, i) => (
-            <button
-              key={s.src}
-              type="button"
-              onClick={() => stopAndGo(i)}
-              aria-label={`Go to slide ${i + 1}: ${s.title}`}
-              aria-current={i === index ? 'true' : undefined}
-              className={cn(
-                'relative h-1.5 overflow-hidden rounded-full transition-all duration-300',
-                i === index ? 'w-7 bg-white/20' : 'w-1.5 bg-white/20 hover:bg-white/40',
-              )}
-            >
-              {i === index && (
-                <span
-                  aria-hidden
-                  className="absolute inset-y-0 left-0 rounded-full bg-white"
-                  style={
-                    rotating
-                      ? { animation: `carousel-progress ${INTERVAL_MS}ms linear forwards` }
-                      : { width: '100%' }
+        {/* The progress track doubles as the active-slide indicator. */}
+        <div className="relative h-px flex-1 bg-white/10">
+          <span
+            aria-hidden
+            key={`${index}-${rotating}`}
+            className="absolute inset-y-0 left-0 bg-white"
+            style={
+              rotating
+                ? {
+                    width: '0%',
+                    animation: `carousel-progress ${INTERVAL_MS}ms linear forwards`,
                   }
-                />
-              )}
-            </button>
-          ))}
+                : {
+                    width: `${((index + 1) / SHOTS.length) * 100}%`,
+                    transition: 'width 600ms cubic-bezier(0.16,1,0.3,1)',
+                  }
+            }
+          />
         </div>
 
-        <span className="ml-2 text-[12px] text-neutral-400">
-          Real captures of the running app. Seeded demo data carries the DEMO banner.
-        </span>
+        <div className="flex shrink-0 items-center gap-1">
+          {canAutoplay && (
+            <CarouselButton
+              onClick={() => setStopped((s) => !s)}
+              label={
+                stopped
+                  ? 'Start automatic slide show'
+                  : 'Stop automatic slide show'
+              }
+            >
+              {stopped ? <PlayIcon /> : <PauseIcon />}
+            </CarouselButton>
+          )}
+          <CarouselButton
+            onClick={() => stopAndGo((index - 1 + SHOTS.length) % SHOTS.length)}
+            label="Previous screenshot"
+          >
+            <ChevronIcon dir={-1} />
+          </CarouselButton>
+          <CarouselButton
+            onClick={() => stopAndGo((index + 1) % SHOTS.length)}
+            label="Next screenshot"
+          >
+            <ChevronIcon dir={1} />
+          </CarouselButton>
+        </div>
       </div>
+
+      <p className="container-wide mt-5 text-[12px] text-neutral-600">
+        Real captures of the running app, currently {pad(index)} of{' '}
+        {pad(SHOTS.length - 1)}: {active?.title ?? ''}. Seeded demo data carries
+        the DEMO banner.
+      </p>
     </section>
   );
 }
@@ -261,7 +281,7 @@ function CarouselButton({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-neutral-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+      className="inline-flex h-10 w-10 items-center justify-center text-neutral-500 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
     >
       {children}
     </button>
@@ -274,11 +294,11 @@ function ChevronIcon({ dir }: { dir: 1 | -1 }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.25"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="h-4 w-4"
+      className="h-5 w-5"
     >
       {dir === -1 ? <path d="m15 18-6-6 6-6" /> : <path d="m9 18 6-6-6-6" />}
     </svg>

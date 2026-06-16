@@ -663,13 +663,14 @@
     line-height: 0.82;
     letter-spacing: -0.035em;
   }
-  /* Whisper label — small, tracked, neutral; replaces the brand red eyebrow. */
+  /* Whisper label — small uppercase, near-normal tracking (monopo sets its 11px
+   * labels tight, not the wide AI-default 0.2em+). Neutral, never brand red. */
   .mono-eyebrow {
     font-family: theme('fontFamily.sans');
     font-weight: 500;
     font-size: 11px;
     line-height: 1;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
   }
   /* Editorial body — generous, never below 16px (the reference values air). */
@@ -769,47 +770,50 @@
     .mercury-sheen { animation: none !important; }
   }
 
-  /* ── Page-load intro (monopo bloom) ────────────────────────────────────────
-   * From BLACK, a warm point of light blooms outward as the curtain fades to
-   * reveal the dark liquid hero — monopo.vn ignites from a point into its liquid
-   * field, not a white spinner. Pure CSS so it runs on every document load with
-   * no JS; the forwards fill leaves it hidden + click-through after. Reduced
-   * motion collapses every step via the global duration override. */
+  /* ── Page-load intro (no spinner) ──────────────────────────────────────────
+   * A black curtain on which the wordmark mask-reveals (rises from behind a clip),
+   * holds a beat, then the whole curtain LIFTS up to unveil the dark liquid hero
+   * beneath — an editorial curtain-lift, no loading circle. Pure CSS so it covers
+   * the first server paint with no JS; the forwards fill leaves it lifted off-
+   * screen + click-through after. Reduced motion collapses every step via the
+   * global duration override, so it is gone almost instantly. */
   .preloader {
     position: fixed;
     inset: 0;
     z-index: 90;
     display: grid;
     place-items: center;
-    background: #000000;
-    /* The black fades to reveal the dark hero beneath; the hero statement is
-     * timed to rise in as this clears. */
-    animation: preloader-out 1.2s ease 1.7s forwards;
+    background-color: #000000;
+    will-change: transform;
+    animation: preloader-lift 1.0s cubic-bezier(0.76, 0, 0.24, 1) 1.55s forwards;
   }
-  /* The seed of light, in the warm mercury tones, that blooms from a point. */
-  .preloader__seed {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      rgba(255, 246, 232, 0.95) 0%,
-      rgba(232, 196, 128, 0.5) 36%,
-      rgba(120, 150, 110, 0.16) 60%,
-      transparent 72%
-    );
-    filter: blur(2px);
-    will-change: transform, opacity;
-    animation: preloader-bloom 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+  /* Clip window: the wordmark rises into view from behind its own top edge. */
+  .preloader__word {
+    display: block;
+    overflow: hidden;
+    padding: 0 0.12em;
+    line-height: 1.12;
   }
-  @keyframes preloader-bloom {
-    0% { transform: scale(0.4); opacity: 0; }
-    14% { opacity: 1; }
-    100% { transform: scale(72); opacity: 0; }
+  .preloader__word-inner {
+    display: inline-block;
+    font-family: theme('fontFamily.display');
+    font-weight: 300;
+    font-size: clamp(1.7rem, 4vw, 2.5rem);
+    letter-spacing: 0.02em;
+    color: #f2f0ec;
+    transform: translateY(115%);
+    will-change: transform;
+    animation: preloader-rise 1.0s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards;
   }
-  @keyframes preloader-out {
+  @keyframes preloader-rise {
     to {
-      opacity: 0;
+      transform: translateY(0);
+    }
+  }
+  /* Lift the whole black panel up off-screen, revealing the hero from the bottom. */
+  @keyframes preloader-lift {
+    to {
+      transform: translateY(-100%);
       visibility: hidden;
       pointer-events: none;
     }

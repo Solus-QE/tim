@@ -40,12 +40,15 @@ const COMPANY: MenuItem[] = [
 ];
 
 /**
- * Client half of the site header (monopo register). A ghost nav over the
- * landing's dark hero — transparent with white type at the very top of '/',
- * flipping to a solid white bar with ink type once scrolled past the hero (and
- * on every other page, where it is solid throughout). Achromatic: no red; the
- * full-height CTA block inverts ink/white with the surface. The server shell
- * (site-header.tsx) supplies session state.
+ * Client half of the site header (monopo register). A minimal floating ghost
+ * nav: transparent with no fill, border, or shadow over the landing's dark hero
+ * (white type at the very top of '/'), settling onto a quiet solid surface with
+ * a single hairline once scrolled past the hero (and on every other page, where
+ * it is solid throughout). Achromatic: no red, no boxes, no full-height CTA
+ * block — just a single-line wordmark, ghost text links, and one restrained
+ * pill action. The pre-license disclosure survives as a whisper-weight micro
+ * label inline beside the wordmark. The server shell (site-header.tsx) supplies
+ * session state.
  */
 export function HeaderNav({
   isSignedIn,
@@ -90,136 +93,101 @@ export function HeaderNav({
     <header
       className={cn(
         'nav-fade-in sticky top-0 z-50 transition-[background-color,box-shadow,color] duration-300',
+        // Ghost over the hero: no fill, no border, no shadow. Quiet solid
+        // surface with a single hairline once past the hero / on other pages.
         onDark ? 'bg-transparent text-white' : 'bg-canvas text-ink',
         scrolled && !onDark && 'shadow-[0_1px_0_0_var(--line)]',
       )}
     >
-      {/* Slim strip: the persistent pre-license status plus one announcement. */}
-      <div className={cn('border-b', onDark ? 'border-white/15' : 'border-line/50')}>
-        <div
-          className={cn(
-            'container-hero flex h-9 items-center justify-between gap-3 text-[12px]',
-            onDark ? 'text-white/75' : 'text-ink-muted',
-          )}
-        >
-          <span className="flex shrink-0 items-center gap-1.5 font-medium uppercase tracking-[0.1em]">
-            <span className="h-[7px] w-[7px] rounded-full bg-current" aria-hidden />
-            Pre-license
-            <span
-              className={cn(
-                'hidden normal-case tracking-normal sm:inline',
-                onDark ? 'text-white/55' : 'text-ink-subtle',
-              )}
-            >
-              · no capital deployed
-            </span>
-          </span>
-          <Link
-            href="/how-it-works"
+      {/* One floating row. No bordered box, no slim status strip, no
+          full-height inverted CTA block — it simply floats on whatever is
+          beneath it (monopo register). */}
+      <div className="container-hero flex h-16 items-center justify-between gap-4">
+        <div className="flex items-center gap-3 lg:gap-9">
+          <Logo />
+          {/* Pre-license disclosure, re-expressed as a whisper-weight inline
+              micro label rather than a bordered status bar. Regulatory
+              honesty kept; clutter dropped. */}
+          <span
             className={cn(
-              'flex min-w-0 items-center gap-2 transition-colors',
-              onDark ? 'hover:text-white' : 'hover:text-ink',
+              'hidden items-center gap-1.5 whitespace-nowrap text-[10.5px] font-medium uppercase tracking-[0.16em] transition-colors sm:flex',
+              onDark ? 'text-white/55' : 'text-ink-subtle',
             )}
           >
-            <span className="truncate">
-              Paper-trading mirror is live. See how mirroring works
-            </span>
-            <span aria-hidden>→</span>
-          </Link>
+            <span className="h-[5px] w-[5px] rounded-full bg-current" aria-hidden />
+            Pre-license
+            <span className="normal-case tracking-normal">· no capital deployed</span>
+          </span>
+          <nav className="hidden items-center gap-7 lg:flex">
+            <NavDropdown label="Platform" items={PLATFORM} onDark={onDark} />
+            <NavDropdown label="Company" items={COMPANY} onDark={onDark} />
+            {isSignedIn && <NavLink href="/dashboard" onDark={onDark}>Dashboard</NavLink>}
+            {isTrader && <NavLink href="/dashboard/paper" onDark={onDark}>Paper</NavLink>}
+            {isAdmin && <NavLink href="/admin/traders" onDark={onDark}>Admin</NavLink>}
+          </nav>
         </div>
-      </div>
 
-      {/* Nav row: a bordered area that flexes, plus the signature full-height
-          CTA block flush to the right edge (inverts ink/white with the surface). */}
-      <div className="flex h-16 items-stretch">
-        <div
-          className={cn(
-            'flex flex-1 items-center justify-between gap-4 border-b pl-6 pr-5 md:pl-8',
-            onDark ? 'border-white/15' : 'border-line/50',
-          )}
-        >
-          <div className="flex items-center gap-10">
-            <Logo onDark={onDark} />
-            <nav className="hidden items-center gap-7 lg:flex">
-              <NavDropdown label="Platform" items={PLATFORM} onDark={onDark} />
-              <NavDropdown label="Company" items={COMPANY} onDark={onDark} />
-              {isSignedIn && <NavLink href="/dashboard" onDark={onDark}>Dashboard</NavLink>}
-              {isTrader && <NavLink href="/dashboard/paper" onDark={onDark}>Paper</NavLink>}
-              {isAdmin && <NavLink href="/admin/traders" onDark={onDark}>Admin</NavLink>}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <ThemeToggle className={onDark ? 'border-white/30 text-white' : 'border-line'} />
-            {isSignedIn ? (
-              <>
-                <Link
-                  href="/dashboard/security"
-                  className={cn(
-                    'hidden text-sm font-medium transition-colors sm:inline-block',
-                    onDark ? 'text-white/75 hover:text-white' : 'text-ink-muted hover:text-ink',
-                  )}
-                >
-                  Account
-                </Link>
-                <SignOutButton variant="outline" />
-              </>
-            ) : (
+        <div className="flex items-center gap-4 lg:gap-5">
+          <ThemeToggle className={onDark ? 'border-white/30 text-white' : 'border-line'} />
+          {isSignedIn ? (
+            <>
               <Link
-                href="/sign-in"
+                href="/dashboard/security"
                 className={cn(
-                  'hidden text-sm font-medium transition-colors sm:inline-block',
-                  onDark ? 'text-white/75 hover:text-white' : 'text-ink-muted hover:text-ink',
+                  'hidden text-[12.5px] font-medium uppercase tracking-[0.12em] transition-colors sm:inline-block',
+                  onDark ? 'text-white/70 hover:text-white' : 'text-ink-muted hover:text-ink',
                 )}
               >
-                Log in
+                Account
               </Link>
-            )}
-            {/* Compact primary action for phones: the full-height CTA block is
-                md:flex, so below md the header would otherwise carry no visible
-                action. Mobile parity with desktop, not a new conversion moment. */}
+              <SignOutButton variant="ghost" />
+            </>
+          ) : (
             <Link
-              href={ctaHref}
-              aria-label={ctaLabel}
+              href="/sign-in"
               className={cn(
-                'inline-flex h-9 items-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium tracking-tight transition-colors md:hidden',
-                onDark ? 'bg-white text-black' : 'bg-ink text-canvas hover:bg-neutral-800',
+                'hidden text-[12.5px] font-medium uppercase tracking-[0.12em] transition-colors sm:inline-block',
+                onDark ? 'text-white/70 hover:text-white' : 'text-ink-muted hover:text-ink',
               )}
             >
-              {isSignedIn ? 'Dashboard' : 'Browse'}
+              Log in
             </Link>
-            {/* Mobile / tablet menu trigger (nav collapses below lg). */}
-            <button
-              type="button"
-              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={mobileOpen}
-              onClick={() => setMobileOpen((v) => !v)}
-              className="-mr-1.5 flex h-11 w-11 items-center justify-center lg:hidden"
-            >
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
-                {mobileOpen ? (
-                  <path d="M6 6l12 12M18 6L6 18" />
-                ) : (
-                  <>
-                    <path d="M3 7h18" />
-                    <path d="M3 12h18" />
-                    <path d="M3 17h18" />
-                  </>
-                )}
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <Link
-          href={ctaHref}
-          className={cn(
-            'hidden items-center whitespace-nowrap px-8 text-sm font-medium tracking-tight transition-colors duration-300 md:flex',
-            onDark ? 'bg-white text-black hover:bg-white/85' : 'bg-ink text-canvas hover:bg-neutral-800',
           )}
-        >
-          {ctaLabel}
-        </Link>
+          {/* The single restrained ghost pill action (was a full-bleed inverted
+              block). Hidden on phones, where the menu carries the action. */}
+          <Link
+            href={ctaHref}
+            aria-label={ctaLabel}
+            className={cn(
+              'hidden h-8 items-center whitespace-nowrap rounded-full border px-4 text-[12.5px] font-medium uppercase tracking-[0.12em] transition-colors sm:inline-flex',
+              onDark
+                ? 'border-white/40 text-white hover:border-white hover:bg-white/10'
+                : 'border-line-strong text-ink hover:border-ink',
+            )}
+          >
+            {ctaLabel}
+          </Link>
+          {/* Mobile / tablet menu trigger (nav collapses below lg). */}
+          <button
+            type="button"
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((v) => !v)}
+            className="-mr-1.5 flex h-11 w-11 items-center justify-center lg:hidden"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+              {mobileOpen ? (
+                <path d="M6 6l12 12M18 6L6 18" />
+              ) : (
+                <>
+                  <path d="M3 7h18" />
+                  <path d="M3 12h18" />
+                  <path d="M3 17h18" />
+                </>
+              )}
+            </svg>
+          </button>
+        </div>
       </div>
 
       {/* Mobile / tablet menu panel (collapses below lg). `inert` when closed
@@ -232,6 +200,13 @@ export function HeaderNav({
         )}
       >
         <nav className="container-hero flex flex-col gap-6 py-7">
+          {/* Pre-license disclosure, carried here too since the inline header
+              label is hidden on phones. Regulatory honesty on every viewport. */}
+          <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-ink-subtle">
+            <span className="h-[5px] w-[5px] rounded-full bg-current" aria-hidden />
+            Pre-license
+            <span className="normal-case tracking-normal">· no capital deployed</span>
+          </span>
           <MobileGroup title="Platform" items={PLATFORM} onNav={() => setMobileOpen(false)} />
           <MobileGroup title="Company" items={COMPANY} onNav={() => setMobileOpen(false)} />
           {(isSignedIn || isTrader || isAdmin) && (
@@ -318,12 +293,12 @@ function MobileLink({
   );
 }
 
-/** Logomark + tracked wordmark, in the reference's two-line lockup. Inherits the
+/** Logomark + single-line tracked wordmark (monopo register). Inherits the
  *  header's current text color so it reads white over the dark hero. */
-function Logo({ onDark }: { onDark: boolean }) {
+function Logo() {
   return (
     <Link href="/" aria-label="Sisul — home" className="flex shrink-0 items-center gap-2.5">
-      <svg width="30" height="23" viewBox="0 0 34 26" fill="none" aria-hidden>
+      <svg width="26" height="20" viewBox="0 0 34 26" fill="none" aria-hidden>
         <path
           d="M2 24L11 6l6 9 5-7 8 16"
           stroke="currentColor"
@@ -332,17 +307,7 @@ function Logo({ onDark }: { onDark: boolean }) {
           strokeLinecap="round"
         />
       </svg>
-      <span className="flex flex-col leading-none">
-        <span className="text-[15px] font-semibold tracking-[0.22em]">SISUL</span>
-        <span
-          className={cn(
-            'mt-[3px] text-[8px] tracking-[0.38em]',
-            onDark ? 'text-white/65' : 'text-ink/70',
-          )}
-        >
-          VERIFIED TRADING
-        </span>
-      </span>
+      <span className="text-[15px] font-semibold leading-none tracking-[0.22em]">SISUL</span>
     </Link>
   );
 }

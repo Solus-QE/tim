@@ -91,8 +91,10 @@ export function MercuryField({
         onUnsupported={() => setFailed(true)}
       />
 
-      {/* Sink the form into black space at the edges, plus cinematic grain. */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_66%_60%_at_50%_46%,transparent_0%,rgba(0,0,0,0.34)_76%,#000_100%)]" />
+      {/* Sink the form into black space at the FAR edges only, plus cinematic
+          grain. Center stays fully transparent so the lit form reads at full
+          luminance; we only darken the outer frame. */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_72%_66%_at_50%_46%,transparent_0%,transparent_52%,rgba(0,0,0,0.28)_82%,#000_100%)]" />
       <div className="grain absolute inset-0" />
     </div>
   );

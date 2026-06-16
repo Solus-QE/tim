@@ -9,6 +9,7 @@ import { ScrollStatement } from '@/components/landing/scroll-statement';
 import { StatsGrid } from '@/components/landing/stats-grid';
 import { PillarsSequence } from '@/components/landing/pillars-sequence';
 import { CtaRidge } from '@/components/landing/cta-ridge';
+import { Parallax, ScrollSlideX } from '@/components/landing/parallax';
 import { loadChainTicker, loadPlatformStats } from '@/lib/traders';
 
 /** Inline stagger offset for [data-rv] children inside <Reveal stagger>. */
@@ -52,18 +53,20 @@ export default async function LandingPage() {
         <Reveal stagger className="container-wide py-24 md:py-32">
           <div className="grid gap-x-12 gap-y-6 md:grid-cols-12 md:items-end">
             <div className="md:col-span-7">
-              <p data-rv className="mono-eyebrow text-neutral-400">
+              <p data-rv className="mono-eyebrow text-neutral-500">
                 The mechanism
               </p>
-              <h2
-                data-rv
-                style={rv(90)}
-                className="mono-head mt-6 text-[clamp(2.5rem,6vw,5rem)] text-white"
-              >
-                Forge one digit.
-                <br />
-                Break every hash after it.
-              </h2>
+              <Parallax distance={18} className="mt-6">
+                <h2
+                  data-rv
+                  style={rv(90)}
+                  className="mono-head text-[clamp(2.5rem,6vw,5rem)] text-white"
+                >
+                  Forge one digit.
+                  <br />
+                  Break every hash after it.
+                </h2>
+              </Parallax>
             </div>
             <p
               data-rv
@@ -87,17 +90,19 @@ export default async function LandingPage() {
       <section className="border-t border-white/10 bg-black">
         <Reveal stagger>
           <div className="container-wide pt-24 md:pt-32">
-            <p data-rv className="mono-eyebrow text-neutral-400">
+            <p data-rv className="mono-eyebrow text-neutral-500">
               The product
             </p>
             <div className="mt-6 flex flex-col gap-x-12 gap-y-4 md:flex-row md:items-end md:justify-between">
-              <h2
-                data-rv
-                style={rv(90)}
-                className="mono-head max-w-xl text-[clamp(2.5rem,6vw,5rem)] text-white"
-              >
-                As it runs today.
-              </h2>
+              <Parallax distance={14} className="max-w-xl">
+                <h2
+                  data-rv
+                  style={rv(90)}
+                  className="mono-head text-[clamp(2.5rem,6vw,5rem)] text-white"
+                >
+                  As it runs today.
+                </h2>
+              </Parallax>
               <p
                 data-rv
                 style={rv(170)}
@@ -121,13 +126,15 @@ export default async function LandingPage() {
           <p data-rv className="mono-eyebrow text-white/50">
             Two sides, one record
           </p>
-          <h2
-            data-rv
-            style={rv(80)}
-            className="mono-display mt-8 max-w-4xl text-[clamp(2.5rem,6.5vw,5rem)] text-white"
-          >
-            Built for how you invest, or how you trade.
-          </h2>
+          <ScrollSlideX from="3%" to="-7%" className="mt-8">
+            <h2
+              data-rv
+              style={rv(80)}
+              className="mono-display max-w-4xl text-[clamp(2.5rem,6.5vw,5rem)] text-white"
+            >
+              Built for how you invest, or how you trade.
+            </h2>
+          </ScrollSlideX>
           <div className="mt-16 grid md:mt-20 md:grid-cols-2">
             <AudienceColumn
               delay={160}

@@ -31,25 +31,25 @@ function Cell({ stat, delay }: { stat: Stat; delay: number }) {
       initial={reduce ? false : { opacity: 0, y: 18 }}
       animate={inView ? { opacity: 1, y: 0 } : undefined}
       transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
-      className="reveal-ssr flex min-h-[clamp(16rem,32vh,21rem)] flex-col justify-between border-t border-white/10 py-9"
+      className="reveal-ssr flex min-h-[clamp(18rem,38vh,24rem)] flex-col justify-between border-t border-white/10 py-11"
     >
       <div>
         {isLive ? (
-          <span className="mono-eyebrow inline-flex items-center gap-2 text-white">
+          <span className="mono-eyebrow inline-flex items-center gap-2 text-neutral-300">
             <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden />
             Live
           </span>
         ) : (
-          <span className="mono-eyebrow text-neutral-500">Built in</span>
+          <span className="mono-eyebrow text-neutral-600">Built in</span>
         )}
-        <span className="mt-4 block max-w-[16rem] text-[17px] leading-snug text-neutral-400">
+        <span className="mono-body mt-5 block max-w-[15rem] text-[15px] leading-snug text-neutral-500">
           {stat.label}
         </span>
       </div>
       <span
         className={cn(
-          'mono-num mt-10 text-[clamp(4rem,8.5vw,8rem)]',
-          isLive ? 'text-white' : 'text-neutral-600',
+          'mono-num mt-12 text-[clamp(4.5rem,10vw,9.5rem)]',
+          isLive ? 'text-white' : 'text-neutral-700',
         )}
       >
         {figure}
@@ -88,9 +88,9 @@ export function StatsGrid({
 
   return (
     <section className="border-t border-white/10 bg-black">
-      <div className="container-wide grid gap-x-16 gap-y-12 py-28 md:grid-cols-[minmax(0,24rem)_1fr] md:py-40">
-        <div className="md:sticky md:top-28 md:self-start md:py-9">
-          <p className="mono-eyebrow mb-8 text-neutral-400">By the numbers</p>
+      <div className="container-wide grid gap-x-24 gap-y-16 py-28 md:grid-cols-[minmax(0,22rem)_1fr] md:py-44 lg:gap-x-32">
+        <div className="md:sticky md:top-28 md:self-start md:py-11">
+          <p className="mono-eyebrow mb-8 text-neutral-500">By the numbers</p>
           <p className="mono-body text-pretty text-[21px] leading-relaxed text-neutral-300">
             What it buys you is a track record nobody can quietly edit. A trader
             connects a brokerage account; every fill is hashed into a chain and
@@ -113,13 +113,13 @@ export function StatsGrid({
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-14 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-16 sm:grid-cols-2 lg:gap-x-24">
           <div className="flex flex-col">
             {colA.map((s, i) => (
               <Cell key={s.label} stat={s} delay={i * 0.06} />
             ))}
           </div>
-          <div className="flex flex-col sm:mt-36">
+          <div className="flex flex-col sm:mt-48">
             {colB.map((s, i) => (
               <Cell key={s.label} stat={s} delay={0.1 + i * 0.06} />
             ))}

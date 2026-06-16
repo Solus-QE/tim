@@ -13,10 +13,10 @@ import { MercuryField } from './mercury-field';
 
 const WORDS = ['Proof', 'over', 'promises'];
 const EASE = [0.16, 1, 0.3, 1] as const;
-// The hero statement rises in as the preloader curtain clears (see the
-// `.preloader` fade in globals.css, ~1.6s), so the type "fades in on the black"
-// the way monopo's "hello saigon" does, rather than being shown under the curtain.
-const INTRO = 1.55;
+// The hero statement rises in as the preloader curtain lifts away (see
+// `.preloader*` in globals.css; the black curtain lifts ~1.55s and clears
+// ~2.55s), so the type surfaces with the reveal rather than sitting under it.
+const INTRO = 1.6;
 
 /**
  * Cinematic hero (monopo register). The composition IS the type: one monumental
@@ -48,8 +48,8 @@ export function HeroPhoto() {
   useEffect(() => {
     if (reduce) return;
     const onMove = (e: PointerEvent) => {
-      pointerX.set((e.clientX / window.innerWidth - 0.5) * 12);
-      pointerY.set((e.clientY / window.innerHeight - 0.5) * 9);
+      pointerX.set((e.clientX / window.innerWidth - 0.5) * 6);
+      pointerY.set((e.clientY / window.innerHeight - 0.5) * 4);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => window.removeEventListener('pointermove', onMove);
@@ -78,20 +78,18 @@ export function HeroPhoto() {
       >
         <motion.h1
           style={reduce ? undefined : { x: pointerX, y: pointerY }}
-          className="mono-hero flex flex-wrap items-baseline justify-center gap-x-[0.32em] text-[clamp(1.65rem,4vw,3.1rem)] font-normal tracking-[0.01em] text-white/85"
+          className="mono-hero text-[clamp(1.65rem,4vw,3.1rem)] font-normal tracking-[0.01em] text-white/85"
         >
-          {WORDS.map((w, i) => (
-            <span key={w} className="overflow-hidden pb-[0.14em]">
-              <motion.span
-                initial={reduce ? false : { y: '120%' }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.9, delay: INTRO + i * 0.08, ease: EASE }}
-                className="reveal-ssr-mask inline-block"
-              >
-                {w}
-              </motion.span>
-            </span>
-          ))}
+          {/* One calm fade-up, the way monopo's hero line simply surfaces, rather
+              than a staggered per-word clip rise. */}
+          <motion.span
+            initial={reduce ? false : { opacity: 0, y: '0.5em' }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1.15, delay: INTRO, ease: EASE }}
+            className="reveal-ssr inline-block"
+          >
+            {WORDS.join(' ')}
+          </motion.span>
         </motion.h1>
       </motion.div>
 

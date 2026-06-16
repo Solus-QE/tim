@@ -3,11 +3,13 @@
 import { useRef } from 'react';
 import {
   motion,
+  useMotionTemplate,
   useReducedMotion,
   useScroll,
   useTransform,
   type MotionValue,
 } from 'framer-motion';
+import { Parallax } from './parallax';
 
 function Word({
   children,
@@ -18,10 +20,12 @@ function Word({
   range: [number, number];
   progress: MotionValue<number>;
 }) {
-  const opacity = useTransform(progress, range, [0.14, 1]);
-  const y = useTransform(progress, range, [8, 0]);
+  const opacity = useTransform(progress, range, [0.08, 1]);
+  const y = useTransform(progress, range, [14, 0]);
+  const blurPx = useTransform(progress, range, [5, 0]);
+  const filter = useMotionTemplate`blur(${blurPx}px)`;
   return (
-    <motion.span style={{ opacity, y }} className="mr-[0.25em] inline-block">
+    <motion.span style={{ opacity, y, filter }} className="mr-[0.25em] inline-block">
       {children}
     </motion.span>
   );
@@ -29,8 +33,10 @@ function Word({
 
 /**
  * The reference's calm center move: one large statement, set centered with room
- * around it, whose words resolve from faint to ink as the line is scrolled
- * through (scroll-scrubbed, not a one-shot). Reduced motion renders it solid.
+ * around it, whose words resolve from a faint blur to crisp ink as the line is
+ * scrolled through (scroll-scrubbed, not a one-shot), the whole line riding a
+ * gentle parallax so it drifts against the black. Reduced motion renders it
+ * solid and still.
  */
 export function ScrollStatement({
   eyebrow,
@@ -52,10 +58,8 @@ export function ScrollStatement({
 
   return (
     <section id={id} ref={ref} className="relative border-t border-white/10 bg-black">
-      <div className="container-wide py-36 text-center md:py-52">
-        {eyebrow && (
-          <p className="mono-eyebrow mb-12 text-neutral-400">{eyebrow}</p>
-        )}
+      <Parallax distance={reduce ? 0 : 36} className="container-wide py-36 text-center md:py-56">
+        {eyebrow && <p className="mono-eyebrow mb-12 text-neutral-500">{eyebrow}</p>}
         <p className="mono-display mx-auto max-w-5xl text-[clamp(2.4rem,6vw,5.25rem)] text-white">
           {reduce
             ? text
@@ -69,7 +73,7 @@ export function ScrollStatement({
                 );
               })}
         </p>
-      </div>
+      </Parallax>
     </section>
   );
 }

@@ -105,13 +105,15 @@ const BLOCK_CFG = [
 
 /**
  * The signature pinned act, monopo register. As you scroll a tall section, a
- * pale gallery stage stays fixed while two offset BLACK blocks slide and resize
- * through four arrangements; one continuous grayscale macro photo passes across
- * the negative space via mix-blend-multiply; a giant ghost word fades behind;
- * and the left tab-nav + bottom-left blurb + bottom-right stats cross-fade per
- * strategy. Achromatic — sharp black planes, organic grayscale form, white
- * structure. Honest, structural stats only. Reduced motion / narrow viewports
- * collapse to a readable list.
+ * near-black gallery stage stays fixed while two offset NEAR-WHITE blocks slide
+ * and resize through four arrangements; one continuous grayscale macro photo
+ * passes across the negative space via mix-blend-multiply (the photo darkens the
+ * pale planes, so it reads only where the blocks are, never on the black
+ * canvas); a giant ghost word glows faintly behind; and the left tab-nav +
+ * bottom-left blurb + bottom-right stats cross-fade per strategy. Achromatic —
+ * pale planes, organic grayscale form, white structure, all on black. A
+ * cinematic dark gallery wall, never a white slide. Honest, structural stats
+ * only. Reduced motion / narrow viewports collapse to a readable dark list.
  */
 export function PillarsSequence() {
   const ref = useRef<HTMLDivElement>(null);
@@ -191,10 +193,10 @@ export function PillarsSequence() {
     <section
       id="pillars"
       ref={ref}
-      className="relative border-t border-neutral-200 bg-neutral-100"
+      className="relative border-t border-white/10 bg-black"
       style={{ height: `${N * 120}svh` }}
     >
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-black">
         {/* Giant ghost word behind everything */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <AnimatePresence mode="wait">
@@ -204,7 +206,7 @@ export function PillarsSequence() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -24 }}
               transition={{ duration: 0.6, ease: EASE }}
-              className="mono-head whitespace-nowrap px-4 text-center text-[clamp(3rem,15vw,15rem)] text-black/[0.05]"
+              className="mono-head whitespace-nowrap px-4 text-center text-[clamp(3rem,15vw,15rem)] text-white/[0.05]"
             >
               {current.title}
             </motion.span>
@@ -217,15 +219,20 @@ export function PillarsSequence() {
           className="pointer-events-none absolute inset-0 grid place-items-center"
         >
           <div className="relative h-[min(66vh,580px)] w-[min(82vw,760px)]">
+            {/* Two offset pale planes on the black canvas. One is full near-white,
+                one a mid-gray, so the forms read as overlapping gallery slabs.
+                The grayscale photo below blends into them via multiply: it
+                darkens the pale planes (revealing the image inside the forms)
+                and vanishes against the surrounding black. */}
             <motion.div
               animate={cfg.b1}
               transition={SHAPE_T}
-              className="absolute inset-0 origin-top-left bg-black"
+              className="absolute inset-0 origin-top-left bg-neutral-100"
             />
             <motion.div
               animate={cfg.b2}
               transition={SHAPE_T}
-              className="absolute inset-0 origin-top-left bg-black"
+              className="absolute inset-0 origin-top-left bg-neutral-400"
             />
             <AnimatePresence>
               <motion.img
@@ -254,14 +261,14 @@ export function PillarsSequence() {
                   onClick={() => goTo(i)}
                   aria-current={i === active ? 'true' : undefined}
                   className={`group flex w-fit cursor-pointer items-center gap-3 text-[15px] tracking-tight transition-colors duration-300 ${
-                    i === active ? 'font-medium text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
+                    i === active ? 'font-medium text-white' : 'text-neutral-500 hover:text-white'
                   }`}
                 >
                   <span
                     className={`h-px transition-all duration-300 ${
                       i === active
-                        ? 'w-7 bg-black'
-                        : 'w-2.5 bg-neutral-400 group-hover:w-5 group-hover:bg-neutral-900'
+                        ? 'w-7 bg-white'
+                        : 'w-2.5 bg-neutral-600 group-hover:w-5 group-hover:bg-white'
                     }`}
                   />
                   {p.title}
@@ -275,16 +282,16 @@ export function PillarsSequence() {
                 first-entry hint says how to move it, then fades on the first
                 scroll. */}
             <div className="mt-7 flex items-center gap-4">
-              <div className="relative h-px w-40 bg-neutral-300 sm:w-48">
+              <div className="relative h-px w-40 bg-white/15 sm:w-48">
                 <motion.div
                   style={{ scaleX: scrollYProgress }}
-                  className="absolute inset-0 origin-left bg-black"
+                  className="absolute inset-0 origin-left bg-white"
                 />
                 {PILLARS.slice(1).map((_, i) => (
                   <span
                     key={i}
                     style={{ left: `${((i + 1) / N) * 100}%` }}
-                    className="absolute top-1/2 h-1.5 w-px -translate-y-1/2 bg-neutral-400"
+                    className="absolute top-1/2 h-1.5 w-px -translate-y-1/2 bg-white/25"
                   />
                 ))}
               </div>
@@ -318,14 +325,14 @@ export function PillarsSequence() {
                 transition={{ duration: 0.45, ease: EASE }}
                 className="max-w-sm"
               >
-                <p className="text-[16px] font-medium leading-snug text-neutral-900">
+                <p className="mono-body text-[16px] leading-snug text-neutral-300">
                   {current.blurb}
                 </p>
                 <Link
                   href={current.href}
-                  className="group mt-4 inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.16em] text-neutral-900"
+                  className="group mt-4 inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.16em] text-white"
                 >
-                  <span className="border-b border-neutral-900 pb-0.5 transition-colors group-hover:border-transparent">
+                  <span className="border-b border-white/60 pb-0.5 transition-colors group-hover:border-transparent">
                     Know more
                   </span>
                   <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
@@ -346,10 +353,10 @@ export function PillarsSequence() {
               >
                 {current.stats.map((st) => (
                   <div key={st.label} className="flex flex-col items-end">
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.22em] text-neutral-400">
+                    <dt className="mono-eyebrow text-neutral-500">
                       {st.label}
                     </dt>
-                    <dd className="mt-0.5 text-[16px] font-medium text-neutral-900">
+                    <dd className="mt-1 text-[16px] font-medium text-white">
                       {st.value}
                     </dd>
                   </div>
