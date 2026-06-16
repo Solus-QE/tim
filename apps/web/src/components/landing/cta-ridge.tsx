@@ -32,7 +32,7 @@ export function CtaRidge({
     >
       <MercuryField intensity={0.7} seed={4} />
       {/* Sink the type-side into black so the headline reads over the flow. */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-black/70" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/55 to-black/80" />
 
       <div
         ref={ref}
@@ -44,13 +44,12 @@ export function CtaRidge({
           transition={{ duration: 1, ease: EASE }}
           className="reveal-ssr md:col-span-7"
         >
-          <p className="mono-eyebrow text-white/45">Next</p>
-          <h2 className="mono-display mt-10 max-w-3xl text-[clamp(2.9rem,8vw,6rem)] text-white">
+          <h2 className="mono-display max-w-3xl text-[clamp(2.9rem,8vw,6rem)] text-white">
             See the proof.
             <br />
             Then allocate.
           </h2>
-          <p className="mono-body mt-12 max-w-md text-pretty text-[17px] text-white/55">
+          <p className="mono-body mt-12 max-w-md text-pretty text-[17px] text-white/70">
             Join the waitlist and you will be among the first when verified
             traders go live. We are pre-revenue and pre-license today. The
             verification engine and the first verified profiles already work.

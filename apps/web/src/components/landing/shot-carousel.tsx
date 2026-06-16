@@ -180,8 +180,17 @@ export function ShotCarousel() {
             className="w-[88%] shrink-0 snap-start sm:w-[78%] lg:w-[68%]"
           >
             <div className="overflow-hidden border border-white/10 bg-neutral-950">
+              {/* Intrinsic dimensions (shots are 2880x1536) let the browser
+                  reserve the 15:8 box before load, so the frame never shifts. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.src} alt={s.alt} className="block w-full" loading="lazy" />
+              <img
+                src={s.src}
+                alt={s.alt}
+                width={2880}
+                height={1536}
+                className="block h-auto w-full"
+                loading="lazy"
+              />
             </div>
             {/* Quiet editorial caption, offset to the left of the frame. */}
             <figcaption className="mt-6 flex flex-col gap-3 md:flex-row md:items-baseline md:justify-between">
@@ -189,11 +198,11 @@ export function ShotCarousel() {
                 <p className="mono-head text-[clamp(1.15rem,2vw,1.5rem)] text-white">
                   {s.title}
                 </p>
-                <p className="mono-body mt-3 text-[14px] text-neutral-500">
+                <p className="mono-body mt-3 text-[14px] text-neutral-400">
                   {s.body}
                 </p>
               </div>
-              <span className="mono-eyebrow shrink-0 text-[10px] text-neutral-600 md:pl-8 md:text-right">
+              <span className="mono-eyebrow shrink-0 text-[10px] text-neutral-400 md:pl-8 md:text-right">
                 {s.url}
               </span>
             </figcaption>
@@ -204,7 +213,7 @@ export function ShotCarousel() {
       {/* Minimal chrome line: numeric index, a single hairline progress track,
           and quiet ghost controls. No pip cluster, no browser frame. */}
       <div className="container-wide mt-12 flex items-center gap-6">
-        <span className="mono-num shrink-0 text-[15px] text-neutral-500" aria-hidden>
+        <span className="mono-num shrink-0 text-[15px] text-neutral-400" aria-hidden>
           <span className="text-white">{pad(index)}</span>
           <span className="px-1.5 text-neutral-700">/</span>
           {pad(SHOTS.length - 1)}
@@ -215,16 +224,16 @@ export function ShotCarousel() {
           <span
             aria-hidden
             key={`${index}-${rotating}`}
-            className="absolute inset-y-0 left-0 bg-white"
+            className="absolute inset-y-0 left-0 w-full origin-left bg-white"
             style={
               rotating
                 ? {
-                    width: '0%',
+                    transform: 'scaleX(0)',
                     animation: `carousel-progress ${INTERVAL_MS}ms linear forwards`,
                   }
                 : {
-                    width: `${((index + 1) / SHOTS.length) * 100}%`,
-                    transition: 'width 600ms cubic-bezier(0.16,1,0.3,1)',
+                    transform: `scaleX(${(index + 1) / SHOTS.length})`,
+                    transition: 'transform 600ms cubic-bezier(0.16,1,0.3,1)',
                   }
             }
           />
@@ -258,7 +267,7 @@ export function ShotCarousel() {
         </div>
       </div>
 
-      <p className="container-wide mt-5 text-[12px] text-neutral-600">
+      <p className="container-wide mt-5 text-[12px] text-neutral-400">
         Real captures of the running app, currently {pad(index)} of{' '}
         {pad(SHOTS.length - 1)}: {active?.title ?? ''}. Seeded demo data carries
         the DEMO banner.
@@ -281,7 +290,7 @@ function CarouselButton({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="inline-flex h-10 w-10 items-center justify-center text-neutral-500 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+      className="inline-flex h-10 w-10 items-center justify-center text-neutral-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/50"
     >
       {children}
     </button>

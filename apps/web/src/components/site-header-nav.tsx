@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { SignOutButton } from './sign-out-button';
-import { ThemeToggle } from './theme-toggle';
 
 type MenuItem = { href: string; title: string; desc: string };
 
@@ -128,7 +127,6 @@ export function HeaderNav({
         </div>
 
         <div className="flex items-center gap-4 lg:gap-5">
-          <ThemeToggle className={onDark ? 'border-white/30 text-white' : 'border-line'} />
           {isSignedIn ? (
             <>
               <Link

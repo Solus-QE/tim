@@ -176,7 +176,7 @@ export function PillarsSequence() {
                 <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-2">
                   {p.stats.map((st) => (
                     <div key={st.label} className="flex justify-between gap-4 border-b border-white/10 py-1.5">
-                      <dt className="mono-eyebrow text-neutral-500">{st.label}</dt>
+                      <dt className="mono-eyebrow text-neutral-400">{st.label}</dt>
                       <dd className="text-sm font-medium text-white">{st.value}</dd>
                     </div>
                   ))}
@@ -260,8 +260,8 @@ export function PillarsSequence() {
                   type="button"
                   onClick={() => goTo(i)}
                   aria-current={i === active ? 'true' : undefined}
-                  className={`group flex w-fit cursor-pointer items-center gap-3 text-[15px] tracking-tight transition-colors duration-300 ${
-                    i === active ? 'font-medium text-white' : 'text-neutral-500 hover:text-white'
+                  className={`group flex w-fit cursor-pointer items-center gap-3 py-1.5 text-[15px] tracking-tight transition-colors duration-300 ${
+                    i === active ? 'font-medium text-white' : 'text-neutral-400 hover:text-white'
                   }`}
                 >
                   <span
@@ -295,12 +295,12 @@ export function PillarsSequence() {
                   />
                 ))}
               </div>
-              <span className="nums text-[11px] text-neutral-500" aria-hidden>
+              <span className="nums text-[11px] text-neutral-400" aria-hidden>
                 {String(active + 1).padStart(2, '0')} / {String(N).padStart(2, '0')}
               </span>
               <motion.span
                 style={{ opacity: hintOpacity }}
-                className="hidden items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] text-neutral-500 sm:flex"
+                className="hidden items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] text-neutral-400 sm:flex"
               >
                 Scroll to advance
                 <motion.span
@@ -335,7 +335,7 @@ export function PillarsSequence() {
                   <span className="border-b border-white/60 pb-0.5 transition-colors group-hover:border-transparent">
                     Know more
                   </span>
-                  <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
+                  <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">
                     {'→'}
                   </span>
                 </Link>
@@ -353,7 +353,7 @@ export function PillarsSequence() {
               >
                 {current.stats.map((st) => (
                   <div key={st.label} className="flex flex-col items-end">
-                    <dt className="mono-eyebrow text-neutral-500">
+                    <dt className="mono-eyebrow text-neutral-400">
                       {st.label}
                     </dt>
                     <dd className="mt-1 text-[16px] font-medium text-white">

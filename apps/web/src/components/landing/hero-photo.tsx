@@ -14,9 +14,10 @@ import { MercuryField } from './mercury-field';
 const WORDS = ['Proof', 'over', 'promises'];
 const EASE = [0.16, 1, 0.3, 1] as const;
 // The hero statement rises in as the preloader curtain lifts away (see
-// `.preloader*` in globals.css; the black curtain lifts ~1.55s and clears
-// ~2.55s), so the type surfaces with the reveal rather than sitting under it.
-const INTRO = 1.6;
+// `.preloader*` in globals.css; the black curtain lifts ~0.85s and clears
+// ~1.5s), so the type surfaces with the reveal rather than sitting under it.
+// Kept short so the LCP element paints well under the 2.5s target.
+const INTRO = 0.85;
 
 /**
  * Cinematic hero (monopo register). The composition IS the type: one monumental
@@ -100,7 +101,7 @@ export function HeroPhoto() {
       >
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-end">
           <div className="flex max-w-md flex-col items-start gap-4 md:items-end md:text-right">
-            <p className="mono-body text-[15px] text-white/60">
+            <p className="mono-body text-[15px] text-white/75">
               A marketplace pairing algorithmic traders with the accredited
               investors who back them, on track records anyone can verify.
             </p>
@@ -116,7 +117,7 @@ export function HeroPhoto() {
                 className="group inline-flex items-center gap-2 border-b border-white/30 pb-1 text-[12px] font-medium uppercase tracking-[0.18em] text-white/80 transition-colors hover:border-white hover:text-white"
               >
                 How it works
-                <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
+                <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">
                   {'→'}
                 </span>
               </Link>

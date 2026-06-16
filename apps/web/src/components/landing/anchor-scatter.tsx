@@ -39,16 +39,16 @@ function AnchorCard({ e }: { e: ChainTickerEntry }) {
           aria-hidden
         />
       </div>
-      <p className="nums mt-4 text-[10px] leading-relaxed text-white/35">
+      <p className="nums mt-4 text-[10px] leading-relaxed text-white/60">
         root {shortHash(e.rootHash)}
         <br />
         head #{e.tradeRangeEnd} · {e.anchoredAt.toISOString().slice(0, 10)}
       </p>
       <p className="mono-eyebrow mt-3 flex items-center gap-2 text-[9px]">
-        <span className={e.confirmed ? 'text-white/70' : 'text-white/35'}>
+        <span className={e.confirmed ? 'text-white/80' : 'text-white/60'}>
           {e.confirmed ? 'BTC confirmed' : 'BTC pending'}
         </span>
-        {e.isDemoSeed && <span className="text-white/40">DEMO</span>}
+        {e.isDemoSeed && <span className="text-white/60">DEMO</span>}
       </p>
     </Link>
   );
@@ -76,7 +76,7 @@ export function AnchorScatter({ entries }: { entries: ChainTickerEntry[] }) {
       <MercuryField intensity={0.4} seed={11} />
       <div className="absolute inset-0 bg-black/50" />
       <div className="container-wide relative z-10 pt-32 text-center md:pt-44">
-        <p className="mono-eyebrow text-white/40">Anchored to Bitcoin</p>
+        <p className="mono-eyebrow text-white/60">Anchored to Bitcoin</p>
         <p className="mono-display mx-auto mt-10 max-w-3xl text-[clamp(1.85rem,4.4vw,3.4rem)] text-white/90">
           Every verified record is written into Bitcoin, so a track record
           cannot be quietly rewritten later.

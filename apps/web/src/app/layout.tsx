@@ -67,27 +67,19 @@ export const metadata: Metadata = {
 // is what carries scale. Applies to all nested routes.
 export const dynamic = 'force-dynamic';
 
-// Runs before first paint to set the theme class, avoiding a flash of the wrong
-// theme. Stored preference wins; otherwise the site is light-first by default
-// (the editorial redesign), regardless of the OS setting. The server ships no
-// theme class, so this only does work for a stored dark preference.
-const themeScript = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':false;var e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      // Light-first: the server ships no theme class so no-JS visitors and
-      // first paints are light; the no-flash script adds `dark` only when a
-      // stored preference says so. `suppressHydrationWarning` covers that
-      // swap. scroll-smooth serves same-page anchors (the landing's workflow
-      // rail); Lenis overrides it while active, and the global reduced-motion
-      // override forces scroll-behavior back to auto.
-      className={`${switzer.variable} ${mono.variable} ${fraunces.variable} scroll-smooth`}
+      // Single-theme: the whole app wears the monopo dark register, so the
+      // server ships class="dark" and there is no toggle or no-flash swap.
+      // scroll-smooth serves same-page anchors (the landing's workflow rail);
+      // Lenis overrides it while active, and the global reduced-motion override
+      // forces scroll-behavior back to auto.
+      className={`${switzer.variable} ${mono.variable} ${fraunces.variable} scroll-smooth dark`}
     >
       <body className="min-h-screen flex flex-col font-sans">
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/* Fail-safe for the framer-motion scroll reveals: with JavaScript
             disabled the entrance animations never run, so their initial hidden
             state would persist. This forces any reveal-marked element visible

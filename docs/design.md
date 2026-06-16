@@ -1,5 +1,49 @@
 # Design system
 
+## Current direction (2026-06-16) — app-wide monopo dark rebrand
+
+**This section is the source of truth and supersedes the Tresmares light-register
+description below (kept as history).** The whole app now wears the landing's
+**monopo register**: a single-theme, cool achromatic **dark** system.
+
+- **One theme, dark.** `html` ships `class="dark"`; there is no toggle and no
+  no-flash swap (both removed). The `.dark` block in `globals.css` is the live
+  palette; the `:root,.light` light tokens are dead/unused (kept only so the
+  variable names resolve).
+- **Cool achromatic palette.** Pure-black canvas (`--canvas` #000, `--canvas-alt`
+  #0A0A0A, `--canvas-card` #171717), near-white ink (`--ink` #FAFAFA, `--ink-muted`
+  #A3A3A3 neutral-400, `--ink-subtle` #8A8A8A), white hairlines at low alpha
+  (`--line` rgba(255,255,255,.10) etc.). Never the old warm obsidian.
+- **The accent is now WHITE (monochrome).** `--brand`/`--accent` = #FFFFFF with
+  black `--brand-fg`, so every `bg-accent` pill is white-with-black-text and every
+  `text-accent`/focus ring is white. **The Tresmares red #E41613 is retired from
+  chrome.** It survives only as a defined-but-unused token.
+- **P&L green/red is the only colour left.** `--success` / `--danger` stay true
+  green/red and remain the sole hues in the UI, always with up/down context
+  (color is never the only channel). The qualitative regime palette in
+  `stress-compare-chart.tsx` and the verified-green badge are the other sanctioned
+  data-colour exceptions. Never set P&L in the accent.
+- **Type: monopo register.** Switzer throughout; `.display` and `.statement`
+  lightened to weight 400 (from 500) so app headings read in the landing's
+  whisper voice while staying legible at small sizes. The landing's `.mono-*`
+  classes (whisper-300) carry the monumental landing heroes. Fraunces serif
+  numerals are no longer the headline device but the family stays available.
+- **Cinematic on the landing, restrained on product UI.** The landing keeps the
+  full treatment (WebGL mercury field, curtain preloader, pinned morphing act,
+  scroll choreography). Dashboards, paper desk, admin, onboarding, and forms get
+  the dark monopo type + black/white framing but stay calm, dense, and fast — no
+  mercury fields or scroll acts.
+- **Mechanics.** The rebrand was done at the **token level** (rewrite the `.dark`
+  vars), so every token-based page flipped at once; outside `components/landing/`
+  almost nothing hardcodes colour. OG images (`opengraph-image.tsx` ×2) were
+  re-paletted to monochrome (verified-green + P&L kept). Still true: never
+  hardcode hex in components, use token classes; keep DEMO markers + the
+  pre-license strip; brand-red and danger-red remain separate tokens.
+
+---
+
+## Legacy: Tresmares light register (historical, superseded 2026-06-16)
+
 The web app's visual language, rebuilt 2026-06-15 as a **faithful clone of the
 tresmarescapital.com register** (the user's explicit, repeated reference). This
 supersedes the 2026-06-14 "light editorial" pass: a **crisp pure-white / near-

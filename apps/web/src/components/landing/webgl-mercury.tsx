@@ -53,11 +53,14 @@ float noise(vec2 p) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 // Few-octave fBm -> large, SMOOTH folds (satin / soft liquid, not sharp marble).
+// Three octaves: the field is soft enough that a fourth adds detail the blur and
+// lighting wash out anyway, so we drop it to cut per-pixel cost (silk() calls fbm
+// up to nine times per fragment for the height + normal samples).
 float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.55;
   mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 3; i++) {
     v += a * noise(p);
     p = m * p;
     a *= 0.5;

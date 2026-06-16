@@ -40,16 +40,16 @@ function Cell({ stat, delay }: { stat: Stat; delay: number }) {
             Live
           </span>
         ) : (
-          <span className="mono-eyebrow text-neutral-600">Built in</span>
+          <span className="mono-eyebrow text-neutral-400">Built in</span>
         )}
-        <span className="mono-body mt-5 block max-w-[15rem] text-[15px] leading-snug text-neutral-500">
+        <span className="mono-body mt-5 block max-w-[15rem] text-[15px] leading-snug text-neutral-400">
           {stat.label}
         </span>
       </div>
       <span
         className={cn(
           'mono-num mt-12 text-[clamp(4.5rem,10vw,9.5rem)]',
-          isLive ? 'text-white' : 'text-neutral-700',
+          isLive ? 'text-white' : 'text-neutral-500',
         )}
       >
         {figure}
@@ -90,7 +90,7 @@ export function StatsGrid({
     <section className="border-t border-white/10 bg-black">
       <div className="container-wide grid gap-x-24 gap-y-16 py-28 md:grid-cols-[minmax(0,22rem)_1fr] md:py-44 lg:gap-x-32">
         <div className="md:sticky md:top-28 md:self-start md:py-11">
-          <p className="mono-eyebrow mb-8 text-neutral-500">By the numbers</p>
+          <p className="mono-eyebrow mb-8 text-neutral-400">By the numbers</p>
           <p className="mono-body text-pretty text-[21px] leading-relaxed text-neutral-300">
             What it buys you is a track record nobody can quietly edit. A trader
             connects a brokerage account; every fill is hashed into a chain and
@@ -107,7 +107,7 @@ export function StatsGrid({
             <span className="border-b border-white pb-1 transition-colors group-hover:border-transparent">
               How it works
             </span>
-            <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
+            <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">
               {'→'}
             </span>
           </Link>

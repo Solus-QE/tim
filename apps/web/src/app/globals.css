@@ -104,45 +104,53 @@
     --field-danger: 217 45 32;
   }
 
-  /* ── Obsidian tokens (the served default; html ships class="dark") ─────── */
+  /* ── Monopo tokens (the served default; html ships class="dark") ─────────
+   * The whole app now wears the landing's monopo register: a COOL pure-black
+   * frame, near-white achromatic ink, white hairlines at low alpha, and ONE
+   * monochrome accent — WHITE (black text on it), so every bg-accent / text-accent
+   * / focus-ring chrome that used to be red now reads white. The Tresmares red is
+   * retired from chrome. P&L stays true green / true red (success / danger) — the
+   * ONLY colour left in the UI, carried with up/down context. Single-theme: there
+   * is no light variant in use (the toggle was removed). */
   .dark {
     color-scheme: dark;
 
-    /* warm near-white ink on obsidian; muted tones stay warm */
-    --ink: 245 242 238;       /* #F5F2EE */
-    --ink-muted: 179 172 168; /* #B3ACA8 */
-    --ink-subtle: 138 132 127;/* #8A847F */
+    /* cool achromatic ink on pure black, never warm */
+    --ink: 250 250 250;       /* #FAFAFA near-white */
+    --ink-muted: 163 163 163; /* #A3A3A3 neutral-400 — ~8.3:1 on black */
+    --ink-subtle: 138 138 138;/* #8A8A8A — quietest structural gray, ~5.6:1 */
 
-    /* warm obsidian, never cool blue-black. Cards rise ABOVE the page;
-     * inset panels sink BELOW it (canvas-deep), inverting the old trick. */
-    --canvas: 14 13 12;       /* #0E0D0C */
-    --canvas-alt: 19 18 17;   /* #131211 */
-    --canvas-card: 24 23 22;  /* #181716 */
-    --canvas-deep: 9 9 8;     /* #090908 */
-    --canvas-stage: 28 27 26; /* #1C1B1A the pinned-act stage on dark */
+    /* pure-black surfaces; cards lift by a faint neutral step, never warmth */
+    --canvas: 0 0 0;          /* #000000 the landing frame */
+    --canvas-alt: 10 10 10;   /* #0A0A0A neutral-950 tonal band */
+    --canvas-card: 23 23 23;  /* #171717 neutral-900 — card lift */
+    --canvas-deep: 0 0 0;     /* #000000 deepest inset */
+    --canvas-stage: 23 23 23; /* #171717 the pinned-act stage */
 
-    /* warm cream hairlines at low alpha */
-    --line: rgba(240, 227, 222, 0.1);
-    --line-strong: rgba(240, 227, 222, 0.2);
-    --line-warm: rgba(240, 227, 222, 0.16);
+    /* white hairlines at low alpha (the landing's border-white/10..18) */
+    --line: rgba(255, 255, 255, 0.1);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --line-warm: rgba(255, 255, 255, 0.14);
 
-    --dot: rgba(240, 227, 222, 0.1);
+    --dot: rgba(255, 255, 255, 0.1);
 
-    /* same Tresmares red on obsidian; a lighter red reads as text/link on dark,
-     * the pill keeps warm-white text on the red fill. */
-    --brand: 225 20 15;       /* #E1140F */
-    --brand-fg: 250 249 247;
-    --accent-hover: 255 64 52;  /* #FF4034 lighter red — pill hover on dark */
-    --accent-muted: 240 78 68;  /* #F04E44 red text/links on dark */
-    --spring: 225 20 15;
-    --spring-fg: 250 249 247;
+    /* the one accent is now WHITE: pills are white with black text, like the
+     * landing. accent-muted is near-white for text/links; accent-hover dims a
+     * step for the pill hover. */
+    --brand: 255 255 255;     /* #FFFFFF */
+    --brand-fg: 0 0 0;        /* black text on the white fill */
+    --accent-hover: 212 212 212; /* #D4D4D4 neutral-300 — pill hover */
+    --accent-muted: 245 245 245; /* #F5F5F5 — text/links */
+    --spring: 255 255 255;
+    --spring-fg: 0 0 0;
 
     --accent: var(--brand);
     --accent-fg: var(--brand-fg);
 
-    /* warm cream emphasis text for dark panels / footer */
-    --cream: 240 227 222;     /* #F0E3DE */
+    /* emphasis text for the deep panels / footer (near-white, not cream) */
+    --cream: 250 250 250;     /* #FAFAFA */
 
+    /* P&L semantics — the only colour left. True green / true red. */
     --success: 0 189 125;     /* #00BD7D */
     --danger: 244 117 106;    /* #F4756A */
     --warn: 232 163 61;       /* #E8A33D */
@@ -150,27 +158,28 @@
     --term-green: 0 189 125;
     --term-amber: 232 163 61;
 
+    /* product-area category hues — kept for sparing data coding only */
     --cat-blue: 77 184 255;   /* #4DB8FF */
     --cat-green: 0 189 125;
 
     --shadow-card: none;
-    --shadow-card-lg: 0 1px 0 0 rgb(255 255 255 / 0.03), 0 24px 60px -32px rgb(0 0 0 / 0.7);
+    --shadow-card-lg: 0 1px 0 0 rgb(255 255 255 / 0.04), 0 24px 60px -32px rgb(0 0 0 / 0.8);
     --shadow-brand: none;
 
-    /* experiential layer: light emission in ember + cream ONLY */
-    --glow-ember: 0 0 0 1px rgb(225 20 15 / 0.25), 0 0 24px rgb(225 20 15 / 0.18);
-    --glow-ember-strong: 0 0 0 1px rgb(225 20 15 / 0.45), 0 0 48px rgb(225 20 15 / 0.3);
-    /* 0.8 alpha: translucent enough to feel the field move behind it,
-     * opaque enough that dropdown text never fights the backdrop. */
-    --glass-bg: rgba(24, 23, 22, 0.8);
-    --glass-line: rgba(240, 227, 222, 0.14);
+    /* experiential layer: monochrome white emission now (ember retired) */
+    --glow-ember: 0 0 0 1px rgb(255 255 255 / 0.16), 0 0 24px rgb(255 255 255 / 0.08);
+    --glow-ember-strong: 0 0 0 1px rgb(255 255 255 / 0.3), 0 0 44px rgb(255 255 255 / 0.14);
+    /* 0.8 alpha: translucent enough to feel motion behind it, opaque enough that
+     * dropdown text never fights the backdrop. */
+    --glass-bg: rgba(10, 10, 10, 0.8);
+    --glass-line: rgba(255, 255, 255, 0.12);
 
     /* capital-field colors, read by the WebGL layer like InteractiveDots
-     * reads --dot. Cream nodes, blue investor / ember trader populations. */
-    --field-node: 240 227 222;
+     * reads --dot. Achromatic now: white nodes, white links. */
+    --field-node: 250 250 250;
     --field-investor: 77 184 255;
-    --field-trader: 255 94 31;
-    --field-link: 240 227 222;
+    --field-trader: 250 250 250;
+    --field-link: 250 250 250;
     --field-link-alpha: 0.16;
     --field-danger: 244 117 106;
   }
@@ -218,8 +227,12 @@
    * negative tracking, sub-1.0 leading. Per-use text-* sizes layer on top. */
   .display {
     font-family: theme('fontFamily.display');
-    font-weight: 500;
-    letter-spacing: -0.04em;
+    /* Monopo register: a lighter editorial weight than the old 500, so app
+     * headings read in the same whisper voice as the landing while staying
+     * legible at small sizes on the black canvas (true 300 is reserved for the
+     * landing's monumental .mono-* heroes). */
+    font-weight: 400;
+    letter-spacing: -0.035em;
     line-height: 0.95;
   }
   /* The big calm statement line — the reference's core move. One thought per
@@ -227,8 +240,8 @@
    * default; override with text-* where a section needs a different scale. */
   .statement {
     font-family: theme('fontFamily.display');
-    font-weight: 500;
-    letter-spacing: -0.04em;
+    font-weight: 400;
+    letter-spacing: -0.035em;
     line-height: 0.96;
     font-size: clamp(1.95rem, 4vw, 3.5rem);
   }
@@ -442,10 +455,10 @@
   /* Autoplay progress fill inside the carousel's active pip. */
   @keyframes carousel-progress {
     from {
-      width: 0%;
+      transform: scaleX(0);
     }
     to {
-      width: 100%;
+      transform: scaleX(1);
     }
   }
   /* Gentle vertical float for the hero visual. */
@@ -681,19 +694,18 @@
     letter-spacing: -0.006em;
   }
 
-  /* Mercury liquid field — the monopo "organic 3D render" rebuilt in pure CSS +
-   * SVG. Six heavily-blurred gradient lobes in the muted mercury palette (deep
+  /* Mercury liquid field — the monopo "organic 3D render" fallback in pure CSS.
+   * Six heavily-blurred gradient lobes in the muted mercury palette (deep
    * olive-green, amber/gold, warm copper, oxblood, plus a molten gold highlight)
-   * drift over black and glow via screen blend; a static SVG turbulence +
-   * displacement field (.mercury-warp -> url(#mercuryWarp)) marbles their smooth
-   * edges into flowing liquid as they pass through it, and a slow conic sheen
-   * sweeps a metallic caustic across them. This is the ONE place colour lives on
-   * the landing — the reference reserves colour for hero imagery and renders; UI
-   * chrome stays achromatic. Freezes under reduced motion. */
-  /* The displacement filter itself is applied inline per instance (the filter id
-   * carries a seed so repeated frames differ); this class only owns the isolation
-   * the screen-blended lobes need so they composite among themselves before the
-   * warp, then over black. */
+   * drift over black and glow via screen blend; a slow conic sheen sweeps a
+   * metallic caustic across them. The heavy blur + screen blend already read as
+   * flowing liquid, so the earlier viewport-sized SVG feDisplacementMap warp was
+   * dropped (too costly on first paint for the no-WebGL path). This is the ONE
+   * place colour lives on the landing — the reference reserves colour for hero
+   * imagery and renders; UI chrome stays achromatic. Freezes under reduced
+   * motion. */
+  /* This class only owns the isolation the screen-blended lobes need so they
+   * composite among themselves before drawing over black. */
   .mercury-warp {
     isolation: isolate;
   }
@@ -785,7 +797,7 @@
     place-items: center;
     background-color: #000000;
     will-change: transform;
-    animation: preloader-lift 1.0s cubic-bezier(0.76, 0, 0.24, 1) 1.55s forwards;
+    animation: preloader-lift 0.65s cubic-bezier(0.76, 0, 0.24, 1) 0.85s forwards;
   }
   /* Clip window: the wordmark rises into view from behind its own top edge. */
   .preloader__word {
@@ -803,7 +815,7 @@
     color: #f2f0ec;
     transform: translateY(115%);
     will-change: transform;
-    animation: preloader-rise 1.0s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards;
+    animation: preloader-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
   }
   @keyframes preloader-rise {
     to {

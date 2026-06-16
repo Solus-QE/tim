@@ -53,7 +53,7 @@ export default async function LandingPage() {
         <Reveal stagger className="container-wide py-24 md:py-32">
           <div className="grid gap-x-12 gap-y-6 md:grid-cols-12 md:items-end">
             <div className="md:col-span-7">
-              <p data-rv className="mono-eyebrow text-neutral-500">
+              <p data-rv className="mono-eyebrow text-neutral-400">
                 The mechanism
               </p>
               <Parallax distance={18} className="mt-6">
@@ -90,10 +90,7 @@ export default async function LandingPage() {
       <section className="border-t border-white/10 bg-black">
         <Reveal stagger>
           <div className="container-wide pt-24 md:pt-32">
-            <p data-rv className="mono-eyebrow text-neutral-500">
-              The product
-            </p>
-            <div className="mt-6 flex flex-col gap-x-12 gap-y-4 md:flex-row md:items-end md:justify-between">
+            <div className="flex flex-col gap-x-12 gap-y-4 md:flex-row md:items-end md:justify-between">
               <Parallax distance={14} className="max-w-xl">
                 <h2
                   data-rv
@@ -121,12 +118,9 @@ export default async function LandingPage() {
 
       {/* 8 · Built for both sides — a calm black editorial break, two columns
             split by a single hairline. No card chrome, no numbered lists. */}
-      <section className="relative bg-black text-white">
+      <section className="relative overflow-x-clip bg-black text-white">
         <Reveal stagger className="container-hero py-28 md:py-44">
-          <p data-rv className="mono-eyebrow text-white/50">
-            Two sides, one record
-          </p>
-          <ScrollSlideX from="3%" to="-7%" className="mt-8">
+          <ScrollSlideX from="3%" to="-7%">
             <h2
               data-rv
               style={rv(80)}
@@ -190,7 +184,7 @@ function AudienceColumn({
 }) {
   return (
     <div data-rv style={rv(delay)} className={className}>
-      <p className="mono-eyebrow text-white/45">{eyebrow}</p>
+      <p className="mono-eyebrow text-white/60">{eyebrow}</p>
       <h3 className="mono-head mt-6 text-[clamp(1.9rem,3vw,2.6rem)] text-white">{title}</h3>
       <p className="mono-body mt-6 max-w-md text-pretty text-[17px] text-white/60">{body}</p>
       <Link
@@ -200,7 +194,7 @@ function AudienceColumn({
         <span className="border-b border-white/40 pb-1 transition-colors group-hover:border-transparent">
           {ctaLabel}
         </span>
-        <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
+        <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">
           {'→'}
         </span>
       </Link>

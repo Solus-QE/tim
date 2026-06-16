@@ -17,7 +17,7 @@ export default function OG() {
           display: 'flex',
           flexDirection: 'column',
           padding: '72px',
-          background: '#0e0d0c',
+          background: '#000000',
           color: '#fafafa',
           fontFamily: 'system-ui, sans-serif',
         }}
@@ -28,8 +28,8 @@ export default function OG() {
               width: 56,
               height: 56,
               borderRadius: 28,
-              background: '#ff5e1f',
-              color: '#fafafa',
+              background: '#ffffff',
+              color: '#000000',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -39,34 +39,35 @@ export default function OG() {
           >
             S
           </div>
-          <div style={{ fontSize: 40, fontWeight: 600, color: '#f0e3de' }}>Sisul</div>
+          <div style={{ fontSize: 40, fontWeight: 600, color: '#fafafa' }}>Sisul</div>
         </div>
         <div
           style={{
             marginTop: 72,
             fontSize: 64,
-            fontWeight: 700,
-            letterSpacing: '-0.02em',
+            fontWeight: 600,
+            letterSpacing: '-0.03em',
             lineHeight: 1.05,
             maxWidth: 900,
+            color: '#a3a3a3',
             display: 'flex',
             flexDirection: 'column',
             gap: 16,
           }}
         >
           <div>A US marketplace connecting</div>
-          <div style={{ color: '#ff5e1f' }}>profitable algorithmic traders</div>
+          <div style={{ color: '#fafafa' }}>profitable algorithmic traders</div>
           <div>with accredited investors.</div>
         </div>
         <div
           style={{
             marginTop: 'auto',
             paddingTop: 32,
-            borderTop: '1px solid rgba(240, 227, 222, 0.18)',
+            borderTop: '1px solid rgba(255, 255, 255, 0.18)',
             display: 'flex',
             gap: 32,
             fontSize: 20,
-            color: '#b3aca8',
+            color: '#a3a3a3',
           }}
         >
           <span>Cryptographically verified track records</span>

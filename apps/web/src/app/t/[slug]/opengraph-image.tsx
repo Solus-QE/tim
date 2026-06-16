@@ -30,7 +30,7 @@ export default async function OG({ params }: { params: { slug: string } }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: '#0e0d0c',
+            background: '#000000',
             color: '#fafafa',
             fontSize: 64,
             fontWeight: 700,
@@ -55,7 +55,7 @@ export default async function OG({ params }: { params: { slug: string } }) {
   const fmtNum = (v: number | null) => (v === null ? '-' : v.toFixed(2));
 
   const returnColor =
-    totalReturn === null ? '#b3aca8' : totalReturn >= 0 ? '#00bd7d' : '#f4756a';
+    totalReturn === null ? '#a3a3a3' : totalReturn >= 0 ? '#00bd7d' : '#f4756a';
 
   return new ImageResponse(
     (
@@ -66,7 +66,7 @@ export default async function OG({ params }: { params: { slug: string } }) {
           display: 'flex',
           flexDirection: 'column',
           padding: '64px 72px',
-          background: '#0e0d0c',
+          background: '#000000',
           color: '#fafafa',
           fontFamily: 'system-ui, sans-serif',
         }}
@@ -78,8 +78,8 @@ export default async function OG({ params }: { params: { slug: string } }) {
               width: 36,
               height: 36,
               borderRadius: 18,
-              background: '#ff5e1f',
-              color: '#fafafa',
+              background: '#ffffff',
+              color: '#000000',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -89,8 +89,8 @@ export default async function OG({ params }: { params: { slug: string } }) {
           >
             S
           </div>
-          <div style={{ fontSize: 28, fontWeight: 600, color: '#f0e3de' }}>Sisul</div>
-          <div style={{ fontSize: 16, color: '#b3aca8', marginLeft: 8 }}>
+          <div style={{ fontSize: 28, fontWeight: 600, color: '#fafafa' }}>Sisul</div>
+          <div style={{ fontSize: 16, color: '#a3a3a3', marginLeft: 8 }}>
             verified algorithmic trader
           </div>
         </div>
@@ -128,7 +128,7 @@ export default async function OG({ params }: { params: { slug: string } }) {
               height: 24,
               borderRadius: 999,
               background: '#00bd7d',
-              color: '#0e0d0c',
+              color: '#000000',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -148,7 +148,7 @@ export default async function OG({ params }: { params: { slug: string } }) {
             gap: 64,
             marginTop: 'auto',
             paddingTop: 40,
-            borderTop: '1px solid rgba(240, 227, 222, 0.18)',
+            borderTop: '1px solid rgba(255, 255, 255, 0.18)',
           }}
         >
           <Metric label="12-mo return" value={fmtPct(totalReturn)} color={returnColor} />
@@ -169,7 +169,7 @@ function Metric({ label, value, color }: { label: string; value: string; color: 
           fontSize: 14,
           textTransform: 'uppercase',
           letterSpacing: '0.08em',
-          color: '#b3aca8',
+          color: '#a3a3a3',
         }}
       >
         {label}

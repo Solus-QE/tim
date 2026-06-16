@@ -147,6 +147,18 @@ chrome-devtools, never edits code, and writes reports to the gitignored
   on `mock` it uses the deterministic mark; `live` never places an order.
   Post-license, per-investor execution moves to the Alpaca Broker API (paper
   Phase 1–3 mirror investors with scaled copies of the trader's one fill).
+- Web design (2026-06-16, **app-wide monopo dark** — current): the WHOLE app now
+  wears the landing's monopo register. Single-theme **DARK**, cool achromatic
+  (#000 canvas, #FAFAFA ink, white hairlines), ONE **monochrome WHITE** accent —
+  the Tresmares red is retired from chrome; **P&L stays true green/red** (the only
+  colour). Implemented at the `.dark` token level in
+  `apps/web/src/app/globals.css` (html ships `class="dark"`, theme toggle + light
+  theme removed). `.display`/`.statement` lightened 500->400. Landing keeps the
+  full cinematic motion (WebGL mercury, preloader, pinned act); product UI
+  (dashboard/paper/admin/onboarding/forms) gets the type + black/white hairline
+  framing only (restrained). **Read [`docs/design.md`](docs/design.md) "Current
+  direction" before restyling.** The 2026-06-15 Tresmares-faithful note below is
+  now historical.
 - Web design system (2026-06-15, Tresmares-faithful): a deliberate close clone
   of **tresmarescapital.com** (the user's repeated reference), superseding the
   2026-06-14 "light editorial" pass which had the right bones but missed what
