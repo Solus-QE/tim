@@ -1,13 +1,22 @@
-# tim
+# Sisul
 
-> US algorithmic trader capital marketplace. Verified track records,
-> separately managed accounts, performance fees only.
+> _Codebase codename: `tim`. The product brand is **Sisul**; the package
+> namespace (`@tim/*`), repo paths, session cookie, and internal crypto tags
+> keep the original `tim` name and are load-bearing — do not blanket-rename._
 
-**Status:** Pre-launch, pre-license. Phase 0 foundation complete. The
-verification engine works end-to-end on seeded data; the marketplace UI
-renders verified profiles. Not currently a registered investment
-adviser. Not currently accepting capital. See
-[`docs/regulatory.md`](docs/regulatory.md) for the full picture.
+> A US capital marketplace connecting profitable algorithmic traders with
+> accredited investors. Track records are verified cryptographically — a
+> tamper-evident hash chain built over trades pulled read-only from the
+> trader's broker (e.g. Alpaca) and anchored to Bitcoin via OpenTimestamps.
+> Investor capital stays in the investor's own separately managed account and
+> mirrors the trader in real time. Performance fees only.
+
+**Status:** Pre-launch, pre-license. The verification engine, marketplace,
+dashboards, trade-mirror simulation, paper-trading sim, Stress Lab, and admin
+queue are all live; the legal gate (RIA licensure) is what's pending. Not
+currently a registered investment adviser. Not currently accepting capital or
+moving real money. See [`docs/regulatory.md`](docs/regulatory.md) for the full
+picture.
 
 ---
 
@@ -124,11 +133,21 @@ uv run pyright
 - Alpaca integration: engine `MockAlpacaClient` (default, works with no
   credentials, deterministic per account) plus an `AlpacaHTTPClient` that
   reads the Alpaca Trading API over HTTPS (via `httpx`) for the `paper`
-  and `live` backends — read-only, no orders ever placed. Onboarding pulls
-  trades from Alpaca only — no user-pasted CSV path, because that would
-  defeat the verification thesis. See `docs/alpaca-setup.md`.
+  and `live` backends. The import path is read-only; the only write is a
+  market order on the **paper** Trading API used by the paper-trading sim
+  (refused on `live`). Onboarding pulls trades from Alpaca only — no
+  user-pasted CSV path, because that would defeat the verification thesis.
+  See `docs/alpaca-setup.md`.
 - Trade-mirroring simulation: engine `/mirror/{slug}` replay, web
   `/dashboard/mirror` side-by-side dashboard, subscribe action.
+- Paper-trading simulation: a clearly-labeled PAPER mirror of the
+  post-license managed-SMA mechanic — a trader places paper orders on their
+  desk (`/dashboard/paper`) and every investor mirror receives a
+  proportionally-scaled fill. Positions, cash, equity, and PnL are derived
+  from the fill ledger, never stored.
+- Hardened custom auth: email/password, authenticator-app 2FA (TOTP),
+  HMAC-signed cookies backed by revocable `user_sessions`, and
+  Postgres-backed single-use magic links. No third-party auth provider.
 - Admin queue at `/admin/traders` for approving new traders.
 - Stress Lab v2: StrategyDNA + curated market regimes + deterministic
   single-path behavioral simulator at `/t/[slug]/stress`. Reports are
@@ -142,8 +161,6 @@ uv run pyright
 
 ## What is not built yet
 
-- External auth provider / password auth (custom cookie sessions and
-  Postgres-backed magic links are live)
 - Accredited-investor verification via Parallel Markets (Phase 2)
 - LOI signing via DocuSign (Phase 2)
 - Background jobs for chain rebuild + anchoring (Phase 3+)

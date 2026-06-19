@@ -18,6 +18,156 @@ whole stack locally with the engine private and `/api/healthz` green.
 
 ---
 
+# Two ways to deploy
+
+- **Free MVP tier (start here):** web on **Vercel**, engine on **Render free**,
+  Postgres on **Neon**. $0, code stays private, auto-deploys on every push. The
+  public site never cold-starts. This is documented immediately below.
+- **Paid all-Render HA (scale up later):** everything on Render with a *private*
+  engine + managed Postgres + autoscaling, behind Cloudflare. Documented from
+  "## The shape" onward. `render.yaml` in the repo is now the free engine-only
+  blueprint; its header comment explains how to grow into the HA topology.
+
+---
+
+# Free MVP tier — Vercel + Render + Neon
+
+Topology (only the website is internet-facing; the engine has a public URL but
+is gated):
+
+| Piece | Home | Public? |
+|---|---|---|
+| web (Next.js, `apps/web`) | **Vercel** Hobby | yes (the site) |
+| engine (FastAPI, `apps/engine`) | **Render** free web service | yes, secret + CORS gated |
+| Postgres | **Neon** free | no (credentials) |
+
+Why this split: Vercel is purpose-built for Next.js and never cold-starts, so
+the public site is always instant; Vercel can't run the long-lived FastAPI
+server, so the engine stays a container on Render free; Render's free Postgres
+**expires ~30 days after creation**, so the database is **Neon** (free +
+persistent). All data lives in Postgres (the engine writes no local files), so
+Neon gives the same persistence as local dev.
+
+**Cold-start caveat:** the Render free engine sleeps after ~15 min idle; the
+first `/verify` `/mirror` `/stress` call then takes ~30-60s to wake. The landing
+and all anonymous pages are on Vercel and never sleep. Optional later fixes: a
+free uptime pinger on the engine, or upgrade the engine to Render Starter
+(~$7/mo).
+
+## 1. Neon (Postgres)
+
+Create a free Neon project. Copy **both** connection strings from the dashboard:
+
+- **Pooled** (host contains `-pooler`) — used by Vercel's serverless web app.
+- **Direct** (no `-pooler`) — used by the Render engine and by the one-time
+  schema push. The engine uses server-side prepared statements (psycopg), which
+  the pooled pgbouncer endpoint breaks.
+
+Both include `?sslmode=require`; keep it. Prisma (`postgresql://`) and the engine
+(rewrites to `postgresql+psycopg://` itself) both accept it.
+
+## 2. Secrets
+
+```powershell
+# AUTH_SECRET (>= 32 chars) and ENGINE_SHARED_SECRET
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+`ENGINE_SHARED_SECRET` must be the **same value** on Vercel and Render (the two
+platforms can't auto-share it). The engine refuses to boot on Render with the
+default value; the web refuses an `AUTH_SECRET` under 32 chars.
+
+## 3. GitHub
+
+Render and Vercel both deploy from GitHub (private repos are fine on both free
+tiers — your code is not made public). The repo's current `origin` is a
+self-hosted Gitea, which neither platform can watch, so push the deploy branch
+to your GitHub repo and connect that:
+
+```powershell
+git remote add github https://github.com/<you>/<repo>.git
+git push github <branch>:main   # both platforms auto-deploy the branch they track
+```
+
+## 4. Vercel (web app)
+
+Import the GitHub repo, then:
+
+1. **Root Directory** = `apps/web`. Vercel auto-detects Next.js. Ensure
+   **"Include files outside the Root Directory in the Build Step"** is enabled
+   (needed so the `@tim/db` workspace + Prisma schema are present; Vercel usually
+   auto-enables this for a detected pnpm workspace).
+2. The build command is pinned by `apps/web/vercel.json`
+   (`prisma generate` then `next build`, bypassing the repo's `dotenv -e
+   ../../.env` wrappers, which have no root `.env` on Vercel). The build is
+   DB-free (every route is dynamic), so no live DB is needed at build.
+3. **Environment variables** (Production):
+   - `DATABASE_URL` = Neon **pooled** string
+   - `AUTH_SECRET` = generated above
+   - `ENGINE_SHARED_SECRET` = generated above (same value as Render)
+   - `ENGINE_URL` = the Render engine's public URL, e.g.
+     `https://tim-engine.onrender.com` (Render shows the exact host)
+   - `NEXT_PUBLIC_APP_URL` = `https://www.sisul.app`
+   - (email, optional) `RESEND_API_KEY`, `MAIL_FROM`
+   - (gate, recommended pre-license) `SITE_PASSWORD` (+ optional `SITE_USER`)
+
+## 5. Render (engine)
+
+New > Blueprint on the same repo uses `render.yaml` (the free engine-only
+blueprint), or create one free web service manually: runtime Docker,
+Dockerfile `apps/engine/Dockerfile`, context `.`. Set the `sync: false` vars:
+
+- `ENGINE_SHARED_SECRET` = the same value as Vercel
+- `ENGINE_ALLOWED_ORIGINS` = `https://www.sisul.app`
+- `DATABASE_URL` = Neon **direct** string
+
+`PORT`/`ENGINE_PORT` (pinned to 10000), `ENGINE_HOST`, `PYTHON_ENV`, and
+`ALPACA_BACKEND=mock` are already set by the blueprint.
+
+## 6. Schema + demo data
+
+The images don't ship the Prisma CLI, so push the schema once from your machine
+against Neon's **direct** string, then seed the labeled DEMO traders:
+
+```powershell
+$env:DATABASE_URL = "<neon DIRECT string>"; pnpm db:push
+$env:DATABASE_URL = "<neon DIRECT string>"; pnpm seed:trader -- --rebuild
+```
+
+Schema changes later = re-run `pnpm db:push`.
+
+## 7. Point www.sisul.app at Vercel (Cloudflare DNS)
+
+1. In **Vercel** > project > Domains, add `www.sisul.app` (and `sisul.app`; set
+   `www` as primary so the apex redirects to it). Vercel shows a DNS target.
+2. In **Cloudflare DNS**, add `CNAME www -> <vercel target>` (typically
+   `cname.vercel-dns.com`), and the apex record Vercel specifies.
+3. Keep the records **DNS-only (grey cloud)**. Vercel terminates TLS, issues the
+   cert, and serves its own CDN/DDoS protection — the simplest, most reliable
+   path, and it avoids Cloudflare/Vercel double-proxy + cert-issuance conflicts.
+   `.app` is an HTTPS-only (HSTS-preloaded) TLD; Vercel's automatic cert
+   satisfies that.
+4. *(Only if you specifically want Cloudflare's WAF in front)* switch the record
+   to **Proxied** and set Cloudflare SSL/TLS to **Full (strict)** — but do this
+   **after** Vercel shows the domain as Valid, so cert issuance isn't blocked.
+
+## 8. Verify
+
+- `https://www.sisul.app` loads instantly with valid TLS.
+- `curl https://www.sisul.app/api/healthz` -> 200 with `db` ok and `engine` ok
+  (allow one retry if the engine was asleep).
+- A seeded DEMO trader profile renders its verify/mirror/stress panels (proves
+  Vercel web -> Render engine -> Neon).
+- Push a trivial commit -> Vercel and Render both auto-redeploy.
+
+---
+
+The remainder of this document is the **paid all-Render HA** path. It is the
+scale-up target, not required for the free MVP above.
+
+---
+
 ## The shape
 
 Three services; **only the web app is public**:
