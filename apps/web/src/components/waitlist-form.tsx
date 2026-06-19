@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { CONTACT_MESSAGE_MAX, type ContactTopic } from '@/lib/contact';
+import { cn } from '@/lib/utils';
 
 type Persona = 'trader' | 'investor' | 'both';
 
@@ -32,9 +33,10 @@ type Props = {
   /** Pre-select the message topic (e.g. /contact?topic=privacy). */
   defaultTopic?: ContactTopic;
   /**
-   * Accent register. 'brand' (default) uses the red CTA + red focus ring;
-   * 'mono' switches the submit pill to ink and the focus to neutral, for the
-   * achromatic landing where no red appears in chrome.
+   * Register. 'brand' (default) keeps soft rounded fields for the product
+   * surfaces; 'mono' uses the landing's sharp-cornered monopo register. Colour
+   * is token-driven either way, so the form adapts to whatever surface scopes
+   * it (the landing inset is `.light` + achromatic, the /contact card is dark).
    */
   tone?: 'brand' | 'mono';
 };
@@ -53,12 +55,20 @@ export function WaitlistForm({
   defaultTopic = 'general',
   tone = 'brand',
 }: Props) {
-  const mono = tone === 'mono';
-  // Topic select + message textarea share one surface; the focus register and
-  // corner radius follow the tone (neutral + sharp for the mono landing).
-  const fieldClass = mono
-    ? 'w-full rounded-none border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus-visible:border-neutral-900 focus-visible:ring-4 focus-visible:ring-neutral-900/15'
-    : 'w-full rounded-xl border border-line-strong bg-canvas-alt px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus-visible:border-brand focus-visible:ring-4 focus-visible:ring-brand/15';
+  // `tone` controls only the register's corner radius now: the monopo landing
+  // wants sharp corners, the rounded product surfaces (e.g. /contact) a soft
+  // radius. All colour is token-driven, so the form renders correctly on
+  // whatever surface scopes it — the landing inset is `.light`, the contact
+  // card inherits the app's dark theme — with no hardcoded light/dark values.
+  const radius = tone === 'mono' ? 'rounded-none' : 'rounded-xl';
+  // Topic select + message textarea share one field surface: a hairline-defined
+  // well tinted to the surface, light ink text, an accent focus ring.
+  const fieldClass = cn(
+    'w-full border border-line-strong bg-canvas-alt px-3.5 py-2.5 text-sm text-ink',
+    'placeholder:text-ink-subtle outline-none transition-colors',
+    'focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30',
+    radius,
+  );
   const [persona, setPersona] = useState<Persona>(defaultPersona);
   const [email, setEmail] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
@@ -154,20 +164,22 @@ export function WaitlistForm({
           disabled={status.kind === 'submitting'}
           aria-invalid={showEmailError || undefined}
           aria-describedby={showEmailError ? emailErrorId : undefined}
-          className={`flex-1 ${mono ? 'rounded-none' : ''} ${
-            showEmailError
-              ? 'border-danger focus-visible:border-danger focus-visible:ring-danger/30'
-              : mono
-                ? 'focus-visible:border-neutral-900 focus-visible:ring-neutral-900/20'
-                : ''
-          }`}
+          className={cn(
+            'flex-1 bg-canvas-alt',
+            radius,
+            showEmailError &&
+              'border-danger focus-visible:border-danger focus-visible:ring-danger/30',
+          )}
         />
-        <Button
-          type="submit"
-          disabled={status.kind === 'submitting' || !email}
-          className={mono ? 'bg-black text-white hover:bg-neutral-800' : undefined}
-        >
-          {status.kind === 'submitting' ? '…' : ctaLabel}
+        <Button type="submit" disabled={status.kind === 'submitting' || !email}>
+          {status.kind === 'submitting' ? (
+            <span className="inline-flex items-center gap-2">
+              <Spinner />
+              Submitting
+            </span>
+          ) : (
+            ctaLabel
+          )}
         </Button>
       </div>
       {showEmailError && (
@@ -280,5 +292,17 @@ function PersonaToggle({
     >
       {children}
     </button>
+  );
+}
+
+/** Small inline loading spinner for the submit button. Inherits the button's
+ *  text color via currentColor; freezes (rather than spins) under reduced
+ *  motion via the global animation-duration collapse. */
+function Spinner() {
+  return (
+    <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
   );
 }

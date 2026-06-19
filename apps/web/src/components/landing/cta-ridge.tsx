@@ -63,7 +63,24 @@ export function CtaRidge({
           transition={{ duration: 0.9, delay: 0.18, ease: EASE }}
           className="reveal-ssr md:col-span-5"
         >
-          <div className="border border-white/10 bg-white p-7 md:p-8">
+          {/*
+            The waitlist form is a token-driven component, so this white inset
+            opts into the LIGHT token scope (the documented "section in the
+            opposite mode" pattern) — otherwise the app-wide dark tokens make
+            its ink near-white and invisible on white. The light theme's accent
+            is the brand red, but this closing act is achromatic by design, so
+            pin the accent to ink: the form's CTA + focus ring read near-black
+            on white, no colour.
+          */}
+          <div
+            className="light border border-line bg-canvas p-7 text-ink md:p-8"
+            style={
+              {
+                '--brand': '43 43 43',
+                '--accent-muted': '43 43 43',
+              } as React.CSSProperties
+            }
+          >
             {children}
           </div>
         </motion.div>
