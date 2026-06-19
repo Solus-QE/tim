@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { PrismaPlugin } from '@prisma/nextjs-monorepo-workaround-plugin';
 import type { NextConfig } from 'next';
 
 // Security headers applied to every response. The CSP is the most load-bearing
@@ -110,6 +111,18 @@ const config: NextConfig = {
   // The Prisma client used inside `@tim/db` must be transpiled by Next.
   transpilePackages: ['@tim/db'],
   typedRoutes: true,
+  // Prisma's query engine is a native .node addon loaded via dynamic require,
+  // which Vercel's serverless bundler does not trace in a pnpm monorepo: the
+  // engine for the runtime target is generated but never copied next to the
+  // function bundle, so runtime queries throw "Query Engine not found". This
+  // official Prisma plugin copies the engine into each server bundle. Server
+  // build only; it's a no-op in dev (which uses Turbopack, not webpack).
+  webpack(config, { isServer }) {
+    if (isServer) {
+      config.plugins = [...config.plugins, new PrismaPlugin()];
+    }
+    return config;
+  },
   async headers() {
     return [
       {
