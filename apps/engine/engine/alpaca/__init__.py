@@ -19,8 +19,6 @@ from .client import (
     AlpacaHTTPClient,
     AlpacaImportedTrade,
     AlpacaImportResult,
-    AlpacaOrderError,
-    AlpacaOrderFill,
     MockAlpacaClient,
     get_alpaca_client,
     get_broker_client,
@@ -33,8 +31,6 @@ __all__ = [
     "AlpacaHTTPClient",
     "AlpacaImportResult",
     "AlpacaImportedTrade",
-    "AlpacaOrderError",
-    "AlpacaOrderFill",
     "MockAlpacaClient",
     "get_alpaca_client",
     # Transition B seam (post-license). Exported so the licensed managed-SMA

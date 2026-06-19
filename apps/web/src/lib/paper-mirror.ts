@@ -27,7 +27,9 @@ const USD_DP = 2;
 const ROUNDING = Prisma.Decimal.ROUND_HALF_EVEN;
 
 type Side = 'buy' | 'sell';
-type Source = 'mock' | 'paper';
+// `paper` is a retired legacy value kept only for pre-existing demo rows; new
+// fills are mock|alpaca. Seeding copies a desk fill's source through unchanged.
+type Source = 'mock' | 'alpaca' | 'massive' | 'paper';
 
 /**
  * The mirror ratio for an investor paper account: paper allocation over the

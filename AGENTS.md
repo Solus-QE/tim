@@ -121,32 +121,32 @@ chrome-devtools, never edits code, and writes reports to the gitignored
   dollars — a pure linear scaling, since mirroring is exactly
   proportional). Both reuse the cached `stress_reports`; the
   run/compare cache+persist path is shared via `_get_or_run_report`.
-- Paper-trading simulation (Phase 1): a clearly-labeled **PAPER** mirror
-  of the post-license managed-SMA mechanic. A trader places paper orders
-  on their desk (`/dashboard/paper`); every investor who opens a paper
-  mirror account (the "Mirror in paper" CTA on `/t/[slug]`) receives
-  proportionally-scaled fills. Engine `POST /paper/order` fills at a
-  deterministic simulated mark (`mock` backend, zero setup) or a real
-  Alpaca *paper* order, and scales the fill into each active mirror by the
-  same ratio as the replay; web owns the writes and persists the fill
-  ledger. Positions/cash/equity/PnL are **derived** from the ledger
-  (`apps/web/src/lib/paper.ts`), never stored. Order placement is
-  mock/paper only — the `live` backend is refused outright. New tables
-  `paper_accounts` (kind=trader desk / kind=investor mirror; the investor
-  account *is* the active paper subscription) + `paper_fills` (mirror
-  fills carry `originFillId` back to the desk fill). A mirror opened after
-  the desk already holds positions is seeded with the desk's prior fills
-  scaled by the ratio (`apps/web/src/lib/paper-mirror.ts`), so the mirror
-  ledger stays exactly `desk x ratio` from inception and the derived
-  numbers reconcile. The compute core is
-  `apps/engine/engine/paper/sim.py`; surfaces live under
-  `apps/web/src/app/dashboard/paper/`. Phase 2 (real Alpaca paper order
-  placement on the `paper` backend) and Phase 3 (per-account equity-curve
-  charts on both surfaces) are shipped: on `paper`, `POST /paper/order`
-  submits a real Alpaca paper market order and mirrors its actual fill price;
-  on `mock` it uses the deterministic mark; `live` never places an order.
-  Post-license, per-investor execution moves to the Alpaca Broker API (paper
-  Phase 1–3 mirror investors with scaled copies of the trader's one fill).
+- Paper-trading (Alpaca-data-priced desk + mirror, 2026-06-17 — current): a
+  clearly-labeled **PAPER** simulation of the managed-SMA mechanic. A trader
+  places **market or limit** orders on their desk (`/dashboard/paper`); every
+  investor who opens a paper mirror (the "Mirror in paper" CTA on `/t/[slug]`)
+  tracks a proportionally-scaled copy live. Orders are priced by **Alpaca**
+  market data (`PAPER_PRICE_SOURCE=alpaca`) or a deterministic **mock**
+  (default, zero setup) — never a broker order; **Alpaca is import-only now**
+  (the paper-order-placement path was removed: one Alpaca key caps at one paper
+  account, so it couldn't give every trader a desk). Engine `POST /paper/order`:
+  a market order fills at the live quote + randomized 1-5bps **slippage**, with a
+  day-volume **liquidity guardrail** and a **market-closed** check; a limit order
+  rests and the **sweep** (`POST /paper/sweep` via `pnpm paper:sweep` →
+  `/api/paper/sweep`, `CRON_SECRET`-guarded) fills it when the quote crosses.
+  `POST /paper/quotes` marks positions at live quotes (real-time unrealized PnL).
+  Web owns writes; concurrent desk orders serialize under a row lock
+  (`SELECT ... FOR UPDATE`) with a funds/oversell re-check, and cancels +
+  sweep-fills use status-guarded updates (no double-spend / double-fill).
+  Positions/cash/equity/PnL are **derived** from the ledger
+  (`apps/web/src/lib/paper.ts`), never stored. Tables: `paper_accounts`
+  (kind=trader desk / kind=investor mirror) + `paper_fills` (`source` is now
+  `mock`|`alpaca`; mirror fills carry `originFillId`) + `paper_orders` (order
+  lifecycle incl. pending limits). A mid-stream mirror is seeded `desk x ratio`
+  (`apps/web/src/lib/paper-mirror.ts`). Compute:
+  `apps/engine/engine/{marketdata/,paper/sim.py,paper/matching.py}`; surfaces under
+  `apps/web/src/app/dashboard/paper/`; setup in `docs/alpaca-data-setup.md`.
+  Post-license, per-investor execution moves to the Alpaca Broker API.
 - Web design (2026-06-16, **app-wide monopo dark** — current): the WHOLE app now
   wears the landing's monopo register. Single-theme **DARK**, cool achromatic
   (#000 canvas, #FAFAFA ink, white hairlines), ONE **monochrome WHITE** accent —
@@ -230,11 +230,12 @@ needs `DATABASE_URL`, wrap it with `dotenv -e ../../.env --`.
 without credentials, deterministic per account, realistic enough for
 demos. Flip to `paper` only after the user has generated Alpaca paper
 API keys (`docs/alpaca-setup.md` — no software to install; Alpaca is a
-hosted REST API). `live` is reserved and never selected pre-license. The
-client's *import* path is read-only (GET `/v2/account` + account activities
-only). The one write is `place_paper_order` — a market order on the **paper**
-Trading API used by the paper-trading sim; it refuses on `live`, so `live` is
-always read-only. No order placement on import, no amend/cancel, no Broker API.
+hosted REST API). `live` is reserved and never selected pre-license. Alpaca is
+now **import-only**: the client only ever GETs (`/v2/account` + account
+activities). It never places, amends, or cancels an order — paper desk orders are
+simulated in-engine and priced from **Alpaca market data** (`PAPER_PRICE_SOURCE`,
+default `mock`; see **Paper-trading** above + `docs/alpaca-data-setup.md`). No Broker
+API pre-license.
 
 **Plan lifecycle.** Every approved implementation plan is copied into
 `plans/` in the repo (as `plans/<YYYY-MM-DD>-<slug>.md`) before coding

@@ -23,7 +23,8 @@
     "db:push": "pnpm --filter=@tim/db run push",
     "db:migrate": "pnpm --filter=@tim/db run migrate",
     "db:studio": "pnpm --filter=@tim/db run studio",
-    "seed:trader": "pnpm --filter=@tim/engine run seed:trader"
+    "seed:trader": "pnpm --filter=@tim/engine run seed:trader",
+    "paper:sweep": "dotenv -e .env -- node scripts/paper-sweep.mjs"
   },
   "devDependencies": {
     "dotenv-cli": "^7.4.2",

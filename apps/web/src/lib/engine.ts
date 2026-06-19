@@ -34,7 +34,10 @@ const TIMEOUTS_MS = {
   stressResilience: 15_000, // two sims (baseline + adversarial) per call
   stressMisc: 5_000,
   alpacaImport: 20_000, // Alpaca activities pagination
-  paperOrder: 20_000, // mock fills instantly; the paper backend polls a real Alpaca order to fill
+  paperOrder: 20_000, // mock is instant; the alpaca source makes one live quote call
+  paperSweep: 30_000, // one sweep can touch many resting limits across desks
+  paperQuotes: 8_000, // live marks for the dashboards
+  paperEquityCurve: 12_000, // one batched (cached) bars fetch + curve build
 } as const;
 
 /** Engine returned a non-2xx with a `detail`. Lets BFF routes surface a 4xx
@@ -609,7 +612,9 @@ export async function importFromAlpaca(opts: {
   return (await res.json()) as AlpacaImportResponse;
 }
 
-// ----- Paper trading (Phase 1) ---------------------------------------------
+// ----- Paper trading (Alpaca-data-priced desk + mirror) ------------------------
+
+export type PaperPriceSource = 'mock' | 'alpaca';
 
 export type PaperFillOut = {
   account_id: string;
@@ -624,26 +629,35 @@ export type PaperOrderResponse = {
   trader_slug: string;
   symbol: string;
   side: 'buy' | 'sell';
-  fill_price: string;
-  source: 'mock' | 'paper';
-  trader_fill: PaperFillOut;
+  type: 'market' | 'limit';
+  // market -> "filled"; limit -> "pending" (the sweep fills it later).
+  status: 'filled' | 'pending';
+  source: PaperPriceSource;
+  // Present on a market fill; null for an accepted (pending) limit.
+  fill_price: string | null;
+  trader_fill: PaperFillOut | null;
   mirror_fills: PaperFillOut[];
   mirror_count: number;
 };
 
 /**
- * Fill a trader's PAPER order and scale it into every active investor mirror.
+ * Submit a trader's PAPER desk order. A market order fills now at the live
+ * Alpaca quote (mock by default) plus randomized slippage and is mirrored into
+ * every active investor account; a limit order returns `pending` for the BFF to
+ * persist (the sweep fills it later). PAPER ONLY - no broker order is placed.
  *
- * PAPER ONLY: the engine refuses this on the `live` backend. The result is pure
- * compute, the caller (a BFF route) persists the returned fills. Requires the
- * engine shared secret, so this is server-side only. Throws `EngineHttpError`
- * on a 4xx (e.g. oversell) so the route can surface the message.
+ * The result is pure compute; the caller (a BFF route) persists it. Requires the
+ * engine shared secret, so this is server-side only. Throws `EngineHttpError` on
+ * a 4xx (oversell, insufficient funds, liquidity, market closed) so the route
+ * can surface the message.
  */
 export async function placePaperOrder(opts: {
   traderSlug: string;
   symbol: string;
   side: 'buy' | 'sell';
+  type: 'market' | 'limit';
   qty: string;
+  limitPrice?: string | null;
 }): Promise<PaperOrderResponse> {
   const res = await fetchWithTimeout(`${ENGINE_URL}/paper/order`, {
     method: 'POST',
@@ -656,7 +670,9 @@ export async function placePaperOrder(opts: {
       trader_slug: opts.traderSlug,
       symbol: opts.symbol,
       side: opts.side,
+      type: opts.type,
       qty: opts.qty,
+      limit_price: opts.limitPrice ?? null,
     }),
     cache: 'no-store',
     timeoutMs: TIMEOUTS_MS.paperOrder,
@@ -666,4 +682,148 @@ export async function placePaperOrder(opts: {
     throw await engineErrorFrom(res, 'engine paper order');
   }
   return (await res.json()) as PaperOrderResponse;
+}
+
+export type PaperSweepDecision = {
+  order_id: string;
+  account_id: string;
+  trader_slug: string;
+  symbol: string;
+  side: 'buy' | 'sell';
+  action: 'fill' | 'skip' | 'reject';
+  reason: string | null;
+  fill_price: string | null;
+  trader_fill: PaperFillOut | null;
+  mirror_fills: PaperFillOut[];
+};
+
+export type PaperSweepResponse = {
+  source: PaperPriceSource;
+  market_open: boolean;
+  decisions: PaperSweepDecision[];
+};
+
+/**
+ * Check resting limit orders against live quotes and return fill/skip/reject
+ * decisions for the BFF to persist. Requires the engine shared secret.
+ */
+export async function sweepPaperLimits(opts?: {
+  traderSlug?: string;
+  maxOrders?: number;
+}): Promise<PaperSweepResponse> {
+  const res = await fetchWithTimeout(`${ENGINE_URL}/paper/sweep`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${ENGINE_SECRET}`,
+    },
+    body: JSON.stringify({
+      trader_slug: opts?.traderSlug ?? null,
+      max_orders: opts?.maxOrders ?? 200,
+    }),
+    cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.paperSweep,
+    label: 'engine paper sweep',
+  });
+  if (!res.ok) {
+    throw await engineErrorFrom(res, 'engine paper sweep');
+  }
+  return (await res.json()) as PaperSweepResponse;
+}
+
+export type PaperQuote = {
+  symbol: string;
+  price: string;
+  day_volume: string;
+  prev_close: string | null;
+};
+
+export type PaperQuotesResponse = {
+  source: PaperPriceSource;
+  market_open: boolean;
+  quotes: Record<string, PaperQuote>;
+};
+
+/**
+ * Live snapshots to mark desk + mirror positions at the current price
+ * (real-time unrealized PnL). Requires the engine shared secret, so paid market
+ * data never leaves the server. An empty symbol list short-circuits.
+ */
+export async function getPaperQuotes(symbols: string[]): Promise<PaperQuotesResponse> {
+  if (symbols.length === 0) {
+    return { source: 'mock', market_open: true, quotes: {} };
+  }
+  const res = await fetchWithTimeout(`${ENGINE_URL}/paper/quotes`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${ENGINE_SECRET}`,
+    },
+    body: JSON.stringify({ symbols }),
+    cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.paperQuotes,
+    label: 'engine paper quotes',
+  });
+  if (!res.ok) {
+    throw await engineErrorFrom(res, 'engine paper quotes');
+  }
+  return (await res.json()) as PaperQuotesResponse;
+}
+
+export type PaperEquityCurvePoint = { at: string; equity: number };
+
+export type PaperEquityCurveResponse = {
+  source: PaperPriceSource;
+  points: PaperEquityCurvePoint[];
+};
+
+export type PaperEquityCurveFill = {
+  symbol: string;
+  side: 'buy' | 'sell';
+  qty: number;
+  price: number;
+  filledAt: string;
+};
+
+/**
+ * Build a dynamic, evenly-spaced equity curve for one paper account: the engine
+ * fetches historical bars for the account's symbols (one batched, cached call)
+ * and marks the portfolio at each bar. Requires the engine shared secret.
+ * Returns an empty curve when there are no fills; the caller falls back to the
+ * per-fill curve on error.
+ */
+export async function getPaperEquityCurve(opts: {
+  startingEquity: number;
+  fills: PaperEquityCurveFill[];
+}): Promise<PaperEquityCurveResponse> {
+  if (opts.fills.length === 0) {
+    return { source: 'mock', points: [] };
+  }
+  const res = await fetchWithTimeout(`${ENGINE_URL}/paper/equity-curve`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${ENGINE_SECRET}`,
+    },
+    body: JSON.stringify({
+      starting_equity: opts.startingEquity,
+      fills: opts.fills.map((f) => ({
+        symbol: f.symbol,
+        side: f.side,
+        qty: f.qty,
+        price: f.price,
+        filled_at: f.filledAt,
+      })),
+    }),
+    cache: 'no-store',
+    timeoutMs: TIMEOUTS_MS.paperEquityCurve,
+    label: 'engine paper equity curve',
+  });
+  if (!res.ok) {
+    throw await engineErrorFrom(res, 'engine paper equity curve');
+  }
+  return (await res.json()) as PaperEquityCurveResponse;
 }

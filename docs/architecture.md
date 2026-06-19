@@ -59,7 +59,8 @@ cross-database consistency problems in a financial product.
 
    External (current vs planned):
      - Resend ............ magic-link / verification email delivery (live, optional)
-     - Alpaca ............ execution import via Trading API REST (paper/live, optional)
+     - Alpaca ............ execution import via Trading API REST (read-only, optional)
+     - Alpaca data ....... market data for paper desk pricing (mock default, optional)
      - OpenTimestamps .... Bitcoin anchoring of chain roots (flag-gated)
      - Parallel Markets .. accredited-investor KYC          (planned)
      - DocuSign .......... letters of intent / IMAs         (planned)
@@ -159,7 +160,10 @@ header**, compared in constant time (`routes/_auth.py`).
 | POST | `/stress/run`        | Run (or cache-hit) one regime + Investor Persona Lens | public, rate-limited |
 | POST | `/stress/compare`    | Run many regimes in one call, ranked + overlaid     | public, rate-limited |
 | POST | `/stress/interview`  | Ask the behavioral policy about a hypothetical day  | public, rate-limited |
-| POST | `/paper/order`       | Fill a paper desk order + mirror it (mock sim, or a real Alpaca *paper* order; refused on `live`) | **shared secret** |
+| POST | `/paper/order`       | Place a paper desk market/limit order (Alpaca-data-priced, + slippage + liquidity guardrail) + mirror it | **shared secret** |
+| POST | `/paper/sweep`       | Fill resting paper limit orders against live quotes (the sweep worker) | **shared secret** |
+| POST | `/paper/quotes`      | Live Alpaca-data snapshots to mark paper positions (real-time PnL)         | **shared secret** |
+| POST | `/paper/equity-curve`| Dynamic, evenly-spaced equity curve from historical bars (per account)     | **shared secret** |
 
 App setup (`engine/main.py`): an 8 MB request-body cap middleware, a CORS
 allow-list built from `ENGINE_ALLOWED_ORIGINS` (fail-closed in production), and

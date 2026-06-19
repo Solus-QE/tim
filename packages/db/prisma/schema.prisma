@@ -458,8 +458,30 @@ enum PaperAccountStatus {
 enum PaperFillSource {
   /// Deterministic in-engine simulated fill (default; zero external setup).
   mock
-  /// A real Alpaca *paper* order fill (paper backend only; never live).
+  /// A fill priced from real Alpaca market-data quotes (opt-in via PAPER_PRICE_SOURCE=alpaca).
+  alpaca
+  /// LEGACY (unused): earlier price sources kept so any pre-existing demo rows
+  /// stay valid. New fills are only ever `mock` or `alpaca`.
+  massive
   paper
+}
+
+/// How a desk order is executed against the (simulated) market.
+enum PaperOrderType {
+  /// Fills immediately at the live quote plus randomized slippage.
+  market
+  /// Rests as `pending` until the live quote crosses `limitPrice`, then fills.
+  limit
+}
+
+/// Lifecycle of a desk order. Market orders are recorded `filled` (or rejected
+/// before persistence); limit orders go pending -> filled / canceled / expired.
+enum PaperOrderStatus {
+  pending
+  filled
+  canceled
+  rejected
+  expired
 }
 
 /// A simulated paper-trading account. PAPER ONLY — no real money. Two kinds:
@@ -484,7 +506,8 @@ model PaperAccount {
   createdAt         DateTime           @default(now()) @db.Timestamptz(6)
   updatedAt         DateTime           @updatedAt @db.Timestamptz(6)
 
-  fills PaperFill[]
+  fills  PaperFill[]
+  orders PaperOrder[]
 
   @@unique([userId, traderId, kind])
   @@index([traderId, kind, status])
@@ -503,7 +526,9 @@ model PaperFill {
   side           TradeSide
   /// Filled quantity (scaled by the mirror ratio for investor accounts).
   qty            Decimal         @db.Decimal(20, 8)
-  /// Fill price (Phase 1 models no slippage, so == the trader's fill price).
+  /// Fill price. Market desk fills include slippage; investor mirror fills
+  /// inherit the desk fill price unchanged, so a mirror stays exactly
+  /// proportional (desk x ratio) to the desk it tracks.
   price          Decimal         @db.Decimal(20, 8)
   filledAt       DateTime        @db.Timestamptz(6)
   source         PaperFillSource @default(mock)
@@ -519,6 +544,42 @@ model PaperFill {
   @@index([accountId, filledAt])
   @@index([originFillId])
   @@map("paper_fills")
+}
+
+/// A desk order and its lifecycle. Only a trader desk (PaperAccount kind=trader)
+/// places orders; investor mirror accounts never do (they receive scaled fills
+/// from the desk). A market order is recorded `filled` with its fill price/qty;
+/// a limit order rests `pending` until the sweep fills it (or it is canceled).
+/// The executed ledger lives in PaperFill — positions/cash/PnL derive from there,
+/// not from this table. PAPER ONLY.
+model PaperOrder {
+  id          String       @id @default(cuid())
+  accountId   String
+  account     PaperAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  symbol      String
+  side        TradeSide
+  type        PaperOrderType
+  /// Requested quantity (whole or fractional shares).
+  qty         Decimal      @db.Decimal(20, 8)
+  /// Limit trigger price. Required for `limit`, null for `market`.
+  limitPrice  Decimal?     @db.Decimal(20, 8)
+  status      PaperOrderStatus @default(pending)
+  /// Where the price came from when this order fills.
+  priceSource PaperFillSource  @default(mock)
+  /// Realized fill details (set when status -> filled).
+  filledPrice Decimal?     @db.Decimal(20, 8)
+  filledQty   Decimal?     @db.Decimal(20, 8)
+  filledAt    DateTime?    @db.Timestamptz(6)
+  canceledAt  DateTime?    @db.Timestamptz(6)
+  /// Why a limit order was rejected/expired by the sweep (for the order history).
+  rejectReason String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(6)
+
+  @@index([accountId, status])
+  @@index([status, type])
+  @@index([accountId, createdAt])
+  @@map("paper_orders")
 }
 
 // -----------------------------------------------------------------------------

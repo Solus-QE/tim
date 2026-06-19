@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import hashlib
 import random
-import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -82,27 +81,6 @@ class AlpacaConnectError(RuntimeError):
     errors, non-2xx responses). Distinct from `AlpacaBackendUnavailable` so
     retry logic can target it specifically. The route handler maps this to a
     502."""
-
-
-class AlpacaOrderError(RuntimeError):
-    """Raised when a *paper* order was accepted by Alpaca but did not result in
-    a usable fill — it was rejected/canceled, or it never filled within the
-    wait budget (e.g. the market is closed). Client-actionable, so the route
-    handler maps this to a 409 with a message that tells the user to try during
-    market hours."""
-
-
-@dataclass(frozen=True, slots=True)
-class AlpacaOrderFill:
-    """The realized fill of a paper order. PAPER ONLY. `filled_qty` may be less
-    than the requested qty on a partial fill; `filled_avg_price` is Alpaca's
-    volume-weighted average fill price."""
-
-    order_id: str
-    symbol: str
-    side: TradeSideStr
-    filled_qty: Decimal
-    filled_avg_price: Decimal
 
 
 class AlpacaClient(Protocol):
@@ -381,52 +359,6 @@ def _parse_fill(raw: dict, account: str) -> AlpacaImportedTrade | None:
     )
 
 
-# Order lifecycle states. `filled` is the goal; the "dead" set are terminal
-# non-fills (we stop polling and surface AlpacaOrderError). Anything else
-# (new / accepted / pending_new / partially_filled) means keep waiting.
-_ORDER_FILLED = "filled"
-_ORDER_DEAD = frozenset(
-    {
-        "canceled",
-        "cancelled",
-        "expired",
-        "rejected",
-        "done_for_day",
-        "stopped",
-        "suspended",
-        "replaced",
-    }
-)
-
-# Price/qty quantum for fills we record — 8 dp to fit the Numeric(20, 8) columns.
-_FILL_QUANTUM = Decimal("0.00000001")
-
-
-def _parse_order(raw: object) -> tuple[str, str, Decimal, Decimal] | None:
-    """Extract `(id, status, filled_qty, filled_avg_price)` from an Alpaca order
-    dict. Pure (no network) so the poll loop's terminal-state logic is unit
-    tested directly. Returns None when the id/status are unusable; treats
-    missing/blank `filled_qty`/`filled_avg_price` as 0 (an unfilled order)."""
-    if not isinstance(raw, dict):
-        return None
-    oid = raw.get("id")
-    status = raw.get("status")
-    if not isinstance(oid, str) or not isinstance(status, str):
-        return None
-
-    def _dec(value: object) -> Decimal:
-        if value in (None, ""):
-            return Decimal("0")
-        try:
-            return Decimal(str(value))
-        except (InvalidOperation, ValueError, TypeError):
-            return Decimal("0")
-
-    return oid, status.strip().lower(), _dec(raw.get("filled_qty")), _dec(
-        raw.get("filled_avg_price")
-    )
-
-
 # Alpaca caps page_size at 100 for the activities feed; cap total pages so a
 # pathological account (or a bug) can't loop forever.
 _FILL_PAGE_SIZE = 100
@@ -445,11 +377,10 @@ class AlpacaHTTPClient:
       3. Set ALPACA_BACKEND=paper.
     See docs/alpaca-setup.md for the full walkthrough.
 
-    Mutation surface is deliberately tiny and paper-gated: the *import* path
-    (`import_executions`) is strictly READ-ONLY (GET only), and the only write
-    is `place_paper_order` — a market order on the **paper** Trading API used by
-    the paper-trading simulation. It refuses outright on the `live` backend, so
-    `live` remains read-only. No amend/cancel, no Broker API.
+    READ-ONLY: the import path (`import_executions`) only ever issues GET
+    requests (account provenance + the FILL activities feed). This client never
+    places, amends, or cancels orders — paper execution is simulated in-engine
+    and priced from Alpaca market data (see engine/routes/paper.py). No Broker API.
     """
 
     backend: Literal["paper", "live"] = "paper"
@@ -546,92 +477,6 @@ class AlpacaHTTPClient:
             backend=self.backend,
             account_id=account,
             trades=trades,
-        )
-
-    def place_paper_order(
-        self, *, symbol: str, side: TradeSideStr, qty: Decimal
-    ) -> AlpacaOrderFill:
-        """Place a market order on the Alpaca **paper** Trading API and return
-        its fill. PAPER ONLY.
-
-        Hard-gated to the paper backend (defense in depth with the route's own
-        `live`-refusal): submitting an order on `live` raises immediately. The
-        flow is POST /v2/orders (market, day) → poll GET /v2/orders/{id} until
-        the order fills or reaches a terminal non-fill, bounded by
-        `alpaca_order_fill_wait_s`. Raises:
-          - AlpacaBackendUnavailable — not the paper backend, or creds missing;
-          - AlpacaConnectError       — network / non-2xx from Alpaca;
-          - AlpacaOrderError         — rejected/canceled, or never filled.
-        """
-        if self.backend != "paper":
-            raise AlpacaBackendUnavailable(
-                "paper order placement is only permitted on the paper backend; "
-                "the live backend is read-only."
-            )
-
-        import httpx  # noqa: PLC0415
-
-        settings = get_settings()
-        headers = self._headers()  # raises AlpacaBackendUnavailable if creds missing
-        base_url = self._base_url()
-        interval = max(settings.alpaca_order_poll_interval_s, 0.05)
-        max_polls = max(1, int(settings.alpaca_order_fill_wait_s / interval))
-
-        order_body = {
-            "symbol": symbol,
-            "qty": str(qty),
-            "side": side,
-            "type": "market",
-            "time_in_force": "day",
-        }
-
-        try:
-            with httpx.Client(
-                base_url=base_url, headers=headers, timeout=settings.alpaca_timeout_s
-            ) as http:
-                resp = http.post("/v2/orders", json=order_body)
-                resp.raise_for_status()
-                parsed = _parse_order(resp.json())
-                if parsed is None:
-                    raise AlpacaConnectError(
-                        "Alpaca returned an unparseable order response."
-                    )
-                oid, status, filled_qty, avg_price = parsed
-
-                polls = 0
-                while (
-                    status != _ORDER_FILLED
-                    and status not in _ORDER_DEAD
-                    and polls < max_polls
-                ):
-                    time.sleep(interval)
-                    polls += 1
-                    poll = http.get(f"/v2/orders/{oid}")
-                    poll.raise_for_status()
-                    parsed = _parse_order(poll.json())
-                    if parsed is None:
-                        continue
-                    oid, status, filled_qty, avg_price = parsed
-        except httpx.HTTPError as e:
-            raise AlpacaConnectError(
-                f"Could not place the paper order at {base_url}. Details: {e}"
-            ) from e
-
-        # Accept a full or partial fill; anything else (dead state, or budget
-        # elapsed with nothing filled) is a non-fill the caller must surface.
-        if status in _ORDER_DEAD or filled_qty <= 0 or avg_price <= 0:
-            raise AlpacaOrderError(
-                f"paper order for {qty} {symbol} did not fill (status={status!r}). "
-                "Alpaca market orders fill during US market hours — try again "
-                "while the market is open."
-            )
-
-        return AlpacaOrderFill(
-            order_id=oid,
-            symbol=symbol,
-            side=side,
-            filled_qty=filled_qty.quantize(_FILL_QUANTUM),
-            filled_avg_price=avg_price.quantize(_FILL_QUANTUM),
         )
 
 

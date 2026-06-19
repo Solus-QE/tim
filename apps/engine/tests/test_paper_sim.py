@@ -87,8 +87,9 @@ def test_oversell_is_rejected() -> None:
 
 
 def test_fill_price_override_replaces_the_simulated_mark() -> None:
-    """The paper backend passes a real Alpaca fill price; it must be used for
-    the desk fill AND every mirror, instead of the deterministic mark."""
+    """The matching engine passes an explicit fill price (a market-data quote +
+    slippage, or a limit price); it must be used for the desk fill AND every
+    mirror, instead of the deterministic mark."""
     override = Decimal("123.45")
     assert override != mark_price("AAPL", 0)  # the override is genuinely different
     r = compute_order(

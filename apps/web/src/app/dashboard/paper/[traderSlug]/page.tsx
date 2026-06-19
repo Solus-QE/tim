@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PaperEquityChart } from '@/components/paper-equity-chart';
+import { getPaperEquityCurve, getPaperQuotes } from '@/lib/engine';
 import { derivePaperAccount, derivePaperEquityCurve, type LedgerFill, type TimedFill } from '@/lib/paper';
 import { fmtUsd } from '@/lib/utils';
 
@@ -83,8 +84,35 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
     realizedPnlUsd: Number(f.realizedPnlUsd),
     filledAt: f.filledAt.toISOString(),
   }));
-  const snapshot = derivePaperAccount(startingEquity, ledger as LedgerFill[]);
-  const curve = derivePaperEquityCurve(startingEquity, ledger);
+  // Live marks for real-time unrealized PnL (best-effort; falls back to last fill).
+  const marks: Record<string, number> = {};
+  try {
+    const q = await getPaperQuotes(Array.from(new Set(fillRows.map((f) => f.symbol))));
+    for (const [sym, quote] of Object.entries(q.quotes)) marks[sym] = Number(quote.price);
+  } catch {
+    // engine / market data unavailable - derive falls back to last-fill prices
+  }
+  const snapshot = derivePaperAccount(startingEquity, ledger as LedgerFill[], marks);
+  // Dynamic, evenly-spaced equity curve from the engine (Alpaca/mock bars), with
+  // a fall back to the per-fill stepped curve if market data is unavailable.
+  let curve: { at: string; equity: number }[] = [];
+  if (fillRows.length > 0) {
+    try {
+      const r = await getPaperEquityCurve({
+        startingEquity,
+        fills: fillRows.map((f) => ({
+          symbol: f.symbol,
+          side: f.side,
+          qty: Number(f.qty),
+          price: Number(f.price),
+          filledAt: f.filledAt.toISOString(),
+        })),
+      });
+      curve = r.points.length > 0 ? r.points : derivePaperEquityCurve(startingEquity, ledger);
+    } catch {
+      curve = derivePaperEquityCurve(startingEquity, ledger);
+    }
+  }
 
   const display: PaperFillDisplay[] = fillRows
     .map((f) => ({
@@ -174,8 +202,8 @@ export default async function PaperMirrorDetailPage({ params }: { params: Promis
             <h2 className="display text-2xl font-bold tracking-tight text-ink mb-3">Fill ledger</h2>
             <p className="text-sm text-ink-muted mb-4">
               Every mirrored fill, scaled from {trader.displayName}&apos;s desk by your{' '}
-              {(mirrorRatio * 100).toFixed(2)}% ratio. Same price as the trader (Phase 1 models no
-              slippage).
+              {(mirrorRatio * 100).toFixed(2)}% ratio, at the same price as the trader&apos;s desk
+              fill - mirrors inherit the desk price, so you stay exactly proportional.
             </p>
             <PaperFillsTable fills={display} />
           </div>

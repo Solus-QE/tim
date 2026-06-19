@@ -103,7 +103,23 @@ class PaperAccountStatus(enum.StrEnum):
 
 class PaperFillSource(enum.StrEnum):
     MOCK = "mock"
+    ALPACA = "alpaca"
+    # Legacy/unused, kept so pre-existing demo rows stay valid.
+    MASSIVE = "massive"
     PAPER = "paper"
+
+
+class PaperOrderType(enum.StrEnum):
+    MARKET = "market"
+    LIMIT = "limit"
+
+
+class PaperOrderStatus(enum.StrEnum):
+    PENDING = "pending"
+    FILLED = "filled"
+    CANCELED = "canceled"
+    REJECTED = "rejected"
+    EXPIRED = "expired"
 
 
 def _pg_enum(py_enum: type[enum.Enum], name: str) -> PgEnum:
@@ -548,6 +564,9 @@ class PaperAccountRow(Base):
     fills: Mapped[list[PaperFillRow]] = relationship(
         back_populates="account", cascade="all, delete-orphan"
     )
+    orders: Mapped[list[PaperOrderRow]] = relationship(
+        back_populates="account", cascade="all, delete-orphan"
+    )
 
 
 class PaperFillRow(Base):
@@ -584,3 +603,55 @@ class PaperFillRow(Base):
     )
 
     account: Mapped[PaperAccountRow] = relationship(back_populates="fills")
+
+
+class PaperOrderRow(Base):
+    """A desk order and its lifecycle. Mirror of `paper_orders`.
+
+    Only trader desks place orders. The engine reads pending limit orders here
+    (the sweep), and the web persists status transitions; positions/cash/PnL
+    derive from PaperFillRow, not from this table.
+    """
+
+    __tablename__ = "paper_orders"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        "accountId", ForeignKey("paper_accounts.id", ondelete="CASCADE"), nullable=False
+    )
+    symbol: Mapped[str] = mapped_column(String, nullable=False)
+    side: Mapped[TradeSideDb] = mapped_column(_pg_enum(TradeSideDb, "TradeSide"), nullable=False)
+    type: Mapped[PaperOrderType] = mapped_column(
+        _pg_enum(PaperOrderType, "PaperOrderType"), nullable=False
+    )
+    qty: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    limit_price: Mapped[Decimal | None] = mapped_column(
+        "limitPrice", Numeric(20, 8), nullable=True
+    )
+    status: Mapped[PaperOrderStatus] = mapped_column(
+        _pg_enum(PaperOrderStatus, "PaperOrderStatus"), nullable=False
+    )
+    price_source: Mapped[PaperFillSource] = mapped_column(
+        "priceSource", _pg_enum(PaperFillSource, "PaperFillSource"), nullable=False
+    )
+    filled_price: Mapped[Decimal | None] = mapped_column(
+        "filledPrice", Numeric(20, 8), nullable=True
+    )
+    filled_qty: Mapped[Decimal | None] = mapped_column(
+        "filledQty", Numeric(20, 8), nullable=True
+    )
+    filled_at: Mapped[datetime | None] = mapped_column(
+        "filledAt", DateTime(timezone=True), nullable=True
+    )
+    canceled_at: Mapped[datetime | None] = mapped_column(
+        "canceledAt", DateTime(timezone=True), nullable=True
+    )
+    reject_reason: Mapped[str | None] = mapped_column("rejectReason", String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt", DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        "updatedAt", DateTime(timezone=True), nullable=False
+    )
+
+    account: Mapped[PaperAccountRow] = relationship(back_populates="orders")

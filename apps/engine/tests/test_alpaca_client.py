@@ -14,8 +14,6 @@ parser is pure, so we exercise it directly with sample Alpaca FILL JSON.
 
 from __future__ import annotations
 
-import json
-import time
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -26,7 +24,6 @@ from engine.alpaca import (
     AlpacaBackendUnavailable,
     AlpacaConnectError,
     AlpacaHTTPClient,
-    AlpacaOrderError,
     MockAlpacaClient,
     get_alpaca_client,
     get_broker_client,
@@ -37,7 +34,6 @@ from engine.alpaca.client import (
     _normalize_alpaca_side,
     _parse_alpaca_time,
     _parse_fill,
-    _parse_order,
 )
 from engine.config import get_settings
 from engine.verification import GENESIS_HASH, Trade, TradeSide, build_chain
@@ -451,242 +447,5 @@ def test_http_maps_upstream_error_to_connect_error(
     try:
         with pytest.raises(AlpacaConnectError):
             AlpacaHTTPClient("paper").import_executions(account_id=None, days=30)
-    finally:
-        get_settings.cache_clear()
-
-
-# -----------------------------------------------------------------------------
-# Pure order-status parser (no network)
-# -----------------------------------------------------------------------------
-
-
-def test_parse_order_extracts_fields() -> None:
-    parsed = _parse_order(
-        {
-            "id": "ord-1",
-            "status": "FILLED",
-            "filled_qty": "10",
-            "filled_avg_price": "215.40",
-        }
-    )
-    assert parsed == ("ord-1", "filled", Decimal("10"), Decimal("215.40"))
-
-
-@pytest.mark.parametrize(
-    ("raw", "expected"),
-    [
-        ({"id": "o", "status": "new"}, ("o", "new", Decimal("0"), Decimal("0"))),
-        (
-            {"id": "o", "status": "new", "filled_qty": None, "filled_avg_price": ""},
-            ("o", "new", Decimal("0"), Decimal("0")),
-        ),
-        (
-            {"id": "o", "status": "new", "filled_qty": "junk", "filled_avg_price": "x"},
-            ("o", "new", Decimal("0"), Decimal("0")),
-        ),
-    ],
-)
-def test_parse_order_tolerates_missing_fill_fields(raw: dict, expected: tuple) -> None:
-    assert _parse_order(raw) == expected
-
-
-@pytest.mark.parametrize("raw", [None, {}, {"id": "o"}, {"status": "new"}, "nope"])
-def test_parse_order_rejects_unusable(raw: object) -> None:
-    assert _parse_order(raw) is None
-
-
-# -----------------------------------------------------------------------------
-# Paper order placement (mocked transport — no live Alpaca). PAPER ONLY.
-# -----------------------------------------------------------------------------
-
-
-def _order(**overrides: object) -> dict:
-    """A well-formed Alpaca order dict, with optional field overrides."""
-    base: dict = {
-        "id": "ord-1",
-        "status": "filled",
-        "symbol": "AAPL",
-        "side": "buy",
-        "qty": "10",
-        "filled_qty": "10",
-        "filled_avg_price": "215.40",
-    }
-    base.update(overrides)
-    return base
-
-
-def _mock_httpx(monkeypatch: pytest.MonkeyPatch, handler) -> None:
-    """Route httpx.Client through a MockTransport + no-op sleep so the poll loop
-    runs instantly and no real network is touched."""
-    transport = httpx.MockTransport(handler)
-    real_client_cls = httpx.Client
-    monkeypatch.setattr(
-        httpx, "Client", lambda **kw: real_client_cls(transport=transport, **kw)
-    )
-    monkeypatch.setattr(time, "sleep", lambda *_a, **_k: None)
-
-
-def test_place_paper_order_immediate_fill(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A market order that fills on the POST response: we read filled_qty /
-    filled_avg_price and never need to poll. Also pins the order body shape."""
-    get_settings.cache_clear()
-    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKTEST")
-    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "secret")
-
-    posted: list[dict] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.method == "POST" and request.url.path == "/v2/orders":
-            posted.append(json.loads(request.content))
-            return httpx.Response(200, json=_order())
-        return httpx.Response(404, json={"message": "unexpected"})
-
-    _mock_httpx(monkeypatch, handler)
-    try:
-        fill = AlpacaHTTPClient("paper").place_paper_order(
-            symbol="AAPL", side="buy", qty=Decimal("10")
-        )
-    finally:
-        get_settings.cache_clear()
-
-    assert fill.order_id == "ord-1"
-    assert fill.filled_qty == Decimal("10.00000000")
-    assert fill.filled_avg_price == Decimal("215.40000000")
-    # Market day order on the requested symbol/side/qty.
-    assert posted[0] == {
-        "symbol": "AAPL",
-        "qty": "10",
-        "side": "buy",
-        "type": "market",
-        "time_in_force": "day",
-    }
-
-
-def test_place_paper_order_polls_until_filled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """POST returns an unfilled 'accepted'; we poll GET /v2/orders/{id} until it
-    flips to 'filled', then return the realized fill."""
-    get_settings.cache_clear()
-    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKTEST")
-    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "secret")
-
-    gets = {"n": 0}
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.method == "POST":
-            return httpx.Response(
-                200, json=_order(status="accepted", filled_qty="0", filled_avg_price=None)
-            )
-        if request.method == "GET" and request.url.path == "/v2/orders/ord-1":
-            gets["n"] += 1
-            if gets["n"] < 2:
-                return httpx.Response(
-                    200, json=_order(status="new", filled_qty="0", filled_avg_price=None)
-                )
-            return httpx.Response(200, json=_order(status="filled"))
-        return httpx.Response(404, json={"message": "unexpected"})
-
-    _mock_httpx(monkeypatch, handler)
-    try:
-        fill = AlpacaHTTPClient("paper").place_paper_order(
-            symbol="AAPL", side="buy", qty=Decimal("10")
-        )
-    finally:
-        get_settings.cache_clear()
-
-    assert gets["n"] >= 2
-    assert fill.filled_avg_price == Decimal("215.40000000")
-
-
-def test_place_paper_order_refused_on_live_backend(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Defense in depth: the live backend never places orders — the guard fires
-    before any credential read or network call."""
-    get_settings.cache_clear()
-    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKTEST")
-    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "secret")
-    try:
-        with pytest.raises(AlpacaBackendUnavailable, match="paper order placement"):
-            AlpacaHTTPClient("live").place_paper_order(
-                symbol="AAPL", side="buy", qty=Decimal("1")
-            )
-    finally:
-        get_settings.cache_clear()
-
-
-def test_place_paper_order_requires_creds(monkeypatch: pytest.MonkeyPatch) -> None:
-    get_settings.cache_clear()
-    monkeypatch.delenv("ALPACA_API_KEY_ID", raising=False)
-    monkeypatch.delenv("ALPACA_API_SECRET_KEY", raising=False)
-    try:
-        with pytest.raises(AlpacaBackendUnavailable) as exc:
-            AlpacaHTTPClient("paper").place_paper_order(
-                symbol="AAPL", side="buy", qty=Decimal("1")
-            )
-        assert "ALPACA_API_KEY_ID" in str(exc.value)
-    finally:
-        get_settings.cache_clear()
-
-
-def test_place_paper_order_rejected_raises_order_error(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    get_settings.cache_clear()
-    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKTEST")
-    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "secret")
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200, json=_order(status="rejected", filled_qty="0", filled_avg_price=None)
-        )
-
-    _mock_httpx(monkeypatch, handler)
-    try:
-        with pytest.raises(AlpacaOrderError, match="did not fill"):
-            AlpacaHTTPClient("paper").place_paper_order(
-                symbol="AAPL", side="buy", qty=Decimal("1")
-            )
-    finally:
-        get_settings.cache_clear()
-
-
-def test_place_paper_order_never_fills_times_out(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A market order placed off-hours stays 'new' forever; we bound the wait
-    and raise a clear AlpacaOrderError rather than hanging."""
-    get_settings.cache_clear()
-    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKTEST")
-    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "secret")
-    monkeypatch.setenv("ALPACA_ORDER_FILL_WAIT_S", "0.2")
-    monkeypatch.setenv("ALPACA_ORDER_POLL_INTERVAL_S", "0.05")
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200, json=_order(status="new", filled_qty="0", filled_avg_price=None)
-        )
-
-    _mock_httpx(monkeypatch, handler)
-    try:
-        with pytest.raises(AlpacaOrderError, match="did not fill"):
-            AlpacaHTTPClient("paper").place_paper_order(
-                symbol="AAPL", side="buy", qty=Decimal("1")
-            )
-    finally:
-        get_settings.cache_clear()
-
-
-def test_place_paper_order_maps_http_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    get_settings.cache_clear()
-    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKTEST")
-    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "secret")
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(403, json={"message": "forbidden"})
-
-    _mock_httpx(monkeypatch, handler)
-    try:
-        with pytest.raises(AlpacaConnectError):
-            AlpacaHTTPClient("paper").place_paper_order(
-                symbol="AAPL", side="buy", qty=Decimal("1")
-            )
     finally:
         get_settings.cache_clear()

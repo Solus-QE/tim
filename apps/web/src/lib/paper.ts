@@ -3,7 +3,8 @@
  * ledger. PAPER SIMULATION, display only. The authoritative ledger (Decimal)
  * lives in the DB and is computed by the engine; this derives a view for the
  * dashboards. Realized PnL is read from the stored per-fill value; positions
- * and unrealized PnL are derived FIFO and marked at each symbol's last fill
+ * and unrealized PnL are derived FIFO and marked at a live market-data quote when
+ * one is supplied (real-time unrealized PnL), else at each symbol's last fill
  * price (the only "current price" a self-contained sim has).
  *
  * Numbers (not Decimal) are fine here: nothing derived is persisted or hashed.
@@ -40,10 +41,16 @@ export type PaperSnapshot = {
 
 const EPS = 1e-9;
 
-/** Derive an account snapshot from its fills (chronological order). */
+/**
+ * Derive an account snapshot from its fills (chronological order). When
+ * `markPrices` is supplied (symbol -> live price), open positions are marked at
+ * the live price for real-time unrealized PnL; otherwise they fall back to the
+ * last fill price.
+ */
 export function derivePaperAccount(
   startingEquity: number,
   fills: LedgerFill[],
+  markPrices?: Record<string, number>,
 ): PaperSnapshot {
   const lots: Record<string, Array<{ qty: number; price: number }>> = {};
   const lastPrice: Record<string, number> = {};
@@ -78,7 +85,7 @@ export function derivePaperAccount(
     if (qty <= EPS) continue;
     const cost = arr.reduce((s, l) => s + l.qty * l.price, 0);
     const avgPrice = cost / qty;
-    const lp = lastPrice[symbol] ?? avgPrice;
+    const lp = markPrices?.[symbol] ?? lastPrice[symbol] ?? avgPrice;
     const mv = qty * lp;
     const u = qty * (lp - avgPrice);
     marketValue += mv;

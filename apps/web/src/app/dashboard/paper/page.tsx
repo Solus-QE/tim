@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { PaperSimBanner } from '@/components/paper-sim-banner';
 import { PaperOrderForm } from '@/components/paper-order-form';
+import { PaperOpenOrders, type OpenOrder } from '@/components/paper-open-orders';
 import {
   PaperFillsTable,
   PaperPositionsTable,
@@ -15,11 +16,12 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PaperEquityChart } from '@/components/paper-equity-chart';
+import { getPaperEquityCurve, getPaperQuotes } from '@/lib/engine';
 import {
   derivePaperAccount,
   derivePaperEquityCurve,
   type LedgerFill,
-  type PaperEquityPoint,
+  type PaperSnapshot,
   type TimedFill,
 } from '@/lib/paper';
 import { fmtPct, fmtUsd } from '@/lib/utils';
@@ -66,18 +68,67 @@ const toTimed = (f: FillRow): TimedFill => ({
   filledAt: f.filledAt.toISOString(),
 });
 
+/**
+ * Live marks (symbol -> price) for real-time unrealized PnL, plus whether the
+ * US market is open. Best-effort: if the engine / market data is unavailable
+ * (e.g. credentials unset) we return no marks and `marketOpen: null`, and the
+ * derive falls back to last-fill prices. SPY is queried only to read the clock
+ * when the desk holds nothing.
+ */
+async function fetchMarketData(
+  symbols: string[],
+): Promise<{ marks: Record<string, number>; marketOpen: boolean | null }> {
+  const uniq = Array.from(new Set(symbols));
+  const query = uniq.length > 0 ? uniq : ['SPY'];
+  try {
+    const q = await getPaperQuotes(query);
+    const marks: Record<string, number> = {};
+    for (const [sym, quote] of Object.entries(q.quotes)) marks[sym] = Number(quote.price);
+    return { marks, marketOpen: q.market_open };
+  } catch {
+    return { marks: {}, marketOpen: null };
+  }
+}
+
+/**
+ * Dynamic, evenly-spaced equity curve from the engine (Alpaca/mock bars). Falls
+ * back to the per-fill stepped curve if the engine / market data is unavailable.
+ */
+async function buildCurve(
+  startingEquity: number,
+  fills: FillRow[],
+): Promise<{ at: string; equity: number }[]> {
+  if (fills.length === 0) return [];
+  try {
+    const r = await getPaperEquityCurve({
+      startingEquity,
+      fills: fills.map((f) => ({
+        symbol: f.symbol,
+        side: f.side,
+        qty: Number(f.qty),
+        price: Number(f.price),
+        filledAt: f.filledAt.toISOString(),
+      })),
+    });
+    if (r.points.length > 0) return r.points;
+  } catch {
+    // engine / market data unavailable - fall back to the per-fill curve below
+  }
+  return derivePaperEquityCurve(startingEquity, fills.map(toTimed));
+}
+
 export default async function PaperDashboardPage() {
   const { user } = await requireSession();
 
   const traderProfile = await prisma.traderProfile.findUnique({ where: { userId: user.id } });
 
   // Trader desk (if the user runs one).
-  let deskSnapshot = null;
-  let deskFillsDisplay: PaperFillDisplay[] = [];
-  let deskCurve: PaperEquityPoint[] = [];
+  let deskFills: FillRow[] = [];
   let deskStartingEquity = 100000;
   let subscriberCount = 0;
   let subscriberAllocation = 0;
+  let openOrders: OpenOrder[] = [];
+  let hasDesk = false;
   if (traderProfile) {
     const [desk, subs] = await Promise.all([
       prisma.paperAccount.findFirst({
@@ -91,14 +142,27 @@ export default async function PaperDashboardPage() {
     subscriberCount = subs.length;
     subscriberAllocation = subs.reduce((s, a) => s + Number(a.startingEquityUsd), 0);
     if (desk) {
+      hasDesk = true;
       deskStartingEquity = Number(desk.startingEquityUsd);
-      const deskFills = await prisma.paperFill.findMany({
-        where: { accountId: desk.id },
-        orderBy: [{ filledAt: 'asc' }, { createdAt: 'asc' }],
-      });
-      deskSnapshot = derivePaperAccount(deskStartingEquity, deskFills.map(toLedger));
-      deskCurve = derivePaperEquityCurve(deskStartingEquity, deskFills.map(toTimed));
-      deskFillsDisplay = deskFills.map(toDisplay).reverse();
+      const [fills, pending] = await Promise.all([
+        prisma.paperFill.findMany({
+          where: { accountId: desk.id },
+          orderBy: [{ filledAt: 'asc' }, { createdAt: 'asc' }],
+        }),
+        prisma.paperOrder.findMany({
+          where: { accountId: desk.id, status: 'pending' },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
+      deskFills = fills;
+      openOrders = pending.map((o) => ({
+        id: o.id,
+        symbol: o.symbol,
+        side: o.side,
+        qty: Number(o.qty),
+        limitPrice: o.limitPrice != null ? Number(o.limitPrice) : null,
+        createdAt: o.createdAt.toISOString(),
+      }));
     }
   }
 
@@ -108,15 +172,36 @@ export default async function PaperDashboardPage() {
     include: { trader: { select: { displayName: true, publicSlug: true } } },
     orderBy: { createdAt: 'desc' },
   });
-  const investorCards = await Promise.all(
-    investorAccounts.map(async (acc) => {
-      const fills = await prisma.paperFill.findMany({
+  const investorRaw = await Promise.all(
+    investorAccounts.map(async (acc) => ({
+      acc,
+      fills: (await prisma.paperFill.findMany({
         where: { accountId: acc.id },
         orderBy: [{ filledAt: 'asc' }, { createdAt: 'asc' }],
-      });
-      return { acc, snap: derivePaperAccount(Number(acc.startingEquityUsd), fills.map(toLedger)) };
-    }),
+      })) as FillRow[],
+    })),
   );
+
+  // One live-quote fetch for every symbol on screen, then mark every account.
+  const allSymbols = [
+    ...deskFills.map((f) => f.symbol),
+    ...investorRaw.flatMap(({ fills }) => fills.map((f) => f.symbol)),
+  ];
+  const { marks, marketOpen } = await fetchMarketData(allSymbols);
+
+  let deskSnapshot: PaperSnapshot | null = null;
+  let deskCurve: { at: string; equity: number }[] = [];
+  let deskFillsDisplay: PaperFillDisplay[] = [];
+  if (hasDesk) {
+    deskSnapshot = derivePaperAccount(deskStartingEquity, deskFills.map(toLedger), marks);
+    deskCurve = await buildCurve(deskStartingEquity, deskFills);
+    deskFillsDisplay = deskFills.map(toDisplay).reverse();
+  }
+
+  const investorCards = investorRaw.map(({ acc, fills }) => ({
+    acc,
+    snap: derivePaperAccount(Number(acc.startingEquityUsd), fills.map(toLedger), marks),
+  }));
 
   const hasNothing = !traderProfile && investorAccounts.length === 0;
 
@@ -134,9 +219,10 @@ export default async function PaperDashboardPage() {
               Paper desk &amp; mirror accounts
             </h1>
             <p className="mt-2 text-ink-muted text-sm max-w-2xl">
-              Place fake-money paper orders on your desk and watch them mirror into every investor
-              who has opened a paper account against your strategy. No real money moves; this
-              illustrates the post-license managed-SMA mechanic end-to-end.
+              Place fake-money market and limit orders on your desk - priced from live Alpaca market data
+              market data (or a deterministic mock) - and watch them mirror into every investor who
+              has opened a paper account against your strategy. No real money moves; this
+              illustrates the managed-SMA mechanic end-to-end.
             </p>
           </div>
         </header>
@@ -189,16 +275,33 @@ export default async function PaperDashboardPage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Place a paper order</CardTitle>
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <CardTitle>Place a paper order</CardTitle>
+                    <MarketStatusBadge open={marketOpen} />
+                  </div>
                   <p className="text-sm text-ink-muted">
-                    Fills at a simulated mark and scales into every active mirror. Your first order
-                    opens the desk at a $100K paper balance.
+                    Market orders fill at the live quote plus slippage; limit orders rest until the
+                    market crosses. Each fill scales into every active mirror. Your first order opens
+                    the desk at a $100K paper balance.
                   </p>
+                  {marketOpen === false && (
+                    <p className="text-sm text-danger mt-1">
+                      US market is closed - market orders won&apos;t fill right now. Place a limit
+                      order to rest until it opens.
+                    </p>
+                  )}
                 </CardHeader>
                 <CardContent>
                   <PaperOrderForm />
                 </CardContent>
               </Card>
+
+              {openOrders.length > 0 && (
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight mb-3">Resting limit orders</h3>
+                  <PaperOpenOrders orders={openOrders} />
+                </div>
+              )}
 
               {deskSnapshot ? (
                 <div className="space-y-6">
@@ -242,7 +345,7 @@ export default async function PaperDashboardPage() {
               <h2 className="display text-2xl font-bold tracking-tight text-ink">Your paper mirror accounts</h2>
               <p className="text-sm text-ink-muted mt-1">
                 Fake-money accounts that mirror each trader&apos;s paper-desk orders, scaled to your
-                allocation.
+                allocation. Marked at live quotes.
               </p>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 {investorCards.map(({ acc, snap }) => (
@@ -294,6 +397,21 @@ export default async function PaperDashboardPage() {
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+function MarketStatusBadge({ open }: { open: boolean | null }) {
+  if (open === null) return null; // unknown (market data unavailable)
+  return (
+    <span
+      className={
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ' +
+        (open ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger')
+      }
+    >
+      <span className={'h-1.5 w-1.5 rounded-full ' + (open ? 'bg-success' : 'bg-danger')} />
+      {open ? 'Market open' : 'Market closed'}
+    </span>
   );
 }
 

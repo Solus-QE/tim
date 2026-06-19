@@ -87,14 +87,14 @@ rows in `paper_fills`), not a real account.
    not derivation. Plan to introduce a real "managed order" path rather than
    bolt real fills onto the proportional sim.
 
-3. **Lift the `live`/order gates — deliberately, behind a license flag.**
-   Order placement is refused on `live` in **two** places (defense in depth):
-   - route: `apps/engine/engine/routes/paper.py` (`backend == "live"` → 403);
-   - client: `apps/engine/engine/alpaca/client.py` `place_paper_order()`
-     (`self.backend != "paper"` → raises).
-   The Broker API path must be gated by an explicit, auditable "licensed" feature
-   flag (new config), **not** by simply allowing `live`. Keep the Trading API
-   `live` path read-only forever; real execution goes through the Broker client.
+3. **Real execution goes through the Broker client — behind a license flag.**
+   The paper desk no longer places any broker order: market fills are simulated
+   in-engine and priced from Alpaca Market Data (`apps/engine/engine/routes/paper.py` +
+   `engine/marketdata/`), and Alpaca is import-only. So there is no Trading-API order
+   path left to "unlock". Post-license, per-account execution lands in a new
+   Alpaca **Broker API** client, gated by the explicit `licensed_live_enabled`
+   flag (`engine/config.py`) — never by `ALPACA_BACKEND=live`. Keep the Trading
+   API read-only forever.
 
 4. **Real account model — `packages/db/prisma/schema.prisma` (+ the SQLAlchemy
    mirror `apps/engine/engine/db/models.py`).**
@@ -117,9 +117,10 @@ rows in `paper_fills`), not a real account.
 The deterministic mock hides these; a real broker will surface them. Audit every
 one before relying on real fills:
 
-- **Partial fills.** `place_paper_order()` already tolerates `filled_qty <
-  requested` — but the proportional mirror then scales the *partial*, and a real
-  per-account order may fill to a *different* degree. Re-check the math.
+- **Partial fills.** The simulated desk fills the full requested qty; a real
+  per-account Broker order may fill *partially* and to a *different* degree per
+  account, so the proportional mirror's "scale the one desk fill" shortcut
+  breaks. Re-check the math against real fills.
 - **Fractional shares / min notional.** `qty × ratio` can produce sub-share
   quantities a real venue won't accept; Broker API order sizing needs rounding
   rules per account, not just `quantize(8dp)`.

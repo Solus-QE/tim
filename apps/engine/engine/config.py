@@ -81,15 +81,31 @@ class Settings(BaseSettings):
     alpaca_account: str | None = Field(default=None, alias="ALPACA_ACCOUNT")
     # Per-request timeout (seconds) for any single Alpaca REST call.
     alpaca_timeout_s: float = Field(default=10.0, alias="ALPACA_TIMEOUT_S")
-    # How long to wait for a *paper* market order to fill before giving up
-    # (seconds), and how often to poll the order status. Only used by the paper
-    # order-placement path (POST /v2/orders → poll GET /v2/orders/{id}); during
-    # market hours a market order fills within ~1s, but off-hours it stays
-    # queued, so we bound the wait and surface a clear "did not fill" error.
-    alpaca_order_fill_wait_s: float = Field(default=8.0, alias="ALPACA_ORDER_FILL_WAIT_S")
-    alpaca_order_poll_interval_s: float = Field(
-        default=0.4, alias="ALPACA_ORDER_POLL_INTERVAL_S"
+
+    # ---- Market data (paper desk pricing) ----
+    # The price oracle driving paper desk fills:
+    #   "mock"   — deterministic synthetic quotes; works with no credentials.
+    #   "alpaca" — real Alpaca Market Data REST quotes; reuses the Alpaca keys.
+    # Market DATA only — the engine never places a broker order; fills are
+    # simulated in-engine and merely *priced* from the quote.
+    paper_price_source: str = Field(default="mock", alias="PAPER_PRICE_SOURCE")
+    # Alpaca Market Data API base + feed (free tier: "iex" real-time, or "sip"
+    # 15-min delayed). Auth reuses ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY above.
+    alpaca_data_base_url: str = Field(
+        default="https://data.alpaca.markets", alias="ALPACA_DATA_BASE_URL"
     )
+    alpaca_data_feed: str = Field(default="iex", alias="ALPACA_DATA_FEED")
+    # Mock-only: whether the simulated US market is open. True (default) keeps dev
+    # frictionless; set false to exercise the "markets closed" path.
+    paper_mock_market_open: bool = Field(default=True, alias="PAPER_MOCK_MARKET_OPEN")
+
+    # ---- Paper matching engine ----
+    # Randomized market-order slippage range, in basis points (1 bp = 0.01%).
+    paper_slippage_min_bps: float = Field(default=1.0, alias="PAPER_SLIPPAGE_MIN_BPS")
+    paper_slippage_max_bps: float = Field(default=5.0, alias="PAPER_SLIPPAGE_MAX_BPS")
+    # Liquidity guardrail: the most of a symbol's real day volume one paper order
+    # may absorb (0.01 = 1%).
+    paper_max_volume_share: float = Field(default=0.01, alias="PAPER_MAX_VOLUME_SHARE")
 
     # ---- Transition B (post-license) feature gate ----
     # The single, auditable switch that will enable the real managed-SMA money
@@ -110,6 +126,7 @@ class Settings(BaseSettings):
 
 _DEV_FALLBACK_SECRET = "dev_only_replace_me"
 _VALID_BACKENDS = frozenset({"mock", "paper", "live"})
+_VALID_PRICE_SOURCES = frozenset({"mock", "alpaca"})
 # Hosts the Alpaca HTTP client is allowed to talk to. We send the API
 # key/secret as request headers, so an operator-misconfigured (or tampered)
 # base URL pointed at an arbitrary host would silently exfiltrate live broker
@@ -204,6 +221,24 @@ def get_settings() -> Settings:
             f"ALPACA_BACKEND={backend} requires ALPACA_API_KEY_ID and "
             "ALPACA_API_SECRET_KEY in production."
         )
+
+    # Validate the paper price source + pin the Alpaca data base URL at boot, same
+    # as the Alpaca backend above (a typo surfaces as a clear startup error).
+    price_source = s.paper_price_source.lower().strip()
+    if price_source not in _VALID_PRICE_SOURCES:
+        raise RuntimeError(
+            f"PAPER_PRICE_SOURCE={s.paper_price_source!r} is invalid; "
+            f"expected one of: {', '.join(sorted(_VALID_PRICE_SOURCES))}."
+        )
+    _validate_alpaca_base_url("ALPACA_DATA_BASE_URL", s.alpaca_data_base_url)
+    if price_source == "alpaca" and _is_production() and not (
+        s.alpaca_api_key_id and s.alpaca_api_secret_key
+    ):
+        raise RuntimeError(
+            "PAPER_PRICE_SOURCE=alpaca requires ALPACA_API_KEY_ID and "
+            "ALPACA_API_SECRET_KEY in production."
+        )
+
     # Tripwire: the licensed live-money path (Transition B) is not implemented.
     # The flag exists so the seam is explicit and greppable, but enabling it
     # before the Broker-API path is built must hard fail, never silently no-op.
