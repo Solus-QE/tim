@@ -97,7 +97,13 @@ const config: NextConfig = {
   // `.next/standalone` with only the traced runtime deps, so the production
   // image doesn't need the full node_modules or a pnpm install. The trace root
   // is the monorepo root so workspace deps (@tim/db) are followed correctly.
-  output: 'standalone',
+  //
+  // Skip standalone on Vercel: there the web app runs as serverless functions,
+  // and Vercel's own build pipeline has special handling that bundles the
+  // Prisma query engine into each function. `output: 'standalone'` bypasses
+  // that handling and the engine goes missing at runtime ("Query Engine not
+  // found"). Standalone is only needed for the Docker/Render image.
+  output: process.env.VERCEL ? undefined : 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../../'),
   // Hide the Next.js framework version in response headers.
   poweredByHeader: false,

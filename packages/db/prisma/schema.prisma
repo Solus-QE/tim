@@ -6,6 +6,10 @@
 
 generator client {
   provider = "prisma-client-js"
+  // "native" covers local dev + the Debian Docker image (Render engine).
+  // "rhel-openssl-3.0.x" is Vercel's serverless runtime, where the web app
+  // runs — without it Prisma can't find its query engine at runtime on Vercel.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
